@@ -99,6 +99,8 @@ export interface Customer {
   members_count: number | null;
   blocked_at: string | null;
   block_reason: string | null;
+  payment_hold_at: string | null;
+  payment_hold_invoice_id: string | null;
   account_id: string | null;
   branch_name: string | null;
   bill_to_customer_id: string | null;
@@ -137,6 +139,7 @@ export interface CustomerListRow {
   longitude: number | null;
   last_stock_check_at: string | null;
   weekly_required_cans: number | null;
+  payment_hold: boolean;
 }
 
 export interface CustomerStock {
@@ -254,6 +257,7 @@ export interface Invoice {
   customer_snapshot: { customer_name: string; address: string; phone?: string | null; branch_name?: string | null; branches?: string[] | null };
   superseded_by: string | null;
   platform_fee: number;
+  pay_later_at: string | null;
   generated_at: string;
   customers?: Pick<Customer, "customer_name">;
 }

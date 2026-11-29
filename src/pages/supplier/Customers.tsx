@@ -58,7 +58,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
 }
 
 function AddCustomerDialog({ onClose }: { onClose: () => void }) {
-  const [f, setF] = React.useState({ name: "", phone: "", address: "", instructions: "", price: "", daily: "2", opening: "", balance: "0" });
+  const [f, setF] = React.useState({ name: "", phone: "", address: "", instructions: "", price: "", daily: "2", weekly: "", opening: "", balance: "0" });
   const [loc, setLoc] = React.useState<GeoPoint | null>(null);
   const save = useAction(async () => {
     const c = await rpc<{ id: string }>("supplier_add_customer", {
@@ -66,6 +66,13 @@ function AddCustomerDialog({ onClose }: { onClose: () => void }) {
       p_can_price: f.price === "" ? null : Number(f.price), p_daily_consumption: Number(f.daily) || 0,
       p_opening_stock: f.opening === "" ? null : Number(f.opening), p_opening_balance: Number(f.balance) || 0,
     });
+    if (Number(f.weekly) > 0) {
+      try {
+        await rpc("set_weekly_required_cans", { p_customer_id: c.id, p_cans: Number(f.weekly) });
+      } catch (e) {
+        toast.warning(`Customer added, but weekly cans were not saved: ${errorMessage(e)}`);
+      }
+    }
     if (loc) {
       try {
         await rpc("set_customer_location", { p_customer_id: c.id, p_latitude: loc.latitude, p_longitude: loc.longitude,
@@ -90,6 +97,7 @@ function AddCustomerDialog({ onClose }: { onClose: () => void }) {
           </div>
           <Field label="Custom price/can (₹)" htmlFor="pr" hint="Blank = your default"><Input id="pr" type="number" min={0} step="0.5" value={f.price} onChange={set("price")} /></Field>
           <Field label="Cans per day" htmlFor="d"><Input id="d" type="number" min={0} value={f.daily} onChange={set("daily")} /></Field>
+          <Field label="Weekly required cans" htmlFor="w" hint="How many cans they need in a week"><Input id="w" type="number" inputMode="numeric" min={0} max={1000} value={f.weekly} onChange={set("weekly")} /></Field>
           <Field label="Current cans (opening stock)" htmlFor="o"><Input id="o" type="number" min={0} value={f.opening} onChange={set("opening")} /></Field>
           <Field label="Opening balance (₹)" htmlFor="b" hint="Amount already owed"><Input id="b" type="number" step="0.01" value={f.balance} onChange={set("balance")} /></Field>
           <Button type="submit" className="sm:col-span-2" loading={save.isPending}>Add customer</Button>
@@ -209,7 +217,7 @@ export default function Customers() {
                     {(c.branch_name || (c.account_type && c.account_type !== "home")) && (
                       <div className="text-xs font-medium">{c.account_type ? TYPE_LABEL[c.account_type] : ""}{c.branch_name ? ` · ${c.branch_name}` : ""}{c.bill_to_customer_id ? " · combined bill" : ""}</div>
                     )}
-                    <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">{c.phone ?? "—"} {!c.has_app && <Badge variant="muted">offline</Badge>} {c.status === "inactive" && <Badge variant="muted">inactive</Badge>} {c.blocked && <Badge variant="danger">blocked</Badge>}</div>
+                    <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">{c.phone ?? "—"} {!c.has_app && <Badge variant="muted">offline</Badge>} {c.status === "inactive" && <Badge variant="muted">inactive</Badge>} {c.blocked && <Badge variant="danger">blocked</Badge>} {c.payment_hold && <Badge variant="danger">bill unpaid · paused</Badge>}</div>
                     {(c.household_type || c.members_count) && <div className="text-xs text-muted-foreground">{householdLabel(c.household_type)}{c.members_count ? ` · ${c.members_count} members` : ""}</div>}
                   </TD>
                   <TD><div className="flex items-center gap-2"><b className="tabular-nums">{c.stock_confirmed ? c.current_stock : "?"}</b><LevelPill level={c.level} /></div></TD>

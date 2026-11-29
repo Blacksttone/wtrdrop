@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
+import { CustomerBillBanner } from "@/components/water/BillHold";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
 import { formatDate, timeAgo, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
@@ -36,6 +37,15 @@ export function NewOrder() {
     () => rpc("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: date || null, p_delivery_instructions: notes || null, p_is_bulk: false }),
     { success: "Refill request sent! Your supplier has been notified.", onSuccess: () => { qc.invalidateQueries(); navigate("/app/orders"); } },
   );
+
+  if (customer.payment_hold_at) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Request water" />
+        <CustomerBillBanner onHold amount={Math.max(Number(summary.data?.outstanding_balance ?? 0), 0)} />
+      </div>
+    );
+  }
 
   return (
     <div>

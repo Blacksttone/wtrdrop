@@ -94,4 +94,4 @@ select tests.eq((select superseded_by is not null from public.invoices order by 
 update public.supplier_settings set billing_due_days = 0;
 select public.process_payment_reminders((current_date + interval '2 months')::date);
 select public.process_payment_reminders((current_date + interval '2 months')::date);
-select tests.eq((select count(*)::int from public.notifications where notification_type = 'payment_overdue'), 1, 'one overdue reminder per invoice per week');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'payment_overdue'), 2, 'long-overdue bill: one hold notice to customer + one to supplier, not repeated');

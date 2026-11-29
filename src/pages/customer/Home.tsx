@@ -11,6 +11,7 @@ import { useCustomerSummary } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
+import { CustomerBillBanner } from "@/components/water/BillHold";
 import { useCansWithCustomer } from "@/components/water/CanControls";
 
 export default function CustomerHome() {
@@ -36,6 +37,9 @@ export default function CustomerHome() {
           <ChevronRight className="h-5 w-5" />
         </Link>
       )}
+
+      <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}
+        dueDate={s.latest_invoice?.due_date} status={s.latest_invoice?.status} />
 
       <StockCheckCard customer={customer} current={p.stock_confirmed ? p.current_stock : 0} />
 
@@ -79,7 +83,7 @@ export default function CustomerHome() {
       </Card>
 
       {/* 3. Do I need a refill? Only asked when 2 or fewer full cans are left. */}
-      {p.order_now ? (
+      {customer.payment_hold_at ? null : p.order_now ? (
         <div className={cn("rounded-2xl p-4", p.level === "critical" || p.current_stock === 0 ? "bg-red-50 ring-1 ring-red-200" : "bg-amber-50 ring-1 ring-amber-200")}>
           <div className="flex items-start gap-3">
             <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", p.level === "critical" || p.current_stock === 0 ? "text-stock-critical" : "text-amber-600")} />
