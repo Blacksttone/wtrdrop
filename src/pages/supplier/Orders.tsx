@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ClipboardList, Truck } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { useSupplier } from "@/auth/AuthProvider";
+import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/input";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
 import { canRecordDelivery, nextSupplierStatuses, OPEN_STATUSES, type OrderStatus } from "@/lib/domain/orders";
@@ -17,6 +17,10 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/db";
 import { RecordDeliveryDialog } from "./dialogs";
+import { toast } from "sonner";
+import { DutyToggle } from "@/lib/duty";
+import { firstWord, useTeam } from "@/lib/team";
+import { UserRound } from "lucide-react";
 
 const TABS = [
   { key: "open", label: "Open", statuses: OPEN_STATUSES },
@@ -48,20 +52,41 @@ function StatusDialog({ order, to, onClose }: { order: Order; to: OrderStatus; o
 
 export default function SupplierOrders() {
   const supplier = useSupplier();
+  const { profile, supplierRole } = useAuth();
+  const canManage = useCanManage();
+  const team = useTeam();
+  const nameOf = (id?: string | null) => team.data?.find((m) => m.user_id === id)?.name;
   const [tab, setTab] = React.useState("open");
+  const [mine, setMine] = React.useState(supplierRole === "delivery");
   const [action, setAction] = React.useState<{ order: Order; to: OrderStatus } | null>(null);
   const [delivering, setDelivering] = React.useState<Order | null>(null);
   const statuses = TABS.find((t) => t.key === tab)!.statuses;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["orders", "supplier", supplier.id, tab],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*, customers(customer_name, address, phone)").eq("supplier_id", supplier.id).in("status", statuses)
+      const { data, error } = await supabase.from("orders").select("*, customers(customer_name, address, phone, latitude, longitude)").eq("supplier_id", supplier.id).in("status", statuses)
         // Open work: first come, first served. Completed: newest first.
         .order("created_at", { ascending: tab !== "done" }).limit(300);
       if (error) throw error;
       return data as Order[];
     },
-    refetchInterval: 60_000,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+  });
+  const shown = React.useMemo(() => (mine && tab !== "done" ? (data ?? []).filter((o) => o.assigned_to === profile?.id) : data ?? []), [data, mine, tab, profile?.id]);
+  // "New order" alert when a new open order shows up for me (or for anyone, if I watch everyone).
+  const seen = React.useRef<Set<string> | null>(null);
+  React.useEffect(() => {
+    if (tab === "done" || !data) return;
+    const ids = new Set(shown.map((o) => o.id));
+    if (seen.current) {
+      const fresh = shown.filter((o) => !seen.current!.has(o.id));
+      if (fresh.length) toast.success(fresh.length === 1 ? `New order: ${fresh[0].quantity} cans for ${fresh[0].customers?.customer_name}` : `${fresh.length} new orders`);
+    }
+    seen.current = ids;
+  }, [shown, data, tab]);
+  const reassign = useAction((v: { id: string; to: string }) => rpc("assign_order", { p_order_id: v.id, p_user_id: v.to }), {
+    success: "Order assigned", invalidate: [["orders"], ["supplier-team"]],
   });
   const quick = useAction((v: { id: string; to: OrderStatus }) => rpc("update_order_status", { p_order_id: v.id, p_status: v.to }), {
     success: "Order updated", invalidate: [["orders"], ["supplier-dashboard"]],
@@ -70,17 +95,28 @@ export default function SupplierOrders() {
   return (
     <div>
       <PageHeader title="Orders" description="First come, first served: the oldest open order is at the top." />
-      <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="tablist">
+      <div className="mb-4"><DutyToggle /></div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="inline-flex rounded-lg bg-muted p-1" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
             className={cn("rounded-md px-4 py-1.5 text-sm font-medium", tab === t.key ? "bg-card shadow-sm" : "text-muted-foreground")}>{t.label}</button>
         ))}
       </div>
-      {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
-        <EmptyState icon={ClipboardList} title="No orders here" description="New customer orders appear instantly." />
+      {tab !== "done" && (
+        <div className="inline-flex rounded-lg bg-muted p-1" role="tablist" aria-label="Whose orders">
+          {([[true, "Mine"], [false, "Everyone"]] as const).map(([v, label]) => (
+            <button key={label} role="tab" aria-selected={mine === v} onClick={() => setMine(v)}
+              className={cn("rounded-md px-4 py-1.5 text-sm font-medium", mine === v ? "bg-card shadow-sm" : "text-muted-foreground")}>{label}</button>
+          ))}
+        </div>
+      )}
+      </div>
+      {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !shown.length ? (
+        <EmptyState icon={ClipboardList} title={mine && tab !== "done" ? "No orders for you right now" : "No orders here"} description="New orders show up here by themselves." />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {data.map((o, i) => (
+          {shown.map((o, i) => (
             <Card key={o.id} className={tab !== "done" && i === 0 ? "ring-2 ring-primary" : undefined}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -98,6 +134,22 @@ export default function SupplierOrders() {
                   <span className="ml-auto text-xs">{timeAgo(o.created_at)}</span>
                 </p>
                 {o.delivery_instructions && <p className="mt-2 rounded-md bg-muted p-2 text-xs">{o.delivery_instructions}</p>}
+                {tab !== "done" && (
+                  <div className="mt-2 flex items-center gap-2 text-sm">
+                    <UserRound className="h-4 w-4 text-muted-foreground" />
+                    {canManage && team.data ? (
+                      <Select aria-label="Assigned to" className="h-8 max-w-[12rem] py-0 text-sm" value={o.assigned_to ?? ""}
+                        onChange={(e) => e.target.value && reassign.mutate({ id: o.id, to: e.target.value })}>
+                        {!o.assigned_to && <option value="">Nobody yet</option>}
+                        {team.data.map((m) => <option key={m.user_id} value={m.user_id}>{m.user_id === profile?.id ? "Me" : firstWord(m.name)}{m.on_duty ? " · on duty" : ""}</option>)}
+                      </Select>
+                    ) : (
+                      <span className={o.assigned_to === profile?.id ? "font-semibold text-primary" : "text-muted-foreground"}>
+                        {o.assigned_to === profile?.id ? "Yours" : nameOf(o.assigned_to) ?? "Not assigned"}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {nextSupplierStatuses(o.status).map((to) =>
                     to === "accepted" || to === "rejected" || to === "cancelled" ? (

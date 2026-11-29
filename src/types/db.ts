@@ -163,7 +163,9 @@ export interface Order {
   delivery_instructions: string | null;
   status_reason: string | null;
   created_at: string;
-  customers?: Pick<Customer, "customer_name" | "address" | "phone">;
+  assigned_to?: string | null;
+  assigned_at?: string | null;
+  customers?: Pick<Customer, "customer_name" | "address" | "phone"> & Partial<Pick<Customer, "latitude" | "longitude">>;
 }
 
 export interface Delivery {
