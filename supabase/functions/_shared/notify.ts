@@ -10,7 +10,9 @@ export function emailHtml(opts: { name?: string | null; title: string; message: 
   return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Inter,Arial,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
   <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:14px;overflow:hidden">
-  <tr><td style="background:#0b6bcb;padding:18px 24px;color:#fff;font-size:20px;font-weight:800">💧 Waterdrop</td></tr>
+  <tr><td style="background:#0b6bcb;padding:16px 24px;color:#fff;font-size:20px;font-weight:800">
+    <img src="${escapeHtml(opts.appUrl)}/email-logo.png" width="36" height="36" alt="" style="vertical-align:middle;border-radius:9px;margin-right:10px;border:0">
+    <span style="vertical-align:middle">Waterdrop</span></td></tr>
   <tr><td style="padding:24px">
     <p style="margin:0 0 6px;color:#64748b;font-size:14px">Hi ${escapeHtml(opts.name || "there")},</p>
     <h1 style="margin:0 0 10px;font-size:20px;color:${color}">${escapeHtml(opts.title)}</h1>
