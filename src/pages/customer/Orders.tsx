@@ -1,76 +1,54 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Check, Minus, Package, Plus, Truck } from "lucide-react";
+import { CalendarDays, Check, Package, Truck } from "lucide-react";
 import * as React from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Field, Input, Switch } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
-import { daysOfWater } from "@/lib/domain/prediction";
-import { formatDate, formatMoney, timeAgo, titleCase } from "@/lib/format";
+import { formatDate, timeAgo, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
-import { useCustomerOrders, useCustomerSummary, useSupplierSettings } from "@/lib/queries";
+import { useCustomerOrders, useCustomerSummary } from "@/lib/queries";
 import { rpc } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
+/** Cans sent with a refill request: the customer's usual order, so they never have to pick a number. */
+export function usualRefill(lastOrderQty: number | null | undefined, recommended: number | null | undefined): number {
+  return Math.max(1, Math.min(1000, lastOrderQty || recommended || 2));
+}
+
+/** One-tap refill request. The supplier brings the usual cans; billing uses what is actually delivered. */
 export function NewOrder() {
   const customer = useCustomer();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [params] = useSearchParams();
   const summary = useCustomerSummary(customer.id);
-  const settings = useSupplierSettings(customer.supplier_id);
-  const [qty, setQty] = React.useState(() => Math.max(Number(params.get("qty")) || 0, 0) || 5);
-  const [bulk, setBulk] = React.useState(false);
   const [date, setDate] = React.useState("");
   const [notes, setNotes] = React.useState(customer.delivery_instructions ?? "");
   const p = summary.data?.prediction;
-  const threshold = settings.data?.bulk_order_threshold ?? 10;
-  const isBulk = bulk || qty >= threshold;
-  const price = customer.can_price ?? settings.data?.default_can_price ?? 0;
-  const after = daysOfWater(p?.current_stock ?? 0, p?.avg_daily_consumption ?? null, qty);
+  const qty = usualRefill(summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
   const today = p?.today ?? new Date().toISOString().slice(0, 10);
 
   const place = useAction(
-    () => rpc("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: date || null, p_delivery_instructions: notes || null, p_is_bulk: bulk }),
-    { success: "Order placed! Your supplier has been notified.", onSuccess: () => { qc.invalidateQueries(); navigate("/app/orders"); } },
+    () => rpc("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: date || null, p_delivery_instructions: notes || null, p_is_bulk: false }),
+    { success: "Refill request sent! Your supplier has been notified.", onSuccess: () => { qc.invalidateQueries(); navigate("/app/orders"); } },
   );
-
-  const presets = Array.from(new Set([p?.recommended_order_quantity || 0, 2, 5, 10, 20].filter((n) => n > 0))).sort((a, b) => a - b).slice(0, 5);
 
   return (
     <div>
-      <PageHeader title="Order water" description="Your supplier will confirm and schedule the delivery." />
+      <PageHeader title="Request water" description="Your supplier will bring your water cans and confirm the delivery." />
       <Card>
         <CardContent className="space-y-6 p-5">
-          <div>
-            <p className="text-sm font-medium">How many cans?</p>
-            <div className="mt-3 flex items-center justify-center gap-4">
-              <Button variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Fewer cans"><Minus /></Button>
-              <Input aria-label="Quantity" type="number" min={1} max={1000} value={qty} onChange={(e) => setQty(Math.min(1000, Math.max(1, Number(e.target.value) || 1)))} className="h-16 w-28 text-center text-3xl font-bold" />
-              <Button variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={() => setQty(Math.min(1000, qty + 1))} aria-label="More cans"><Plus /></Button>
-            </div>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {presets.map((n) => (
-                <button key={n} onClick={() => setQty(n)} className={cn("rounded-full border px-4 py-1.5 text-sm font-semibold", qty === n ? "border-primary bg-primary text-white" : "hover:bg-secondary")}>
-                  {n}{n === p?.recommended_order_quantity ? " · recommended" : ""}
-                </button>
-              ))}
-            </div>
-            {after != null && (
-              <p className="mt-3 text-center text-sm text-muted-foreground">With {qty} more cans your water lasts about <b className="text-foreground">{after} days</b>.</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl bg-secondary p-3">
-            <div>
-              <p className="text-sm font-semibold">Bulk order</p>
-              <p className="text-xs text-muted-foreground">For events or offices. Orders of {threshold}+ cans are bulk automatically.</p>
-            </div>
-            <Switch id="bulk" label="Bulk order" checked={isBulk} onChange={setBulk} />
+          <div className="flex flex-col items-center gap-2 rounded-2xl bg-secondary p-5 text-center">
+            <Truck className="h-10 w-10 text-primary" />
+            <p className="text-lg font-bold">Refill request</p>
+            <p className="text-sm text-muted-foreground">
+              {p?.stock_confirmed ? <>You have <b className="text-foreground">{p.current_stock}</b> full can{p.current_stock === 1 ? "" : "s"} now. </> : null}
+              No need to choose a number. Your supplier brings your usual cans.
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -82,13 +60,10 @@ export function NewOrder() {
             </Field>
           </div>
 
-          <div className="flex items-center justify-between border-t pt-4 text-sm">
-            <span className="text-muted-foreground">Estimated ({formatMoney(price)}/can) — billed on delivered cans</span>
-            <span className="text-lg font-bold">{formatMoney(price * qty)}</span>
-          </div>
-          <Button size="xl" className="w-full" loading={place.isPending} onClick={() => place.mutate(undefined)}>
-            <Truck /> Place order for {qty} can{qty === 1 ? "" : "s"}
+          <Button size="xl" className="w-full" loading={place.isPending} disabled={summary.isLoading} onClick={() => place.mutate(undefined)}>
+            <Truck /> Send refill request
           </Button>
+          <p className="text-center text-xs text-muted-foreground">You pay only for the cans actually delivered.</p>
         </CardContent>
       </Card>
     </div>

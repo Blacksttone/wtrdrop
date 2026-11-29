@@ -77,25 +77,31 @@ export default function CustomerHome() {
         </CardContent>
       </Card>
 
-      {/* 3. Should I order now? */}
-      <div className={cn("rounded-2xl p-4", p.order_now ? (p.level === "critical" ? "bg-red-50 ring-1 ring-red-200" : "bg-amber-50 ring-1 ring-amber-200") : "bg-emerald-50 ring-1 ring-emerald-200")}>
-        <div className="flex items-start gap-3">
-          {p.order_now ? <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", p.level === "critical" ? "text-stock-critical" : "text-amber-600")} /> : <Droplets className="mt-0.5 h-5 w-5 shrink-0 text-stock-ok" />}
-          <div className="text-sm">
-            {p.order_now ? (
-              <>
-                <p className="font-semibold">{p.level === "critical" ? (p.current_stock === 0 ? "You're out of water. Order now." : `Water stock is critically low. You have ${p.current_stock} can${p.current_stock === 1 ? "" : "s"} remaining.`) : "Order now to avoid running out."}</p>
-                <p className="mt-0.5 text-muted-foreground">Delivery takes about {p.delivery_lead_days} day{p.delivery_lead_days === 1 ? "" : "s"}. We recommend ordering <b>{p.recommended_order_quantity} cans</b>.</p>
-              </>
-            ) : (
-              <p className="font-semibold text-emerald-900">You have enough water for now. No need to order yet.</p>
-            )}
+      {/* 3. Do I need a refill? Only asked when 2 or fewer full cans are left. */}
+      {p.order_now ? (
+        <div className={cn("rounded-2xl p-4", p.level === "critical" || p.current_stock === 0 ? "bg-red-50 ring-1 ring-red-200" : "bg-amber-50 ring-1 ring-amber-200")}>
+          <div className="flex items-start gap-3">
+            <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", p.level === "critical" || p.current_stock === 0 ? "text-stock-critical" : "text-amber-600")} />
+            <div className="text-sm">
+              <p className="font-semibold">{p.current_stock === 0 ? "You're out of water." : `Only ${p.current_stock} can${p.current_stock === 1 ? "" : "s"} left.`} Time to refill.</p>
+              <p className="mt-0.5 text-muted-foreground">Send a refill request and your supplier will bring water. Delivery takes about {p.delivery_lead_days} day{p.delivery_lead_days === 1 ? "" : "s"}.</p>
+            </div>
           </div>
+          <Button asChild size="xl" className="mt-4 w-full">
+            <Link to="/app/order"><Truck /> Request refill</Link>
+          </Button>
         </div>
-        <Button asChild size="xl" className="mt-4 w-full">
-          <Link to={`/app/order${p.order_now ? `?qty=${p.recommended_order_quantity}` : ""}`}><Truck /> Order Water</Link>
-        </Button>
-      </div>
+      ) : (
+        <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+          <div className="flex items-start gap-3">
+            <Droplets className="mt-0.5 h-5 w-5 shrink-0 text-stock-ok" />
+            <p className="text-sm font-semibold text-emerald-900">You have enough water for now. We'll remind you when 2 cans are left.</p>
+          </div>
+          <Button asChild variant="outline" className="mt-3 w-full">
+            <Link to="/app/order"><Truck /> Request water anyway</Link>
+          </Button>
+        </div>
+      )}
 
       <QuickConsumption customerId={customer.id} today={p.today} />
 

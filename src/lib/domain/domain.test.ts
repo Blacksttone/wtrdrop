@@ -138,6 +138,11 @@ describe("stock prediction", () => {
     expect(p.recommendedOrderQuantity).toBe(2); // 2×1 + 2 − 2
   });
 
+  it("3 cans running out tomorrow → still no refill (only at 2 or fewer)", () => {
+    const p = computePrediction({ ...base, stock: 3, configuredDaily: 3, history: [] });
+    expect(p.orderNow).toBe(false);
+  });
+
   it("does not predict for unconfirmed stock", () => {
     const p = computePrediction({ ...base, stockConfirmed: false, stock: 0, configuredDaily: 2, history: [] });
     expect(p.level).toBe("unknown");

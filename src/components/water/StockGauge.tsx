@@ -1,4 +1,5 @@
 import * as React from "react";
+import { usePhoneTilt } from "@/lib/useTilt";
 import { cn } from "@/lib/utils";
 import type { StockLevel } from "@/lib/domain/stock";
 
@@ -10,8 +11,12 @@ export const LEVEL_META: Record<StockLevel, { label: string; text: string; bg: s
 };
 
 /** Wave path wider than the drop so it can slide sideways forever (one period = 100 units). */
-const wave = (y: number, amp: number) =>
-  `M0 ${y} Q 25 ${y - amp} 50 ${y} T 100 ${y} T 150 ${y} T 200 ${y} V 130 H 0 Z`;
+/** Wide and deep so the surface still fills the drop when it leans with the phone. */
+const wave = (y: number, amp: number) => {
+  let d = `M-100 ${y} Q -75 ${y - amp} -50 ${y}`;
+  for (let x = 0; x <= 300; x += 50) d += ` T ${x} ${y}`;
+  return `${d} V 260 H -100 Z`;
+};
 
 /** Droplet gauge with moving water: waves flow, bubbles rise, and the level fills up on load. */
 export function StockGauge({ stock, level, capacity }: { stock: number; level: StockLevel; capacity: number }) {
@@ -20,6 +25,7 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
   const pct = level === "unknown" ? 0 : Math.max(0.06, Math.min(1, stock / Math.max(capacity, 1)));
   const fillY = 100 - pct * 84 - 8 + 12; // water surface y inside the 0–120 drop
   const empty = level === "unknown";
+  const { tilt, shakes } = usePhoneTilt();
   return (
     <div className="relative mx-auto h-44 w-36" role="img" aria-label={`${stock} cans available, ${meta.label}`}>
       <svg viewBox="0 0 100 120" className="h-full w-full drop-shadow-sm">
@@ -35,12 +41,17 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
         <path d="M50 4C50 4 12 48 12 72a38 38 0 0 0 76 0C88 48 50 4 50 4Z" fill="#f1f5f9" stroke="#e2e8f0" strokeWidth="2" />
         {!empty && (
           <g clipPath={`url(#drop-${id})`}>
+            {/* Leans against the phone's tilt so the surface stays level; sloshes when shaken. */}
+            <g style={{ transform: `rotate(${tilt.toFixed(1)}deg)`, transformOrigin: `50px ${fillY}px` }}>
+            <g key={shakes} className={shakes ? "wd-slosh" : undefined} style={{ transformOrigin: `50px ${fillY}px` }}>
             <g className="wd-water-rise" style={{ ["--wd-rise" as string]: `${120 - fillY}px` }}>
               <path className="wd-wave-back" d={wave(fillY - 1, 4)} fill="#38bdf8" opacity="0.55" />
               <path className="wd-wave-front" d={wave(fillY + 2, 3)} fill={`url(#water-${id})`} />
               <circle className="wd-bubble" cx="35" cy="112" r="1.6" fill="white" opacity="0.7" />
               <circle className="wd-bubble wd-bubble-2" cx="58" cy="114" r="1.2" fill="white" opacity="0.6" />
               <circle className="wd-bubble wd-bubble-3" cx="67" cy="110" r="1" fill="white" opacity="0.6" />
+            </g>
+            </g>
             </g>
           </g>
         )}
