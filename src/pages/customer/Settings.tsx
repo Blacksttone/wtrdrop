@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EditableSection } from "@/components/ui/editable-section";
 import { LocationCard } from "@/components/water/LocationControls";
+import { WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { AppVersionCard } from "@/components/layout/AppVersionCard";
 import { Field, Input, Select, Switch } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/states";
@@ -114,6 +115,8 @@ export default function CustomerSettings() {
           <Field label="Branch name" htmlFor="brn"><Input id="brn" value={f.branch} maxLength={80} placeholder="e.g. Anna Nagar branch" onChange={set("branch")} /></Field>
         </EditableSection>
       )}
+
+      <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />
 
       <LocationCard customer={customer} onSaved={() => refresh()} />
 

@@ -86,6 +86,7 @@ export interface Customer {
   delivery_instructions: string | null;
   can_price: number | null;
   daily_consumption: number;
+  weekly_required_cans: number | null;
   auto_consumption_enabled: boolean;
   auto_consumption_time: string;
   timezone: string;
@@ -135,6 +136,7 @@ export interface CustomerListRow {
   latitude: number | null;
   longitude: number | null;
   last_stock_check_at: string | null;
+  weekly_required_cans: number | null;
 }
 
 export interface CustomerStock {
@@ -311,7 +313,8 @@ export interface PredictionJson {
   stock_confirmed: boolean;
   level: StockLevel;
   avg_daily_consumption: number | null;
-  basis: "history" | "configured" | null;
+  basis: "history" | "weekly" | "configured" | null;
+  weekly_required_cans?: number | null;
   days_with_data: number;
   days_remaining: number | null;
   predicted_empty_date: string | null;
@@ -340,6 +343,8 @@ export interface CustomerSummary {
 export interface SupplierDashboard {
   today: string;
   total_customers: number;
+  weekly_required_total: number;
+  weekly_required_missing: number;
   todays_orders: number;
   pending_orders: number;
   pending_deliveries: number;

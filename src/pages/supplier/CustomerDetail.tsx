@@ -15,6 +15,7 @@ import { StatusBadge } from "@/components/water/StatusBadge";
 import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { LocationCard } from "@/components/water/LocationControls";
+import { WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { CansWithCustomerCard, EditEmptyCans } from "@/components/water/CanControls";
 import { useCustomerDeliveries, useCustomerSummary } from "@/lib/queries";
 import { rpc, supabase } from "@/lib/supabase";
@@ -144,6 +145,7 @@ export default function CustomerDetail() {
       <p className="text-sm text-muted-foreground">Household: <b className="text-foreground">{householdLabel(c.household_type)}</b>{c.members_count ? ` · ${c.members_count} members` : ""}</p>
       {c.delivery_instructions && <p className="rounded-lg bg-secondary p-3 text-sm"><b>Delivery instructions:</b> {c.delivery_instructions}</p>}
       <SameOwner customer={c} />
+      <WeeklyCansCard customerId={c.id} value={c.weekly_required_cans} forSupplier />
       <LocationCard customer={c} forSupplier />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Current stock" value={p?.stock_confirmed ? `${p.current_stock} cans` : "Unconfirmed"} hint={p && <LevelPill level={p.level} />} />

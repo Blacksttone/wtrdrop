@@ -68,7 +68,8 @@ export default function CustomerHome() {
                   </div>
                   <div className="col-span-2 text-xs text-muted-foreground">
                     Average use {p.avg_daily_consumption} cans/day
-                    {p.basis === "configured" ? " (your setting — log daily usage for better accuracy)" : ` (last ${p.days_with_data} days)`}.
+                    {p.basis === "configured" ? " (your setting — log daily usage for better accuracy)" : p.basis === "weekly" ? " (from your weekly cans)" : ` (last ${p.days_with_data} days)`}.
+                    {customer.weekly_required_cans ? <> Weekly need: <b className="text-foreground">{customer.weekly_required_cans} cans</b>.</> : <> <Link to="/app/settings" className="font-semibold text-primary underline">Set weekly cans</Link></>}
                   </div>
                 </div>
               )}

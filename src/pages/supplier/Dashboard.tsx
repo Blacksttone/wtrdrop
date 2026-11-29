@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, ClipboardList, IndianRupee, PackageCheck, Truck, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarRange, ClipboardList, IndianRupee, PackageCheck, Truck, Users, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCanManage, useSupplier } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,8 @@ export default function SupplierDashboard() {
       )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Customers" value={d.total_customers} icon={Users} />
+        <StatCard label="Cans needed this week" value={`${d.weekly_required_total} cans`} icon={CalendarRange}
+          hint={d.weekly_required_missing ? `${d.weekly_required_missing} customer${d.weekly_required_missing === 1 ? "" : "s"} not set yet` : "All customers set"} />
         <StatCard label="Today's orders" value={d.todays_orders} hint={`${d.pending_orders} pending response`} icon={ClipboardList} tone={d.pending_orders ? "low" : "default"} />
         <StatCard label="Pending deliveries" value={d.pending_deliveries} hint={`${d.awaiting_confirmation} awaiting customer confirmation`} icon={Truck} />
         <StatCard label="Delivered today" value={`${d.delivered_today} cans`} hint={`${d.delivered_this_month} this month`} icon={PackageCheck} tone="ok" />
