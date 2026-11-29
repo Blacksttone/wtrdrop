@@ -12,7 +12,7 @@ import { rpc } from "@/lib/supabase";
 export interface WaterQuality {
   tds_ppm?: number; tested_on?: string; bis_license?: string; fssai_license?: string; source?: string; process?: string; report_url?: string;
 }
-interface SupplierQuality { business_name: string; quality: WaterQuality; rating: { average: number | null; ratings: number; open_complaints: number } | null }
+interface SupplierQuality { business_name: string; verified?: boolean; quality: WaterQuality; rating: { average: number | null; ratings: number; open_complaints: number } | null }
 
 /** TDS guide for drinking water (BIS IS 10500: up to 500 mg/L acceptable). */
 export function tdsLabel(ppm: number) {
@@ -31,13 +31,13 @@ export function WaterQualityCard({ customerId }: { customerId: string }) {
   const w = d.quality ?? {};
   const has = Object.keys(w).length > 0;
   const r = d.rating;
-  if (!has && !r?.ratings) return null;
+  if (!has && !r?.ratings && !d.verified) return null;
   return (
     <Card>
       <CardContent className="space-y-2 p-4 text-sm">
         <div className="flex items-center gap-2">
           <Droplets className="h-5 w-5 text-primary" />
-          <p className="flex-1 font-semibold">Your water · {d.business_name}</p>
+          <p className="flex-1 font-semibold">Your water · {d.business_name}{d.verified && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-sky-700"><BadgeCheck className="h-3 w-3" /> Verified</span>}</p>
           {r?.average != null && r.ratings > 0 && (
             <span className="inline-flex items-center gap-1 font-semibold"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{r.average} <span className="text-xs font-normal text-muted-foreground">({r.ratings})</span></span>
           )}

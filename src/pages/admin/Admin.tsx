@@ -13,10 +13,92 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import Reports from "../supplier/Reports";
+import { MonthBars } from "@/components/ui/month-bars";
+import { BadgeCheck } from "lucide-react";
 
 interface Stats { suppliers: number; active_suppliers: number; suspended_suppliers: number; customers: number; users: number; orders_30d: number; cans_delivered_30d: number; billed_30d: number; collected_30d: number; failed_jobs_7d: number; failed_notifications_7d: number }
-interface SupplierRow { id: string; business_name: string; business_code: string; owner_name: string; phone: string; email: string | null; status: "active" | "suspended"; plan_name: string | null; customers: number; created_at: string }
+interface SupplierRow { id: string; business_name: string; business_code: string; owner_name: string; phone: string; email: string | null; status: "active" | "suspended"; plan_name: string | null; customers: number; created_at: string; verified_at: string | null }
 interface Plan { id: string; name: string; price_monthly: number; max_customers: number | null; features: string[]; is_active: boolean }
+
+interface Growth {
+  months: { month: string; new_suppliers: number; new_customers: number; active_suppliers: number; cans: number; income: number; income_paid: number }[];
+  totals: { suppliers: number; verified: number; customers: number; unpaid_income: number };
+  churn: { supplier_id: string; business_name: string; phone: string | null; last_delivery: string }[];
+  overdue: { invoice_id: string; invoice_number: string; business_name: string; phone: string | null; month: string; total: number; days: number }[];
+}
+
+function GrowthSection() {
+  const { data: g, isLoading, error, refetch } = useQuery({ queryKey: ["admin-growth"], queryFn: () => rpc<Growth>("admin_growth") });
+  const [table, setTable] = React.useState(false);
+  if (isLoading) return <LoadingState rows={3} />;
+  if (error || !g) return <ErrorState error={error} onRetry={refetch} />;
+  const m = g.months;
+  return (
+    <div className="mt-6 space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Active suppliers" value={g.totals.suppliers} hint={`${g.totals.verified} verified`} icon={Building2} />
+        <StatCard label="Active customers" value={g.totals.customers} icon={Users} />
+        <StatCard label="Waterdrop income this month" value={formatMoney(m.at(-1)?.income ?? 0)} hint={`${formatMoney(m.at(-1)?.income_paid ?? 0)} paid`} icon={IndianRupee} tone="ok" />
+        <StatCard label="Unpaid Waterdrop bills" value={formatMoney(g.totals.unpaid_income)} hint={`${g.overdue.length} overdue`} icon={AlertTriangle} tone={g.overdue.length ? "low" : "default"} />
+      </div>
+      <Card>
+        <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardTitle>Growth · last 12 months</CardTitle>
+          <Button size="sm" variant="ghost" onClick={() => setTable(!table)}>{table ? "Show charts" : "Show table"}</Button>
+        </CardHeader>
+        <CardContent>
+          {table ? (
+            <Table>
+              <THead><TR><TH>Month</TH><TH className="text-right">Income</TH><TH className="text-right">Paid</TH><TH className="text-right">Cans</TH><TH className="text-right">New customers</TH><TH className="text-right">New suppliers</TH><TH className="text-right">Active suppliers</TH></TR></THead>
+              <TBody>
+                {[...m].reverse().map((r) => (
+                  <TR key={r.month}><TD>{formatDate(r.month, "MMM yyyy")}</TD><TD className="text-right">{formatMoney(r.income)}</TD><TD className="text-right">{formatMoney(r.income_paid)}</TD>
+                    <TD className="text-right">{r.cans}</TD><TD className="text-right">{r.new_customers}</TD><TD className="text-right">{r.new_suppliers}</TD><TD className="text-right">{r.active_suppliers}</TD></TR>
+                ))}
+              </TBody>
+            </Table>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2">
+              <MonthBars title="Waterdrop income" rows={m.map((r) => ({ month: r.month, value: Number(r.income) }))} format={(n) => formatMoney(n)} />
+              <MonthBars title="Cans delivered" rows={m.map((r) => ({ month: r.month, value: r.cans }))} />
+              <MonthBars title="New customers" rows={m.map((r) => ({ month: r.month, value: r.new_customers }))} />
+              <MonthBars title="Active suppliers" rows={m.map((r) => ({ month: r.month, value: r.active_suppliers }))} />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle>Overdue Waterdrop bills</CardTitle></CardHeader>
+          <CardContent>
+            {!g.overdue.length ? <p className="text-sm text-muted-foreground">No overdue bills.</p> : (
+              <ul className="divide-y text-sm">
+                {g.overdue.map((o) => (
+                  <li key={o.invoice_id} className="flex items-center gap-2 py-2">
+                    <div className="flex-1"><p className="font-semibold">{o.business_name}</p><p className="text-xs text-muted-foreground">{o.invoice_number} · {formatDate(o.month, "MMM yyyy")} · {o.days} days late{o.phone ? ` · ${o.phone}` : ""}</p></div>
+                    <b>{formatMoney(o.total)}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Suppliers gone quiet (30+ days)</CardTitle></CardHeader>
+          <CardContent>
+            {!g.churn.length ? <p className="text-sm text-muted-foreground">All suppliers are delivering.</p> : (
+              <ul className="divide-y text-sm">
+                {g.churn.map((c) => (
+                  <li key={c.supplier_id} className="py-2"><p className="font-semibold">{c.business_name}</p><p className="text-xs text-muted-foreground">Last delivery {formatDate(c.last_delivery)}{c.phone ? ` · ${c.phone}` : ""}</p></li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
 
 export function AdminDashboard() {
   const { data: s, isLoading, error, refetch } = useQuery({ queryKey: ["admin-stats"], queryFn: () => rpc<Stats>("admin_platform_stats") });
@@ -35,6 +117,7 @@ export function AdminDashboard() {
         <StatCard label="Failed jobs (7d)" value={s.failed_jobs_7d} icon={Activity} tone={s.failed_jobs_7d ? "critical" : "default"} />
         <StatCard label="Failed notifications (7d)" value={s.failed_notifications_7d} icon={AlertTriangle} tone={s.failed_notifications_7d ? "low" : "default"} />
       </div>
+      <GrowthSection />
     </div>
   );
 }
@@ -51,6 +134,9 @@ export function AdminSuppliers() {
   const setPlan = useAction((v: { id: string; plan: string }) => rpc("admin_set_supplier_plan", { p_supplier_id: v.id, p_plan_id: v.plan || null }), {
     success: "Plan updated", invalidate: [["admin-suppliers"]],
   });
+  const verify = useAction((v: { id: string; on: boolean }) => rpc("admin_set_supplier_verified", { p_supplier_id: v.id, p_verified: v.on, p_note: "Confirmed by phone" }), {
+    success: "Updated", invalidate: [["admin-suppliers"], ["admin-growth"]],
+  });
   if (reportFor) return <div><Button variant="outline" className="mb-4" onClick={() => setReportFor(null)}>← Back to suppliers</Button><Reports supplierId={reportFor} /></div>;
   return (
     <div>
@@ -62,7 +148,7 @@ export function AdminSuppliers() {
             <TBody>
               {list.data.map((s) => (
                 <TR key={s.id}>
-                  <TD className="font-medium">{s.business_name}</TD>
+                  <TD className="font-medium">{s.business_name}{s.verified_at && <BadgeCheck className="ml-1 inline h-4 w-4 text-primary" aria-label="Verified" />}</TD>
                   <TD>{s.owner_name}<div className="text-xs text-muted-foreground">{s.phone}</div></TD>
                   <TD className="font-mono text-xs">{s.business_code}</TD>
                   <TD>{s.customers}</TD>
@@ -75,6 +161,10 @@ export function AdminSuppliers() {
                   <TD><StatusBadge status={s.status} /></TD>
                   <TD>{formatDate(s.created_at)}</TD>
                   <TD className="space-x-1">
+                    <Button size="sm" variant={s.verified_at ? "ghost" : "outline"} loading={verify.isPending && verify.variables?.id === s.id}
+                      onClick={() => (s.verified_at ? window.confirm(`Remove the Verified badge from ${s.business_name}?`) : window.confirm(`Did you call ${s.owner_name} (${s.phone}) and confirm the business? Mark ${s.business_name} as verified?`)) && verify.mutate({ id: s.id, on: !s.verified_at })}>
+                      {s.verified_at ? "Unverify" : "Verify"}
+                    </Button>
                     <Button size="sm" variant="ghost" onClick={() => setReportFor(s.id)}>Reports</Button>
                     <Button size="sm" variant={s.status === "active" ? "outline" : "success"} onClick={() => setTarget(s)}>{s.status === "active" ? "Suspend" : "Activate"}</Button>
                   </TD>

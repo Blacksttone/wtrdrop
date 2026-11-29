@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CheckCircle2, Clock, Home, KeyRound, Search, Store, Users } from "lucide-react";
+import { Building2, CheckCircle2, Clock, Home, KeyRound, Search, Store, Users, BadgeCheck } from "lucide-react";
 import * as React from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import type { AccountType, ConnectionRequest, CustomerAccount } from "@/types/db";
 import { clearInvite, readInvite, Shell } from "./Onboarding";
 
-type SupplierHit = { supplier_id: string; business_name: string; delivery_area: string | null; address: string; logo_url: string | null };
+type SupplierHit = { supplier_id: string; business_name: string; delivery_area: string | null; address: string; logo_url: string | null; verified?: boolean };
 
 const TYPE_CARDS: { value: AccountType; icon: typeof Home; title: string; sub: string; namePlaceholder: string }[] = [
   { value: "home", icon: Home, title: "Home", sub: "House or flat (veedu)", namePlaceholder: "e.g. Iyer family" },
@@ -351,7 +351,7 @@ export function CustomerOnboarding() {
                           className={cn("flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left", picked?.supplier_id === s.supplier_id ? "border-primary bg-secondary" : "border-border hover:border-primary/40")}>
                           {s.logo_url ? <img src={s.logo_url} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <Store className="h-10 w-10 rounded-lg bg-secondary p-2 text-primary" />}
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold">{s.business_name}</p>
+                            <p className="font-semibold">{s.business_name}{s.verified && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-sky-700"><BadgeCheck className="h-3 w-3" /> Verified</span>}</p>
                             <p className="truncate text-xs text-muted-foreground">{s.delivery_area ?? s.address}</p>
                           </div>
                           {picked?.supplier_id === s.supplier_id && <CheckCircle2 className="h-5 w-5 text-primary" />}
