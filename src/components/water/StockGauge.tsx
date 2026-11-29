@@ -1,5 +1,5 @@
 import * as React from "react";
-import { usePhoneTilt } from "@/lib/useTilt";
+import { usePhoneWater } from "@/lib/useTilt";
 import { cn } from "@/lib/utils";
 import type { StockLevel } from "@/lib/domain/stock";
 
@@ -25,7 +25,8 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
   const pct = level === "unknown" ? 0 : Math.max(0.06, Math.min(1, stock / Math.max(capacity, 1)));
   const fillY = 100 - pct * 84 - 8 + 12; // water surface y inside the 0–120 drop
   const empty = level === "unknown";
-  const { tilt, shakes } = usePhoneTilt();
+  const water = usePhoneWater();
+  const rough = water.agitation;
   return (
     <div className="relative mx-auto h-44 w-36" role="img" aria-label={`${stock} cans available, ${meta.label}`}>
       <svg viewBox="0 0 100 120" className="h-full w-full drop-shadow-sm">
@@ -42,11 +43,11 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
         {!empty && (
           <g clipPath={`url(#drop-${id})`}>
             {/* Leans against the phone's tilt so the surface stays level; sloshes when shaken. */}
-            <g style={{ transform: `rotate(${tilt.toFixed(1)}deg)`, transformOrigin: `50px ${fillY}px` }}>
-            <g key={shakes} className={shakes ? "wd-slosh" : undefined} style={{ transformOrigin: `50px ${fillY}px` }}>
+            <g style={{ transform: `rotate(${water.angle.toFixed(2)}deg)`, transformOrigin: `50px ${fillY}px` }}>
+            <g>
             <g className="wd-water-rise" style={{ ["--wd-rise" as string]: `${120 - fillY}px` }}>
-              <path className="wd-wave-back" d={wave(fillY - 1, 4)} fill="#38bdf8" opacity="0.55" />
-              <path className="wd-wave-front" d={wave(fillY + 2, 3)} fill={`url(#water-${id})`} />
+              <path className="wd-wave-back" d={wave(fillY - 1, 3 + rough * 7)} fill="#38bdf8" opacity="0.55" />
+              <path className="wd-wave-front" d={wave(fillY + 2, 2 + rough * 6)} fill={`url(#water-${id})`} />
               <circle className="wd-bubble" cx="35" cy="112" r="1.6" fill="white" opacity="0.7" />
               <circle className="wd-bubble wd-bubble-2" cx="58" cy="114" r="1.2" fill="white" opacity="0.6" />
               <circle className="wd-bubble wd-bubble-3" cx="67" cy="110" r="1" fill="white" opacity="0.6" />
