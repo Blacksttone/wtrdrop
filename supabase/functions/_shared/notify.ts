@@ -1,4 +1,5 @@
 // Email (Resend) + optional WhatsApp (Meta WhatsApp Cloud API) senders.
+import { templateMessage, waNumber } from "./whatsapp.ts";
 // Keys come from Edge Function secrets — never hardcoded, never sent to the browser.
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -33,16 +34,19 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
 
 export const whatsappEnabled = () => Boolean(Deno.env.get("WHATSAPP_PROVIDER_API_KEY") && Deno.env.get("WHATSAPP_PHONE_NUMBER_ID"));
 
-export async function sendWhatsApp(phone: string, text: string): Promise<void> {
+export async function sendWhatsApp(phone: string, o: { name: string | null; title: string; message: string; link: string }): Promise<void> {
   const key = Deno.env.get("WHATSAPP_PROVIDER_API_KEY");
   const phoneId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
-  if (!key || !phoneId) throw new Error("WhatsApp not configured");
-  let to = phone.replace(/[^0-9]/g, "");
-  if (to.length === 10) to = `91${to}`; // default India country code
-  const res = await fetch(`https://graph.facebook.com/v19.0/${phoneId}/messages`, {
+  if (!key || !phoneId) throw new Error("not configured: whatsapp");
+  const to = waNumber(phone);
+  if (!to) throw new Error("not configured: invalid phone number");
+  const body = templateMessage({
+    to, template: Deno.env.get("WHATSAPP_TEMPLATE") || "waterdrop_update", lang: Deno.env.get("WHATSAPP_TEMPLATE_LANG") || "en", ...o,
+  });
+  const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text.slice(0, 1000) } }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`WhatsApp ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }

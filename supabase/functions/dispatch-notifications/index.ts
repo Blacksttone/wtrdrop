@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
         await sendEmail(n.email, n.title, emailHtml({ name: n.full_name, title: n.title, message: n.message, link: n.link, appUrl, severity: n.severity }));
       } else if (n.channel === "whatsapp") {
         if (!whatsappEnabled() || !n.phone) throw new Error("not configured: whatsapp");
-        await sendWhatsApp(n.phone, `💧 Waterdrop: ${n.title}\n${n.message}\n${appUrl}${n.link ?? ""}`);
+        await sendWhatsApp(n.phone, { name: n.full_name, title: n.title, message: n.message, link: `${appUrl}${n.link ?? ""}` });
       }
       await db.rpc("complete_notification_delivery", { p_id: n.id, p_channel: n.channel, p_ok: true });
       sent++;

@@ -56,3 +56,6 @@ select tests.eq((select public.supplier_insights() -> 'areas') @> '[{"area": "T 
 reset role;
 select tests.eq((select count(*)::int from public.invoice_items where product_sale_id is not null), 1, 'bottle cases billed only once');
 select tests.eq(public.address_area('12, 2nd St, Anna Nagar - 600040'), 'Anna Nagar', 'area ignores the PIN code');
+-- WhatsApp: important updates only, for people with a phone number
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'bill_generated' and whatsapp_status = 'pending'), 1, 'bill goes to WhatsApp');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'feedback' and whatsapp_status = 'pending'), 0, 'minor updates do not');

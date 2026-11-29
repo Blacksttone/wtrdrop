@@ -42,7 +42,7 @@ export default function CustomerSettings() {
   const summary = useCustomerSummary(customer.id);
   const [f, setF] = React.useState(() => fromCustomer(customer));
   const reset = () => setF(fromCustomer(customer));
-  const savedPrefs = { email: true, whatsapp: false, noncritical: true, ...(profile?.notification_preferences ?? {}) };
+  const savedPrefs = { email: true, whatsapp: true, noncritical: true, ...(profile?.notification_preferences ?? {}) };
   const [prefs, setPrefs] = React.useState(savedPrefs);
   const [opening, setOpening] = React.useState("");
 
@@ -176,7 +176,7 @@ export default function CustomerSettings() {
 
       <EditableSection title="Notifications" description="Critical water shortage alerts always appear in the app."
         onSave={() => savePrefs.mutateAsync(undefined)} onCancel={() => setPrefs(savedPrefs)} saving={savePrefs.isPending}>
-        {([["email", "Email alerts"], ["whatsapp", "WhatsApp alerts (if your supplier enabled it)"], ["noncritical", "Non-critical reminders (low stock, order soon, bill due)"]] as const).map(([k, label]) => (
+        {([["email", "Email alerts"], ["whatsapp", "WhatsApp updates (bills, reminders, orders, deliveries)"], ["noncritical", "Non-critical reminders (low stock, order soon, bill due)"]] as const).map(([k, label]) => (
           <div key={k} className="flex items-center justify-between">
             <span className="text-sm">{label}</span>
             <Switch id={`pref-${k}`} label={label} checked={Boolean(prefs[k])} onChange={(v) => setPrefs({ ...prefs, [k]: v })} />
