@@ -1,4 +1,5 @@
 import { BellRing, CalendarClock, CheckCircle2, Download, FileText, ShieldCheck, Truck } from "lucide-react";
+import { POLICY_LINKS } from "./Policies";
 import { Link } from "react-router-dom";
 import { Logo, LogoMark, TAGLINE, TAMIL_TAGLINE } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,9 @@ export default function Landing() {
       </section>
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">
         © {new Date().getFullYear()} Waterdrop · <span className="tamil">{TAMIL_TAGLINE}</span>
+        <nav className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2" aria-label="Policies">
+          {POLICY_LINKS.map(([to, label]) => <Link key={to} to={to} className="hover:text-primary hover:underline">{label}</Link>)}
+        </nav>
       </footer>
     </div>
   );

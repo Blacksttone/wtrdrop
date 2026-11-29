@@ -12,6 +12,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { isNativeApp, openExternal, siteUrl } from "@/lib/native";
 import { rpc, supabase } from "@/lib/supabase";
 import type { PlatformInvoice, PlatformSummary } from "@/types/db";
+import { isPlayBuild } from "@/lib/distribution";
 
 export function upiPayUrl(upi: string, name: string | null, amount: number, note: string) {
   const q = new URLSearchParams({ pa: upi, pn: name || "Waterdrop", am: amount.toFixed(2), cu: "INR", tn: note });
@@ -92,12 +93,14 @@ export default function WaterdropBill() {
                     <TD>{formatMoney(b.customer_fees)}</TD>
                     <TD className="text-right font-semibold">{formatMoney(b.total)}</TD>
                     <TD>{b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : <Badge variant="danger">due {formatDate(b.due_date, "d MMM")}</Badge>}</TD>
-                    <TD>{b.status === "unpaid" && (
+                    <TD>{b.status === "unpaid" && (isPlayBuild && isNativeApp ? (
+                      <p className="text-right text-xs text-muted-foreground">Pay on the Waterdrop website</p>
+                    ) : (
                       <div className="flex flex-wrap justify-end gap-2">
                         {!onlineOff && <Button size="sm" loading={paying === b.id} onClick={() => payOnline(b)}><CreditCard /> Pay online</Button>}
                         <Button size="sm" variant="outline" onClick={() => pay(b)}><Smartphone /> UPI app</Button>
                       </div>
-                    )}</TD>
+                    ))}</TD>
                   </TR>
                 ))}
               </TBody>

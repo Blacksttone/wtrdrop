@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/states";
 import { MyQrCard } from "@/components/water/MyQrCard";
 import { QrScanButton } from "@/components/water/QrScanButton";
 import { siteUrl } from "@/lib/native";
+import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { parseCustomerQr } from "@/lib/qr";
 
 const ROLE_LABEL: Record<string, string> = { owner: "Owner", manager: "Manager", delivery: "Delivery staff" };
@@ -34,6 +35,7 @@ export default function SupplierProfile() {
         {profile?.phone && <p><span className="text-muted-foreground">Phone:</span> {profile.phone}</p>}
         <Button variant="outline" className="mt-3 w-full" onClick={() => signOut()}><LogOut /> Sign out</Button>
       </CardContent></Card>
+      <DeleteAccountCard isOwner={supplierRole === "owner"} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { CustomerLayout } from "./components/layout/CustomerLayout";
 import { UpdatePrompt } from "./components/layout/UpdatePrompt";
 import { WelcomeSplash } from "./components/layout/WelcomeSplash";
 import { DutyLocationSync } from "./lib/duty";
+import { isPlayBuild } from "./lib/distribution";
 import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayout";
 import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
@@ -60,6 +61,7 @@ const AdminSuppliers = lazy(() => Adm().then((m) => ({ default: m.AdminSuppliers
 const AdminCustomers = lazy(() => Adm().then((m) => ({ default: m.AdminCustomers })));
 const AdminPlans = lazy(() => Adm().then((m) => ({ default: m.AdminPlans })));
 const AdminActivity = lazy(() => Adm().then((m) => ({ default: m.AdminActivity })));
+const AdminBusiness = lazy(() => Adm().then((m) => ({ default: m.AdminBusiness })));
 const AdminAppUpdates = lazy(() => import("./pages/admin/AppUpdates"));
 const AdminEarnings = lazy(() => import("./pages/admin/Earnings"));
 const WaterdropBill = lazy(() => import("./pages/supplier/WaterdropBill"));
@@ -67,6 +69,7 @@ const SupplierProfile = lazy(() => import("./pages/supplier/Profile"));
 const RoutePlan = lazy(() => import("./pages/supplier/RoutePlan"));
 const SupplierInsights = lazy(() => import("./pages/supplier/Insights"));
 const CustomerQr = lazy(() => import("./pages/public/CustomerQr"));
+const PolicyPage = lazy(() => import("./pages/public/Policies"));
 const CustomerMap = lazy(() => import("./pages/supplier/CustomerMap"));
 const PayCheckout = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayCheckout })));
 const PayDone = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayDone })));
@@ -104,6 +107,7 @@ const adminNav: NavItem[] = [
   { to: "/admin/suppliers", label: "Suppliers", icon: Building2 },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/earnings", label: "Earnings", icon: Wallet },
+  { to: "/admin/business", label: "Business & policies", icon: FileText },
   { to: "/admin/plans", label: "Plans", icon: Package },
   { to: "/admin/app-updates", label: "App updates", icon: Smartphone },
   { to: "/admin/activity", label: "System activity", icon: Activity },
@@ -193,7 +197,7 @@ export default function App() {
   if (!isSupabaseConfigured) return <ConfigMissing />;
   return (
     <Suspense fallback={<FullPageLoader />}>
-      {isNativeApp && <UpdatePrompt />}
+      {isNativeApp && !isPlayBuild && <UpdatePrompt />}
       <WelcomeSplash />
       <Routes>
         <Route path="/" element={isNativeApp ? <Navigate to="/home" replace /> : <HomeOrLanding />} />
@@ -203,6 +207,12 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/join" element={<Join />} />
         <Route path="/c/:id" element={<CustomerQr />} />
+        <Route path="/privacy" element={<PolicyPage />} />
+        <Route path="/terms" element={<PolicyPage />} />
+        <Route path="/refund" element={<PolicyPage />} />
+        <Route path="/contact" element={<PolicyPage />} />
+        <Route path="/pricing" element={<PolicyPage />} />
+        <Route path="/delete-account" element={<PolicyPage />} />
         <Route path="/join/:token" element={<Join />} />
         <Route path="/disabled" element={<Disabled />} />
         <Route path="/pay" element={<PayCheckout />} />
@@ -266,6 +276,7 @@ export default function App() {
               <Route path="activity" element={<AdminActivity />} />
               <Route path="app-updates" element={<AdminAppUpdates />} />
               <Route path="earnings" element={<AdminEarnings />} />
+              <Route path="business" element={<AdminBusiness />} />
               <Route path="notifications" element={<Notifications />} />
             </Route>
           </Route>

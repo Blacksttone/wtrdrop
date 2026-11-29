@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertTriangle, Building2, IndianRupee, Package, Truck, Users } from "lucide-react";
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,8 @@ import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import Reports from "../supplier/Reports";
 import { MonthBars } from "@/components/ui/month-bars";
+import { usePublicInfo, type BusinessInfo } from "@/lib/business";
+import { POLICY_LINKS } from "../public/Policies";
 import { BadgeCheck } from "lucide-react";
 
 interface Stats { suppliers: number; active_suppliers: number; suspended_suppliers: number; customers: number; users: number; orders_30d: number; cans_delivered_30d: number; billed_30d: number; collected_30d: number; failed_jobs_7d: number; failed_notifications_7d: number }
@@ -318,6 +320,37 @@ export function AdminActivity() {
           </Table>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** Business details shown on the public Privacy / Terms / Refund / Contact pages. */
+export function AdminBusiness() {
+  const info = usePublicInfo();
+  const qc = useQueryClient();
+  const [f, setF] = React.useState<BusinessInfo | null>(null);
+  React.useEffect(() => { if (info.data && !f) setF(info.data.business ?? {}); }, [info.data, f]);
+  const save = useAction(() => rpc("admin_update_business_info", { p: f }), {
+    success: "Saved. The policy pages now show these details.", onSuccess: () => qc.invalidateQueries({ queryKey: ["public-business-info"] }),
+  });
+  if (info.isLoading || !f) return <LoadingState rows={3} />;
+  const set = (k: keyof BusinessInfo) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Business & policies" description="Shown on the Privacy, Terms, Refund, Contact and Pricing pages (needed by Google Play and Cashfree)." />
+      <Card><CardContent className="space-y-3 p-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Business / legal name" htmlFor="bn"><Input id="bn" maxLength={120} placeholder="e.g. Waterdrop (proprietor: your name)" value={f.legal_name ?? ""} onChange={set("legal_name")} /></Field>
+          <Field label="City (for the courts clause)" htmlFor="bc"><Input id="bc" maxLength={60} placeholder="e.g. Chennai" value={f.city ?? ""} onChange={set("city")} /></Field>
+          <Field label="Support phone" htmlFor="bp"><Input id="bp" maxLength={20} value={f.phone ?? ""} onChange={set("phone")} /></Field>
+          <Field label="Support email" htmlFor="be"><Input id="be" type="email" maxLength={120} value={f.email ?? ""} onChange={set("email")} /></Field>
+          <Field label="Grievance officer name" htmlFor="bg"><Input id="bg" maxLength={120} value={f.grievance_officer ?? ""} onChange={set("grievance_officer")} /></Field>
+          <Field label="GSTIN (optional)" htmlFor="bgst"><Input id="bgst" maxLength={20} value={f.gstin ?? ""} onChange={set("gstin")} /></Field>
+        </div>
+        <Field label="Full address with PIN code" htmlFor="ba"><Textarea id="ba" maxLength={400} value={f.address ?? ""} onChange={set("address")} /></Field>
+        <Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button>
+        <p className="text-sm text-muted-foreground">Pages: {POLICY_LINKS.map(([to, label]) => <a key={to} className="mr-3 text-primary underline" href={to} target="_blank" rel="noreferrer">{label}</a>)}<a className="text-primary underline" href="/delete-account" target="_blank" rel="noreferrer">Delete account</a></p>
+      </CardContent></Card>
     </div>
   );
 }

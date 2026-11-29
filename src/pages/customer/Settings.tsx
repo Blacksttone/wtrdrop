@@ -9,6 +9,7 @@ import { EditableSection } from "@/components/ui/editable-section";
 import { LocationCard } from "@/components/water/LocationControls";
 import { WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { MyQrCard } from "@/components/water/MyQrCard";
+import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { customerQrUrl } from "@/lib/qr";
 import { siteUrl } from "@/lib/native";
 import { AppVersionCard } from "@/components/layout/AppVersionCard";
@@ -190,6 +191,7 @@ export default function CustomerSettings() {
         {canAdmin && <Button variant="outline" asChild><Link to={`/onboarding/customer?add=1${activeAccount ? `&account=${activeAccount.id}` : ""}`}><Plus /> Add a branch / supplier</Link></Button>}
         <Button variant="ghost" onClick={signOut}><LogOut /> Sign out</Button>
       </div>
+      <DeleteAccountCard />
     </div>
   );
 }
