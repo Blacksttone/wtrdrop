@@ -101,7 +101,7 @@ export default function CustomerMap() {
         <EmptyState icon={MapPin} title="No locations saved yet"
           description="Open a customer and tap 'Save current location' at their door, or ask customers to save it in their app." />
       ) : (
-        <Card className="overflow-hidden"><div ref={el} className="h-[65vh] min-h-[360px] w-full" aria-label="Customer map" /></Card>
+        <Card className="relative isolate z-0 overflow-hidden"><div ref={el} className="relative z-0 h-[65vh] min-h-[360px] w-full" aria-label="Customer map" /></Card>
       )}
       {missing.length > 0 && (
         <Card className="p-4 text-sm">
