@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Boxes, FileMinus, Lock, Pencil, Truck, Unlock, Wallet } from "lucide-react";
+import { ArrowLeft, Boxes, FileMinus, Lock, Package, Pencil, Truck, Unlock, Wallet } from "lucide-react";
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCanManage } from "@/auth/AuthProvider";
@@ -16,7 +16,10 @@ import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format
 import { useAction } from "@/lib/hooks";
 import { LocationCard } from "@/components/water/LocationControls";
 import { WeeklyCansCard } from "@/components/water/WeeklyCans";
-import { SupplierBillHold } from "@/components/water/BillHold";
+import { SupplierAdvance, SupplierBillHold } from "@/components/water/BillHold";
+import { SellBottlesDialog } from "@/components/water/SellBottles";
+import { useProducts } from "@/lib/products";
+import { useSupplier } from "@/auth/AuthProvider";
 import { CansWithCustomerCard, EditEmptyCans } from "@/components/water/CanControls";
 import { useCustomerDeliveries, useCustomerSummary } from "@/lib/queries";
 import { rpc, supabase } from "@/lib/supabase";
@@ -112,7 +115,8 @@ export default function CustomerDetail() {
   } });
   const canManage = useCanManage();
   const qc = useQueryClient();
-  const [dialog, setDialog] = React.useState<null | "delivery" | "payment" | "movement" | "credit" | "block">(null);
+  const [dialog, setDialog] = React.useState<null | "delivery" | "payment" | "movement" | "credit" | "block" | "bottles">(null);
+  const products = useProducts(useSupplier().id);
   const unblock = useAction((id: string) => rpc("set_customer_blocked", { p_customer_id: id, p_blocked: false }), {
     success: "Customer unblocked", onSuccess: () => qc.invalidateQueries(),
   });
@@ -131,6 +135,7 @@ export default function CustomerDetail() {
         description={`${c.customer_accounts ? `${c.customer_accounts.account_type[0].toUpperCase()}${c.customer_accounts.account_type.slice(1)} · contact ${c.customer_name} · ` : ""}${c.address}${c.phone ? ` · ${c.phone}` : ""}${c.user_id || c.account_id ? "" : " · offline customer"}${c.bill_to_customer_id ? " · billed on the head branch's combined bill" : ""}`}
         actions={<>
           <Button onClick={() => setDialog("delivery")}><Truck /> Delivery</Button>
+          {!!products.data?.length && <Button variant="outline" onClick={() => setDialog("bottles")}><Package /> Bottle cases</Button>}
           {canManage && <>
             <Button variant="outline" onClick={() => setDialog("payment")}><Wallet /> Payment</Button>
             <Button variant="outline" onClick={() => setDialog("movement")}><Boxes /> Stock movement</Button>
@@ -146,6 +151,7 @@ export default function CustomerDetail() {
       <p className="text-sm text-muted-foreground">Household: <b className="text-foreground">{householdLabel(c.household_type)}</b>{c.members_count ? ` · ${c.members_count} members` : ""}</p>
       {c.delivery_instructions && <p className="rounded-lg bg-secondary p-3 text-sm"><b>Delivery instructions:</b> {c.delivery_instructions}</p>}
       <SameOwner customer={c} />
+      {c.advance_due && !c.advance_paid_at && !c.advance_waived ? <SupplierAdvance customerId={c.id} amount={Number(c.advance_due)} canManage={canManage} /> : null}
       {!c.bill_to_customer_id && <SupplierBillHold customerId={c.id} onHold={Boolean(c.payment_hold_at)} canManage={canManage} />}
       <WeeklyCansCard customerId={c.id} value={c.weekly_required_cans} forSupplier />
       <LocationCard customer={c} forSupplier />
@@ -200,6 +206,7 @@ export default function CustomerDetail() {
       {dialog === "payment" && <RecordPaymentDialog customerId={c.id} onClose={() => setDialog(null)} />}
       {dialog === "movement" && <StockMovementDialog customerId={c.id} onClose={() => setDialog(null)} />}
       {dialog === "credit" && <CreditNoteDialog customerId={c.id} onClose={() => setDialog(null)} />}
+      {dialog === "bottles" && <SellBottlesDialog customerId={c.id} onClose={() => setDialog(null)} />}
       {adjusting && <AdjustDeliveryDialog delivery={adjusting} onClose={() => setAdjusting(null)} />}
       {dialog === "block" && <BlockDialog customer={c} onClose={() => setDialog(null)} />}
     </div>

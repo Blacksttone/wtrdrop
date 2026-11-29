@@ -20,6 +20,7 @@ import { RecordDeliveryDialog } from "./dialogs";
 import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
+import { itemsText, useOrderItems, useProducts } from "@/lib/products";
 import { UserRound } from "lucide-react";
 
 const TABS = [
@@ -85,6 +86,8 @@ export default function SupplierOrders() {
     }
     seen.current = ids;
   }, [shown, data, tab]);
+  const items = useOrderItems(shown.map((o) => o.id));
+  const products = useProducts(supplier.id, false);
   const reassign = useAction((v: { id: string; to: string }) => rpc("assign_order", { p_order_id: v.id, p_user_id: v.to }), {
     success: "Order assigned", invalidate: [["orders"], ["supplier-team"]],
   });
@@ -128,6 +131,7 @@ export default function SupplierOrders() {
                   <StatusBadge status={o.status} />
                 </div>
                 <p className="mt-3 text-2xl font-extrabold">{o.quantity} cans {o.is_bulk && <Badge>Bulk</Badge>}</p>
+                {(() => { const its = items.data?.filter((i) => i.order_id === o.id) ?? []; return its.length ? <p className="text-sm font-semibold text-primary">+ {itemsText(its, products.data)}</p> : null; })()}
                 <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
                   <CalendarDays className="h-4 w-4" />
                   {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : "Any day"}

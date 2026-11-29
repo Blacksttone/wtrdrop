@@ -11,7 +11,7 @@ import { useCustomerSummary } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
-import { CustomerBillBanner } from "@/components/water/BillHold";
+import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
 import { WaterQualityCard } from "@/components/water/Quality";
 import { updateWidget } from "@/lib/widget";
 import * as React from "react";
@@ -28,6 +28,7 @@ export default function CustomerHome() {
   if (error || !s) return <ErrorState error={error} onRetry={refetch} />;
   const p = s.prediction;
   const outstanding = Math.max(Number(s.outstanding_balance), 0);
+  const advancePending = Boolean(customer.advance_due && !customer.advance_paid_at && !customer.advance_waived);
   const capacity = Math.max(p.current_stock, s.thresholds.low * 3, (p.avg_daily_consumption ?? 1) * 7, 10);
 
   return (
@@ -43,6 +44,7 @@ export default function CustomerHome() {
         </Link>
       )}
 
+      {advancePending && <AdvanceBanner amount={Number(customer.advance_due)} />}
       <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}
         dueDate={s.latest_invoice?.due_date} status={s.latest_invoice?.status} />
 
@@ -88,7 +90,7 @@ export default function CustomerHome() {
       </Card>
 
       {/* 3. Do I need a refill? Only asked when 2 or fewer full cans are left. */}
-      {customer.payment_hold_at ? null : p.order_now ? (
+      {customer.payment_hold_at || advancePending ? null : p.order_now ? (
         <div className={cn("rounded-2xl p-4", p.level === "critical" || p.current_stock === 0 ? "bg-red-50 ring-1 ring-red-200" : "bg-amber-50 ring-1 ring-amber-200")}>
           <div className="flex items-start gap-3">
             <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", p.level === "critical" || p.current_stock === 0 ? "text-stock-critical" : "text-amber-600")} />

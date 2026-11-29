@@ -49,6 +49,7 @@ export interface Supplier {
 
 export interface SupplierSettings {
   water_quality?: import("@/components/water/Quality").WaterQuality;
+  join_advance?: number;
   id: string;
   supplier_id: string;
   default_can_price: number;
@@ -102,6 +103,10 @@ export interface Customer {
   block_reason: string | null;
   payment_hold_at: string | null;
   payment_hold_invoice_id: string | null;
+  advance_due?: number | null;
+  advance_paid_at?: string | null;
+  advance_paid_amount?: number | null;
+  advance_waived?: boolean;
   account_id: string | null;
   branch_name: string | null;
   bill_to_customer_id: string | null;

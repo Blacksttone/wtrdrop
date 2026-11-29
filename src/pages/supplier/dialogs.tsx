@@ -7,6 +7,8 @@ import { formatDate, todayISO } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { rpc } from "@/lib/supabase";
 import type { CustomerListRow, Delivery } from "@/types/db";
+import { useSupplier } from "@/auth/AuthProvider";
+import { useOrderItems, useProducts } from "@/lib/products";
 
 export const useCustomerList = () =>
   useQuery({ queryKey: ["supplier-customers"], queryFn: () => rpc<CustomerListRow[]>("list_supplier_customers") });
@@ -31,19 +33,30 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
   const [empty, setEmpty] = React.useState<string | null>(null); // null = same as delivered
   const emptyValue = empty ?? actual;
   const selected = customers.data?.find((c) => c.id === cid);
+  const supplier = useSupplier();
+  const products = useProducts(supplier.id);
+  const asked = useOrderItems(order ? [order.id] : []);
+  const [cases, setCases] = React.useState<Record<string, string>>({});
+  const caseValue = (pid: string) => cases[pid] ?? String(asked.data?.find((i) => i.product_id === pid)?.quantity ?? "");
   const save = useAction(
     async () => {
       const args = {
         p_customer_id: cid, p_expected_quantity: Number(expected), p_actual_quantity: Number(actual),
         p_delivery_date: date, p_order_id: order?.id ?? null, p_notes: notes || null,
       };
+      let d: Delivery;
       try {
-        return await rpc<Delivery>("record_delivery", { ...args, p_empty_cans: Number(emptyValue) || 0 });
+        d = await rpc<Delivery>("record_delivery", { ...args, p_empty_cans: Number(emptyValue) || 0 });
       } catch (e) {
         // Server not yet updated with empty-can tracking: save the delivery without it.
         if ((e as { code?: string }).code !== "PGRST202") throw e;
-        return rpc<Delivery>("record_delivery", args);
+        d = await rpc<Delivery>("record_delivery", args);
       }
+      for (const p of products.data ?? []) {
+        const n = Number(caseValue(p.id));
+        if (n > 0) await rpc("record_product_sale", { p_customer_id: cid, p_product_id: p.id, p_quantity: n, p_order_id: order?.id ?? null, p_date: date });
+      }
+      return d;
     },
     {
       success: (d) => (d.status === "confirmed" ? "Delivery recorded and confirmed (offline customer)" : "Delivery recorded — customer asked to confirm"),
@@ -70,6 +83,16 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
           <Field label="Empty cans taken back" htmlFor="emp" hint={selected ? `${selected.cans_out} of your cans are with this customer now` : "Empty cans collected for refilling"}>
             <Input id="emp" type="number" inputMode="numeric" min={0} max={1000} value={emptyValue} onChange={(e) => setEmpty(e.target.value)} />
           </Field>
+          {!!products.data?.length && (
+            <div className="grid grid-cols-2 gap-3">
+              {products.data.map((p) => (
+                <Field key={p.id} label={p.name} htmlFor={`case-${p.code}`} hint={`₹${p.price} a case · ${p.bottles_per_case} bottles`}>
+                  <Input id={`case-${p.code}`} type="number" inputMode="numeric" min={0} max={1000} placeholder="0" value={caseValue(p.id)}
+                    onChange={(e) => setCases({ ...cases, [p.id]: e.target.value })} />
+                </Field>
+              ))}
+            </div>
+          )}
           <Field label="Delivery date" htmlFor="dd"><Input id="dd" type="date" max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Notes (optional)" htmlFor="nt"><Input id="nt" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
           {selected && !selected.has_app && <p className="rounded-lg bg-secondary p-3 text-xs">{selected.customer_name} has no app account, so this delivery will be confirmed on their behalf and flagged as supplier-confirmed.</p>}

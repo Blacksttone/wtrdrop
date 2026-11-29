@@ -84,3 +84,35 @@ export function SupplierBillHold({ customerId, onHold, canManage }: { customerId
     </div>
   );
 }
+
+/** Customer: joining advance still to be paid to the supplier. */
+export function AdvanceBanner({ amount }: { amount: number }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl bg-sky-50 p-4 text-sky-900 ring-1 ring-sky-200">
+      <Clock className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+      <div className="text-sm">
+        <p className="font-semibold">Pay the joining advance to start ordering</p>
+        <p>Your supplier asks new customers for a one-time advance of <b>{formatMoney(amount)}</b> (not refundable). Pay them in cash or UPI; they will mark it received and ordering opens.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Supplier: join advance pending → mark received or waive. */
+export function SupplierAdvance({ customerId, amount, canManage }: { customerId: string; amount: number; canManage: boolean }) {
+  const qc = useQueryClient();
+  const settle = useAction((waive: boolean) => rpc("settle_join_advance", { p_customer_id: customerId, p_waive: waive }), {
+    success: (_: unknown) => "Done. The customer can order now.", onSuccess: () => qc.invalidateQueries(),
+  });
+  return (
+    <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+      <p><b>Join advance pending:</b> {formatMoney(amount)}. They cannot order until you mark it received.</p>
+      {canManage && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" loading={settle.isPending && settle.variables === false} onClick={() => settle.mutate(false)}>Advance received</Button>
+          <Button size="sm" variant="outline" loading={settle.isPending && settle.variables === true} onClick={() => settle.mutate(true)}>Waive</Button>
+        </div>
+      )}
+    </div>
+  );
+}

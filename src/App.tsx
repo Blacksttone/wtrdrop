@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon, MessageSquareWarning,
+  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon, MessageSquareWarning, Lightbulb,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
@@ -65,6 +65,7 @@ const AdminEarnings = lazy(() => import("./pages/admin/Earnings"));
 const WaterdropBill = lazy(() => import("./pages/supplier/WaterdropBill"));
 const SupplierProfile = lazy(() => import("./pages/supplier/Profile"));
 const RoutePlan = lazy(() => import("./pages/supplier/RoutePlan"));
+const SupplierInsights = lazy(() => import("./pages/supplier/Insights"));
 const CustomerQr = lazy(() => import("./pages/public/CustomerQr"));
 const CustomerMap = lazy(() => import("./pages/supplier/CustomerMap"));
 const PayCheckout = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayCheckout })));
@@ -86,6 +87,7 @@ const supplierNav: (NavItem & { roles: Role[] })[] = [
   { to: "/supplier/payments", label: "Payments", icon: CreditCard, roles: MANAGERS },
   { to: "/supplier/reports", label: "Reports", icon: BarChart3, roles: MANAGERS },
   { to: "/supplier/team", label: "Co-workers", icon: UserCog, roles: MANAGERS },
+  { to: "/supplier/insights", label: "Insights", icon: Lightbulb, roles: MANAGERS },
   { to: "/supplier/waterdrop-bill", label: "Waterdrop bill", icon: Receipt, roles: MANAGERS },
   { to: "/supplier/profile", label: "My profile & QR", icon: QrCode, roles: ALL },
   { to: "/supplier/settings", label: "Business Settings", icon: Settings, roles: ["owner"] },
@@ -247,6 +249,7 @@ export default function App() {
                 <Route path="reports" element={<Reports />} />
                 <Route path="team" element={<Team />} />
                 <Route path="waterdrop-bill" element={<WaterdropBill />} />
+                <Route path="insights" element={<SupplierInsights />} />
               </Route>
               <Route element={<RequireSupplierRole roles={["owner"]} />}>
                 <Route path="settings" element={<SupplierSettings />} />

@@ -8,7 +8,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
-import { CustomerBillBanner } from "@/components/water/BillHold";
+import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
+import { useProducts } from "@/lib/products";
+import { Minus, Plus } from "lucide-react";
 import { AutoRefillCard } from "./AutoRefill";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
 import { formatDate, timeAgo, titleCase } from "@/lib/format";
@@ -30,15 +32,25 @@ export function NewOrder() {
   const summary = useCustomerSummary(customer.id);
   const [date, setDate] = React.useState("");
   const [notes, setNotes] = React.useState(customer.delivery_instructions ?? "");
+  const products = useProducts(customer.supplier_id);
+  const [cases, setCases] = React.useState<Record<string, number>>({});
   const p = summary.data?.prediction;
   const qty = usualRefill(summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
   const today = p?.today ?? new Date().toISOString().slice(0, 10);
 
   const place = useAction(
-    () => rpc("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: date || null, p_delivery_instructions: notes || null, p_is_bulk: false }),
+    async () => {
+      const o = await rpc<{ id: string }>("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: date || null, p_delivery_instructions: notes || null, p_is_bulk: false });
+      const items = Object.entries(cases).filter(([, n]) => n > 0).map(([product_id, quantity]) => ({ product_id, quantity }));
+      if (items.length) await rpc("set_order_items", { p_order_id: o.id, p_items: items });
+      return o;
+    },
     { success: "Refill request sent! Your supplier has been notified.", onSuccess: () => { qc.invalidateQueries(); navigate("/app/orders"); } },
   );
 
+  if (customer.advance_due && !customer.advance_paid_at && !customer.advance_waived) {
+    return <div className="space-y-4"><PageHeader title="Request water" /><AdvanceBanner amount={Number(customer.advance_due)} /></div>;
+  }
   if (customer.payment_hold_at) {
     return (
       <div className="space-y-4">
@@ -61,6 +73,20 @@ export function NewOrder() {
               No need to choose a number. Your supplier brings your usual cans.
             </p>
           </div>
+
+          {!!products.data?.length && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Bottle cases (optional)</p>
+              {products.data.map((pr) => (
+                <div key={pr.id} className="flex items-center gap-3 rounded-xl border p-3">
+                  <div className="flex-1 text-sm"><p className="font-semibold">{pr.name}</p><p className="text-xs text-muted-foreground">{pr.bottles_per_case} bottles · ₹{pr.price} a case</p></div>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label={`Fewer ${pr.name}`} onClick={() => setCases({ ...cases, [pr.id]: Math.max(0, (cases[pr.id] ?? 0) - 1) })}><Minus /></Button>
+                  <span className="w-6 text-center font-bold tabular-nums" aria-live="polite">{cases[pr.id] ?? 0}</span>
+                  <Button type="button" variant="outline" size="icon" className="h-9 w-9 rounded-full" aria-label={`More ${pr.name}`} onClick={() => setCases({ ...cases, [pr.id]: Math.min(1000, (cases[pr.id] ?? 0) + 1) })}><Plus /></Button>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Preferred delivery date (optional)" htmlFor="date">
