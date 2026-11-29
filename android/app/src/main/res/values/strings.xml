@@ -4,4 +4,5 @@
     <string name="title_activity_main">Waterdrop</string>
     <string name="package_name">com.waterdrop.app</string>
     <string name="custom_url_scheme">com.waterdrop.app</string>
+    <string name="widget_description">Full water cans left and when they run out</string>
 </resources>

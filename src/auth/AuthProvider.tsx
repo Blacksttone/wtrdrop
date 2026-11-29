@@ -1,4 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
+import { clearWidget } from "@/lib/widget";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { supabase } from "@/lib/supabase";
@@ -150,6 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     },
     signOut: async () => {
       await disablePush().catch(() => undefined);
+      await clearWidget();
       await supabase.auth.signOut();
       qc.clear();
     },

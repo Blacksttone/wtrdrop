@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, LogOut, MapPin, Plus, Users } from "lucide-react";
+import { ChevronRight, LogOut, MapPin, Plus, Users, MessageSquareWarning } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
@@ -85,6 +85,10 @@ export default function CustomerSettings() {
           </CardContent>
         </Card>
       )}
+
+      <Link to="/app/help" className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:shadow-sm">
+        <MessageSquareWarning className="h-5 w-5 text-primary" /><span className="flex-1 text-sm font-medium">Help & complaints · water quality</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
+      </Link>
 
       {activeAccount && (
         <div className="grid gap-2 sm:grid-cols-2">

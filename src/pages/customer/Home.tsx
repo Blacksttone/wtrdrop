@@ -12,12 +12,17 @@ import { cn } from "@/lib/utils";
 import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
 import { CustomerBillBanner } from "@/components/water/BillHold";
+import { WaterQualityCard } from "@/components/water/Quality";
+import { updateWidget } from "@/lib/widget";
+import * as React from "react";
 import { useCansWithCustomer } from "@/components/water/CanControls";
 
 export default function CustomerHome() {
   const customer = useCustomer();
   const { data: s, isLoading, error, refetch } = useCustomerSummary(customer.id);
   const cans = useCansWithCustomer(customer.id);
+  const pred = s?.prediction;
+  React.useEffect(() => { if (pred) updateWidget(pred); }, [pred]);
 
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-72" /><Skeleton className="h-20" /><Skeleton className="h-32" /></div>;
   if (error || !s) return <ErrorState error={error} onRetry={refetch} />;
@@ -146,6 +151,7 @@ export default function CustomerHome() {
           </Card>
         </Link>}
       </div>
+      <WaterQualityCard customerId={customer.id} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useAuth, useSupplier } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EditableSection } from "@/components/ui/editable-section";
+import { WaterQualityEditor } from "@/components/water/Quality";
 import { Field, Input, Switch, Textarea } from "@/components/ui/input";
 import { ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
@@ -152,7 +153,7 @@ export default function SupplierSettingsPage() {
     <div className="space-y-5">
       <PageHeader title="Business settings" />
       <BusinessCard />
-      {s.isLoading ? <LoadingState rows={2} /> : s.error || !s.data ? <ErrorState error={s.error} onRetry={s.refetch} /> : <OperationsCard settings={s.data} />}
+      {s.isLoading ? <LoadingState rows={2} /> : s.error || !s.data ? <ErrorState error={s.error} onRetry={s.refetch} /> : <><OperationsCard settings={s.data} /><WaterQualityEditor value={s.data.water_quality ?? {}} /></>}
       <InvitesCard />
     </div>
   );

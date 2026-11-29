@@ -48,6 +48,7 @@ export interface Supplier {
 }
 
 export interface SupplierSettings {
+  water_quality?: import("@/components/water/Quality").WaterQuality;
   id: string;
   supplier_id: string;
   default_can_price: number;

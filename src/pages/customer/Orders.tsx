@@ -9,6 +9,7 @@ import { Field, Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
 import { CustomerBillBanner } from "@/components/water/BillHold";
+import { AutoRefillCard } from "./AutoRefill";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
 import { formatDate, timeAgo, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
@@ -108,6 +109,7 @@ export function OrdersList() {
     <div>
       <PageHeader title="My orders" actions={<Button asChild><Link to="/app/order"><Truck /> Order Water</Link></Button>} />
       <div className="mb-4 flex gap-2"><Button variant="outline" size="sm" asChild><Link to="/app/deliveries"><Package /> Delivery history</Link></Button></div>
+      <div className="mb-4"><AutoRefillCard customerId={customer.id} defaultQty={usualRefill(data?.[0]?.quantity, null)} /></div>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Truck} title="No orders yet" description="Place your first order and track it here." action={<Button asChild><Link to="/app/order">Order Water</Link></Button>} />
       ) : (

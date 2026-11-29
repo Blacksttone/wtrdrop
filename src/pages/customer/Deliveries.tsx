@@ -13,6 +13,8 @@ import { useAction } from "@/lib/hooks";
 import { useCustomerDeliveries } from "@/lib/queries";
 import { rpc } from "@/lib/supabase";
 import type { Delivery } from "@/types/db";
+import { Stars } from "@/components/water/Stars";
+import { useCustomerFeedback } from "@/lib/feedback";
 
 function ConfirmDialog({ delivery, onClose }: { delivery: Delivery; onClose: () => void }) {
   const qc = useQueryClient();
@@ -44,10 +46,20 @@ function ConfirmDialog({ delivery, onClose }: { delivery: Delivery; onClose: () 
   );
 }
 
+function RateDelivery({ deliveryId, customerId, current }: { deliveryId: string; customerId: string; current: number }) {
+  const qc = useQueryClient();
+  const rate = useAction((n: number) => rpc("submit_feedback", { p_customer_id: customerId, p_kind: "rating", p_rating: n, p_delivery_id: deliveryId }), {
+    success: "Thanks for rating!", onSuccess: () => qc.invalidateQueries({ queryKey: ["feedback"] }),
+  });
+  return <Stars value={rate.variables ?? current} size="sm" label="Rate this delivery" onChange={(n) => rate.mutate(n)} />;
+}
+
 export default function CustomerDeliveries() {
   const customer = useCustomer();
   const { data, isLoading, error, refetch } = useCustomerDeliveries(customer.id);
   const [confirming, setConfirming] = React.useState<Delivery | null>(null);
+  const feedback = useCustomerFeedback(customer.id);
+  const ratingOf = (id: string) => feedback.data?.find((f) => f.kind === "rating" && f.delivery_id === id)?.rating ?? 0;
   const pending = data?.filter((d) => d.status === "awaiting_confirmation") ?? [];
   const history = data?.filter((d) => d.status !== "awaiting_confirmation") ?? [];
 
@@ -93,6 +105,7 @@ export default function CustomerDeliveries() {
                         {d.status === "confirmed" ? <p className="text-lg font-bold">{(d.confirmed_quantity ?? 0) + d.adjusted_quantity}</p> : null}
                         <StatusBadge status={d.status} />
                         {d.status === "confirmed" && (d.discrepancy ?? 0) < 0 && <p className="mt-1 text-xs font-semibold text-amber-700">{-(d.discrepancy ?? 0)} short</p>}
+                        {d.status === "confirmed" && <div className="mt-1"><RateDelivery deliveryId={d.id} customerId={customer.id} current={ratingOf(d.id)} /></div>}
                       </div>
                     </li>
                   ))}

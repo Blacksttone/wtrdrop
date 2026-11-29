@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon,
+  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon, MessageSquareWarning,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
@@ -38,6 +38,8 @@ const Consumption = lazy(() => import("./pages/customer/Consumption"));
 const Bills = lazy(() => import("./pages/customer/Bills"));
 const CustomerSettings = lazy(() => import("./pages/customer/Settings"));
 const CustomerBranches = lazy(() => import("./pages/customer/Branches"));
+const CustomerHelp = lazy(() => import("./pages/customer/Help"));
+const SupplierFeedback = lazy(() => import("./pages/supplier/Feedback"));
 const CustomerTeam = lazy(() => import("./pages/customer/Team"));
 
 const SupplierDashboard = lazy(() => import("./pages/supplier/Dashboard"));
@@ -76,6 +78,7 @@ const supplierNav: (NavItem & { roles: Role[] })[] = [
   { to: "/supplier/customers", label: "Customers", icon: Users, roles: ALL },
   { to: "/supplier/route", label: "Today's route", icon: RouteIcon, roles: ALL },
   { to: "/supplier/map", label: "Map", icon: MapIcon, roles: ALL },
+  { to: "/supplier/feedback", label: "Complaints & ratings", icon: MessageSquareWarning, roles: ALL },
   { to: "/supplier/deliveries", label: "Deliveries", icon: Truck, roles: ALL },
   { to: "/supplier/orders", label: "Orders", icon: ClipboardList, roles: ALL },
   { to: "/supplier/inventory", label: "Inventory", icon: Boxes, roles: ALL },
@@ -214,6 +217,7 @@ export default function App() {
               <Route path="order" element={<NewOrder />} />
               <Route path="orders" element={<OrdersList />} />
               <Route path="deliveries" element={<CustomerDeliveries />} />
+              <Route path="help" element={<CustomerHelp />} />
               <Route path="consumption" element={<Consumption />} />
               <Route path="bills" element={<MoneyOnly><Bills /></MoneyOnly>} />
               <Route path="branches" element={<CustomerBranches />} />
@@ -233,6 +237,7 @@ export default function App() {
               <Route path="orders" element={<SupplierOrders />} />
               <Route path="profile" element={<SupplierProfile />} />
               <Route path="route" element={<RoutePlan />} />
+              <Route path="feedback" element={<SupplierFeedback />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="map" element={<CustomerMap />} />
               <Route path="notifications" element={<Notifications />} />
