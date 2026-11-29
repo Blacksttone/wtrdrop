@@ -47,3 +47,21 @@ describe("family invite QR", () => {
     expect(parseSupplierQr(familyInviteUrl("https://x.in", "ABCD2345"))).toBeNull();
   });
 });
+
+import { customerQrUrl, firstName, parseCustomerQr } from "./qr";
+
+describe("customer QR", () => {
+  const id = "3f1c2a9e-7b4d-4c1a-9e2f-0a1b2c3d4e5f";
+  it("round-trips the customer id", () => {
+    expect(parseCustomerQr(customerQrUrl("https://waterdrop.example/", id))).toBe(id);
+    expect(parseCustomerQr(id.toUpperCase())).toBe(id);
+  });
+  it("ignores other QR codes", () => {
+    expect(parseCustomerQr("https://waterdrop.example/join?code=ABCD2345")).toBeNull();
+    expect(parseCustomerQr("hello")).toBeNull();
+  });
+  it("greets by first name", () => {
+    expect(firstName("Meena Kumari")).toBe("Meena");
+    expect(firstName("  ")).toBe("there");
+  });
+});

@@ -2,7 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Check, Copy, Home, Inbox, Navigation, QrCode, Search, Store, UserPlus, Users, X } from "lucide-react";
 import * as React from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useCanManage, useSupplier } from "@/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { AccountType, ConnectionRequest, SupplierInvite } from "@/types/db";
 import { useCustomerList } from "./dialogs";
+import { ScanCustomer } from "./Profile";
 
 export function InviteDialog({ onClose }: { onClose: () => void }) {
   const supplier = useSupplier();
@@ -163,6 +164,7 @@ function RequestCard({ r, canManage }: { r: ConnectionRequest; canManage: boolea
 }
 
 export default function Customers() {
+  const navigate = useNavigate();
   const { data, isLoading, error, refetch } = useCustomerList();
   const canManage = useCanManage();
   const [q, setQ] = React.useState("");
@@ -175,7 +177,7 @@ export default function Customers() {
   return (
     <div>
       <PageHeader title="Customers" description={`${data?.length ?? 0} customers`}
-        actions={<>{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
+        actions={<><ScanCustomer onOpen={(id) => navigate(`/supplier/customers/${id}`)} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
       <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="tablist">
         {([["list", "Customers"], ["requests", "Requests"]] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "list" ? {} : { tab: k })}

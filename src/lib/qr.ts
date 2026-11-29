@@ -39,3 +39,23 @@ export function parseFamilyQr(raw: string): string | null {
     return ok(text);
   }
 }
+
+/** A customer's own QR: https://<site>/c/<customer-id>. Their supplier scans it to open the customer. */
+export function customerQrUrl(site: string, customerId: string) {
+  return `${site.replace(/\/$/, "")}/c/${customerId}`;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseCustomerQr(raw: string): string | null {
+  const text = raw.trim();
+  try {
+    const m = new URL(text).pathname.match(/\/c\/([0-9a-f-]{36})\/?$/i);
+    return m && UUID.test(m[1]) ? m[1].toLowerCase() : null;
+  } catch {
+    return UUID.test(text) ? text.toLowerCase() : null;
+  }
+}
+
+/** First name for greetings ("Meena Kumari" → "Meena"). */
+export const firstName = (full: string | null | undefined) => (full ?? "").trim().split(/\s+/)[0] || "there";

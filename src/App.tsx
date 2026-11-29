@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon,
+  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
@@ -9,6 +9,7 @@ import { FullPageLoader, RequireAuth, RequireRole, RequireSupplierRole, RoleHome
 import { Logo } from "./components/brand/Logo";
 import { CustomerLayout } from "./components/layout/CustomerLayout";
 import { UpdatePrompt } from "./components/layout/UpdatePrompt";
+import { WelcomeSplash } from "./components/layout/WelcomeSplash";
 import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayout";
 import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
@@ -59,6 +60,8 @@ const AdminActivity = lazy(() => Adm().then((m) => ({ default: m.AdminActivity }
 const AdminAppUpdates = lazy(() => import("./pages/admin/AppUpdates"));
 const AdminEarnings = lazy(() => import("./pages/admin/Earnings"));
 const WaterdropBill = lazy(() => import("./pages/supplier/WaterdropBill"));
+const SupplierProfile = lazy(() => import("./pages/supplier/Profile"));
+const CustomerQr = lazy(() => import("./pages/public/CustomerQr"));
 const CustomerMap = lazy(() => import("./pages/supplier/CustomerMap"));
 const PayCheckout = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayCheckout })));
 const PayDone = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayDone })));
@@ -78,6 +81,7 @@ const supplierNav: (NavItem & { roles: Role[] })[] = [
   { to: "/supplier/reports", label: "Reports", icon: BarChart3, roles: MANAGERS },
   { to: "/supplier/team", label: "Co-workers", icon: UserCog, roles: MANAGERS },
   { to: "/supplier/waterdrop-bill", label: "Waterdrop bill", icon: Receipt, roles: MANAGERS },
+  { to: "/supplier/profile", label: "My profile & QR", icon: QrCode, roles: ALL },
   { to: "/supplier/settings", label: "Business Settings", icon: Settings, roles: ["owner"] },
 ];
 
@@ -182,6 +186,7 @@ export default function App() {
   return (
     <Suspense fallback={<FullPageLoader />}>
       {isNativeApp && <UpdatePrompt />}
+      <WelcomeSplash />
       <Routes>
         <Route path="/" element={isNativeApp ? <Navigate to="/home" replace /> : <HomeOrLanding />} />
         <Route path="/login" element={<Login />} />
@@ -189,6 +194,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/join" element={<Join />} />
+        <Route path="/c/:id" element={<CustomerQr />} />
         <Route path="/join/:token" element={<Join />} />
         <Route path="/disabled" element={<Disabled />} />
         <Route path="/pay" element={<PayCheckout />} />
@@ -222,6 +228,7 @@ export default function App() {
               <Route path="customers/:id" element={<CustomerDetail />} />
               <Route path="deliveries" element={<SupplierDeliveries />} />
               <Route path="orders" element={<SupplierOrders />} />
+              <Route path="profile" element={<SupplierProfile />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="map" element={<CustomerMap />} />
               <Route path="notifications" element={<Notifications />} />
