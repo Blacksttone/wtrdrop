@@ -27,13 +27,17 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
           <clipPath id={`drop-${id}`}>
             <path d="M50 4C50 4 12 48 12 72a38 38 0 0 0 76 0C88 48 50 4 50 4Z" />
           </clipPath>
+          <linearGradient id={`water-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0ea5e9" />
+            <stop offset="100%" stopColor="#0b5fb0" />
+          </linearGradient>
         </defs>
         <path d="M50 4C50 4 12 48 12 72a38 38 0 0 0 76 0C88 48 50 4 50 4Z" fill="#f1f5f9" stroke="#e2e8f0" strokeWidth="2" />
         {!empty && (
           <g clipPath={`url(#drop-${id})`}>
             <g className="wd-water-rise" style={{ ["--wd-rise" as string]: `${120 - fillY}px` }}>
-              <path className="wd-wave-back" d={wave(fillY - 1, 4)} fill={meta.fill} opacity="0.45" />
-              <path className="wd-wave-front" d={wave(fillY + 2, 3)} fill={meta.fill} opacity="0.95" />
+              <path className="wd-wave-back" d={wave(fillY - 1, 4)} fill="#38bdf8" opacity="0.55" />
+              <path className="wd-wave-front" d={wave(fillY + 2, 3)} fill={`url(#water-${id})`} />
               <circle className="wd-bubble" cx="35" cy="112" r="1.6" fill="white" opacity="0.7" />
               <circle className="wd-bubble wd-bubble-2" cx="58" cy="114" r="1.2" fill="white" opacity="0.6" />
               <circle className="wd-bubble wd-bubble-3" cx="67" cy="110" r="1" fill="white" opacity="0.6" />

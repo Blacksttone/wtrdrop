@@ -223,6 +223,7 @@ export default function App() {
               <Route path="deliveries" element={<SupplierDeliveries />} />
               <Route path="orders" element={<SupplierOrders />} />
               <Route path="inventory" element={<Inventory />} />
+              <Route path="map" element={<CustomerMap />} />
               <Route path="notifications" element={<Notifications />} />
               <Route element={<RequireSupplierRole roles={MANAGERS} />}>
                 <Route path="bills" element={<SupplierBills />} />
@@ -230,7 +231,6 @@ export default function App() {
                 <Route path="reports" element={<Reports />} />
                 <Route path="team" element={<Team />} />
                 <Route path="waterdrop-bill" element={<WaterdropBill />} />
-                <Route path="map" element={<CustomerMap />} />
               </Route>
               <Route element={<RequireSupplierRole roles={["owner"]} />}>
                 <Route path="settings" element={<SupplierSettings />} />

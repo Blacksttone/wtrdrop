@@ -29,11 +29,11 @@ export default function WaterdropBill() {
       return data as PlatformInvoice[];
     },
   });
+  const [paying, setPaying] = React.useState<string | null>(null);
+  const [onlineOff, setOnlineOff] = React.useState(false);
   if (summary.isLoading) return <LoadingState rows={4} />;
   if (summary.error || !summary.data) return <ErrorState error={summary.error} onRetry={summary.refetch} />;
   const s = summary.data;
-  const [paying, setPaying] = React.useState<string | null>(null);
-  const [onlineOff, setOnlineOff] = React.useState(false);
   const payOnline = async (b: PlatformInvoice) => {
     setPaying(b.id);
     try {
