@@ -3,7 +3,7 @@
 // every 2 minutes by pg_cron as a retry. Both send the x-cron-secret header,
 // which is checked against the vault (or the CRON_SECRET env, if set).
 // Safe to run concurrently (SKIP LOCKED claim).
-import { json } from "../_shared/cors.ts";
+import { json, siteUrl } from "../_shared/cors.ts";
 import { safeEqual } from "../_shared/crypto.ts";
 import { buildMessage, readServiceAccount, sendPush } from "../_shared/fcm.ts";
 import { emailHtml, sendEmail, sendWhatsApp, whatsappEnabled } from "../_shared/notify.ts";
@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     || (given !== "" && (await db.rpc("verify_dispatch_secret", { p_secret: given })).data === true);
   if (!authorized) return json({ error: "unauthorized" }, 401);
 
-  const appUrl = Deno.env.get("APP_URL") ?? "https://waterdrop.app";
+  const appUrl = siteUrl();
   const emailOn = Boolean(Deno.env.get("RESEND_API_KEY"));
   const rawSa = Deno.env.get("FCM_SERVICE_ACCOUNT");
   const sa = readServiceAccount(rawSa);

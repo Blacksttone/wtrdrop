@@ -4,11 +4,10 @@
 //   POST /cashfree-platform/webhook  (Cashfree; signature checked) -> settles the order
 // A bill is marked paid only after Cashfree itself reports the order PAID.
 import { cashfreeConfig, createOrder, getOrder, verifyCashfreeSignature, webhookOrderId } from "../_shared/cashfree.ts";
-import { corsHeaders, json } from "../_shared/cors.ts";
+import { corsHeaders, json, siteUrl } from "../_shared/cors.ts";
 import { adminClient, userClient } from "../_shared/supabase.ts";
 
 const fnUrl = () => `${Deno.env.get("SUPABASE_URL")}/functions/v1/cashfree-platform`;
-const siteUrl = () => (Deno.env.get("APP_URL") ?? "https://wtrdrop.blackstoneking7.workers.dev").replace(/\/$/, "");
 
 async function settle(orderId: string) {
   const cf = cashfreeConfig((k) => Deno.env.get(k));
