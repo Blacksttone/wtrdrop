@@ -11,7 +11,10 @@ type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 const BrowserDetector = (globalThis as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
 
 /** Scan a QR code: Google's scanner in the Android app, camera + BarcodeDetector in browsers. */
-export function QrScanButton({ onResult, label = "Scan QR code" }: { onResult: (text: string) => void; label?: string }) {
+export function QrScanButton({ onResult, label = "Scan QR code", className, size, variant = "outline", scanTitle, scanHint }: {
+  onResult: (text: string) => void; label?: string; className?: string; size?: "default" | "sm" | "lg" | "xl";
+  variant?: "default" | "outline"; scanTitle?: string; scanHint?: string;
+}) {
   const [webOpen, setWebOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   if (!isNativeApp && !BrowserDetector) return null;
@@ -38,15 +41,15 @@ export function QrScanButton({ onResult, label = "Scan QR code" }: { onResult: (
 
   return (
     <>
-      <Button type="button" variant="outline" className="w-full" loading={busy} onClick={() => (isNativeApp ? scanNative() : setWebOpen(true))}>
+      <Button type="button" variant={variant} size={size} className={className ?? "w-full"} loading={busy} onClick={() => (isNativeApp ? scanNative() : setWebOpen(true))}>
         <ScanLine /> {label}
       </Button>
-      {webOpen && <WebScanner onClose={() => setWebOpen(false)} onResult={(t) => { setWebOpen(false); onResult(t); }} />}
+      {webOpen && <WebScanner title={scanTitle} hint={scanHint} onClose={() => setWebOpen(false)} onResult={(t) => { setWebOpen(false); onResult(t); }} />}
     </>
   );
 }
 
-function WebScanner({ onClose, onResult }: { onClose: () => void; onResult: (text: string) => void }) {
+function WebScanner({ onClose, onResult, title, hint }: { onClose: () => void; onResult: (text: string) => void; title?: string; hint?: string }) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const [error, setError] = React.useState<string | null>(null);
   React.useEffect(() => {
@@ -72,7 +75,7 @@ function WebScanner({ onClose, onResult }: { onClose: () => void; onResult: (tex
         };
         tick();
       } catch {
-        setError("Camera permission is needed to scan. You can type the supplier code instead.");
+        setError("Camera permission is needed to scan. Allow the camera for this site and try again.");
       }
     })();
     return () => {
@@ -83,7 +86,7 @@ function WebScanner({ onClose, onResult }: { onClose: () => void; onResult: (tex
   }, [onResult]);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="Scan supplier QR code" description="Point the camera at the QR code your supplier shared.">
+      <DialogContent title={title ?? "Scan supplier QR code"} description={hint ?? "Point the camera at the QR code your supplier shared."}>
         {error ? <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : (
           <div className="relative overflow-hidden rounded-xl bg-black">
             <video ref={videoRef} className="aspect-square w-full object-cover" muted playsInline />

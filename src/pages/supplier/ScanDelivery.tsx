@@ -1,0 +1,162 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, ClipboardList, MapPin, Minus, Plus, ScanLine, UserRound } from "lucide-react";
+import * as React from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { useSupplier } from "@/auth/AuthProvider";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ErrorState, LoadingState } from "@/components/ui/states";
+import { useCansWithCustomer } from "@/components/water/CanControls";
+import { errorMessage } from "@/lib/errors";
+import { formatMoney, todayISO } from "@/lib/format";
+import { useOrderItems, useProducts } from "@/lib/products";
+import { rpc, supabase } from "@/lib/supabase";
+import type { Customer, Delivery, Order } from "@/types/db";
+import { ScanCustomer } from "./Profile";
+
+const OPEN = ["pending", "accepted", "preparing", "out_for_delivery"];
+
+/** − n + stepper with big touch targets (used at the customer's door). */
+function Counter({ label, hint, value, onChange }: { label: string; hint?: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="rounded-2xl border p-4">
+      <p className="text-sm font-semibold">{label}</p>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <div className="mt-3 flex items-center justify-center gap-6">
+        <Button type="button" variant="outline" size="icon" className="h-14 w-14 rounded-full" aria-label={`${label}: one less`} onClick={() => onChange(Math.max(0, value - 1))}><Minus /></Button>
+        <span className="w-16 text-center text-5xl font-extrabold tabular-nums" aria-live="polite">{value}</span>
+        <Button type="button" variant="outline" size="icon" className="h-14 w-14 rounded-full" aria-label={`${label}: one more`} onClick={() => onChange(Math.min(1000, value + 1))}><Plus /></Button>
+      </div>
+    </div>
+  );
+}
+
+/** Opened by scanning the QR sticker at a customer's place: record full cans given and empty cans taken back. */
+export default function ScanDelivery() {
+  const { id = "" } = useParams();
+  const supplier = useSupplier();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const customer = useQuery({
+    queryKey: ["customer", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("*").eq("id", id).eq("supplier_id", supplier.id).maybeSingle();
+      if (error) throw error;
+      return data as Customer | null;
+    },
+  });
+  const order = useQuery({
+    queryKey: ["orders", "scan", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("orders").select("*").eq("customer_id", id).in("status", OPEN).order("created_at").limit(1).maybeSingle();
+      if (error) throw error;
+      return data as Order | null;
+    },
+  });
+  const last = useQuery({
+    queryKey: ["deliveries", "last", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("deliveries").select("actual_quantity").eq("customer_id", id).neq("status", "cancelled").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      return (data as Pick<Delivery, "actual_quantity"> | null)?.actual_quantity ?? null;
+    },
+  });
+  const cansOut = useCansWithCustomer(id);
+  const products = useProducts(supplier.id);
+  const asked = useOrderItems(order.data ? [order.data.id] : []);
+  const [full, setFull] = React.useState<number | null>(null);
+  const [empty, setEmpty] = React.useState<number | null>(null);
+  const [cases, setCases] = React.useState<Record<string, number>>({});
+  const [busy, setBusy] = React.useState(false);
+  const [done, setDone] = React.useState<{ full: number; empty: number } | null>(null);
+
+  const c = customer.data;
+  const suggested = order.data?.quantity ?? last.data ?? (c?.weekly_required_cans ? Math.max(1, Math.round(c.weekly_required_cans / 2)) : 2);
+  const fullN = full ?? suggested;
+  const emptyN = empty ?? Math.min(fullN, Math.max(cansOut.data ?? fullN, 0));
+  const caseN = (pid: string) => cases[pid] ?? asked.data?.find((i) => i.product_id === pid)?.quantity ?? 0;
+
+  const save = async () => {
+    if (!c) return;
+    setBusy(true);
+    try {
+      const o = order.data;
+      if (o?.status === "pending") {
+        await rpc("update_order_status", { p_order_id: o.id, p_status: "accepted", p_scheduled_date: todayISO(), p_reason: null });
+      }
+      await rpc<Delivery>("record_delivery", {
+        p_customer_id: c.id, p_expected_quantity: o?.quantity ?? fullN, p_actual_quantity: fullN, p_delivery_date: todayISO(),
+        p_order_id: o?.id ?? null, p_notes: "Recorded by scanning the customer's QR", p_empty_cans: emptyN,
+      });
+      for (const p of products.data ?? []) {
+        const n = caseN(p.id);
+        if (n > 0) await rpc("record_product_sale", { p_customer_id: c.id, p_product_id: p.id, p_quantity: n, p_order_id: o?.id ?? null, p_date: todayISO() });
+      }
+      qc.invalidateQueries();
+      setDone({ full: fullN, empty: emptyN });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (customer.isLoading || order.isLoading) return <LoadingState rows={3} />;
+  if (customer.error) return <ErrorState error={customer.error} onRetry={customer.refetch} />;
+  if (!c) {
+    return (
+      <Card className="mx-auto max-w-md"><CardContent className="space-y-3 p-5 text-center">
+        <p className="font-semibold">This QR is not one of your customers.</p>
+        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true })} />
+      </CardContent></Card>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="mx-auto max-w-md space-y-4 text-center">
+        <CheckCircle2 className="mx-auto h-16 w-16 text-stock-ok" />
+        <h1 className="text-2xl font-extrabold">Saved for {c.customer_name}</h1>
+        <p className="text-muted-foreground"><b className="text-foreground">{done.full}</b> full can{done.full === 1 ? "" : "s"} given · <b className="text-foreground">{done.empty}</b> empty taken back.
+          {c.user_id || c.account_id ? " The customer is asked to confirm in their app." : ""}</p>
+        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true })} label="Scan next customer" size="xl" variant="default" className="w-full" />
+        <Button variant="outline" className="w-full" asChild><Link to="/supplier/orders"><ClipboardList /> Back to orders</Link></Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-md space-y-4">
+      <Card><CardContent className="space-y-1 p-4">
+        <div className="flex items-start gap-2">
+          <UserRound className="mt-0.5 h-5 w-5 text-primary" />
+          <div className="flex-1">
+            <p className="text-lg font-bold">{c.customer_name}{c.branch_name ? ` · ${c.branch_name}` : ""}</p>
+            <p className="flex items-start gap-1 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{c.address}</p>
+          </div>
+          <Link to={`/supplier/customers/${c.id}`} className="text-sm font-semibold text-primary underline">Open</Link>
+        </div>
+        <p className="pt-1 text-sm">
+          {order.data ? <>Order: <b>{order.data.quantity} cans</b>{order.data.status === "pending" ? " (will be accepted now)" : ""}</> : "No open order. This is recorded as a direct delivery."}
+          {cansOut.data != null && <> · <b>{cansOut.data}</b> of your cans are there now</>}
+        </p>
+        {c.blocked_at && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">This customer is blocked.</p>}
+        {c.payment_hold_at && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Bill unpaid: ordering is paused for this customer.</p>}
+      </CardContent></Card>
+
+      <Counter label="Full cans given" hint="Refilled cans you handed over" value={fullN} onChange={(n) => { setFull(n); if (empty == null) setEmpty(null); }} />
+      <Counter label="Empty cans taken back" hint="Empty cans you collected for refilling" value={emptyN} onChange={setEmpty} />
+      {products.data?.map((p) => (
+        <div key={p.id} className="flex items-center gap-3 rounded-2xl border p-3">
+          <div className="flex-1 text-sm"><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{formatMoney(p.price)} a case</p></div>
+          <Button type="button" variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label={`Fewer ${p.name}`} onClick={() => setCases({ ...cases, [p.id]: Math.max(0, caseN(p.id) - 1) })}><Minus /></Button>
+          <span className="w-6 text-center font-bold tabular-nums">{caseN(p.id)}</span>
+          <Button type="button" variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label={`More ${p.name}`} onClick={() => setCases({ ...cases, [p.id]: Math.min(1000, caseN(p.id) + 1) })}><Plus /></Button>
+        </div>
+      ))}
+
+      <Button size="xl" className="w-full" loading={busy} disabled={fullN === 0 && emptyN === 0} onClick={save}><CheckCircle2 /> Save delivery</Button>
+      <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}><ScanLine /> Cancel</Button>
+    </div>
+  );
+}

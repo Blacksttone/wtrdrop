@@ -9,7 +9,7 @@ export default function CustomerQr() {
   const { id = "" } = useParams();
   const { session, profile, ready, loadingProfile } = useAuth();
   if (!ready || loadingProfile) return <FullPageLoader />;
-  if (profile?.role === "supplier") return <Navigate to={`/supplier/customers/${id}`} replace />;
+  if (profile?.role === "supplier") return <Navigate to={`/supplier/scan/${id}`} replace />;
   if (profile?.role === "customer") return <Navigate to="/app" replace />;
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">

@@ -11,6 +11,7 @@ import { CustomerLayout } from "./components/layout/CustomerLayout";
 import { UpdatePrompt } from "./components/layout/UpdatePrompt";
 import { WelcomeSplash } from "./components/layout/WelcomeSplash";
 import { DutyLocationSync } from "./lib/duty";
+import { ScanFab } from "./components/layout/ScanFab";
 import { isPlayBuild } from "./lib/distribution";
 import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayout";
 import { Button } from "./components/ui/button";
@@ -67,6 +68,7 @@ const AdminEarnings = lazy(() => import("./pages/admin/Earnings"));
 const WaterdropBill = lazy(() => import("./pages/supplier/WaterdropBill"));
 const SupplierProfile = lazy(() => import("./pages/supplier/Profile"));
 const RoutePlan = lazy(() => import("./pages/supplier/RoutePlan"));
+const ScanDelivery = lazy(() => import("./pages/supplier/ScanDelivery"));
 const SupplierInsights = lazy(() => import("./pages/supplier/Insights"));
 const CustomerQr = lazy(() => import("./pages/public/CustomerQr"));
 const PolicyPage = lazy(() => import("./pages/public/Policies"));
@@ -78,13 +80,13 @@ type Role = "owner" | "manager" | "delivery";
 const ALL: Role[] = ["owner", "manager", "delivery"];
 const MANAGERS: Role[] = ["owner", "manager"];
 const supplierNav: (NavItem & { roles: Role[] })[] = [
-  { to: "/supplier", label: "Dashboard", icon: LayoutDashboard, end: true, roles: ALL },
+  { to: "/supplier/orders", label: "Orders", icon: ClipboardList, roles: ALL },
+  { to: "/supplier/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL },
   { to: "/supplier/customers", label: "Customers", icon: Users, roles: ALL },
   { to: "/supplier/route", label: "Today's route", icon: RouteIcon, roles: ALL },
   { to: "/supplier/map", label: "Map", icon: MapIcon, roles: ALL },
   { to: "/supplier/feedback", label: "Complaints & ratings", icon: MessageSquareWarning, roles: ALL },
   { to: "/supplier/deliveries", label: "Deliveries", icon: Truck, roles: ALL },
-  { to: "/supplier/orders", label: "Orders", icon: ClipboardList, roles: ALL },
   { to: "/supplier/inventory", label: "Inventory", icon: Boxes, roles: ALL },
   { to: "/supplier/bills", label: "Monthly Bills", icon: FileText, roles: MANAGERS },
   { to: "/supplier/payments", label: "Payments", icon: CreditCard, roles: MANAGERS },
@@ -100,7 +102,7 @@ function SupplierShell() {
   const { supplierRole } = useAuth();
   const nav = supplierNav.filter((n) => supplierRole && n.roles.includes(supplierRole));
   const title = supplierRole === "owner" ? "Supplier · Owner" : supplierRole === "manager" ? "Supplier · Manager" : "Supplier · Delivery";
-  return <><DutyLocationSync /><DashboardLayout nav={nav} title={title} notificationsPath="/supplier/notifications" banner={<SuspendedBanner />} /></>;
+  return <><DutyLocationSync /><DashboardLayout nav={nav} title={title} notificationsPath="/supplier/notifications" banner={<SuspendedBanner />} /><ScanFab /></>;
 }
 const adminNav: NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -242,7 +244,9 @@ export default function App() {
 
           <Route element={<RequireRole role="supplier" />}>
             <Route path="/supplier" element={<SupplierShell />}>
-              <Route index element={<SupplierDashboard />} />
+              <Route index element={<Navigate to="orders" replace />} />
+              <Route path="dashboard" element={<SupplierDashboard />} />
+              <Route path="scan/:id" element={<ScanDelivery />} />
               <Route path="customers" element={<Customers />} />
               <Route path="customers/:id" element={<CustomerDetail />} />
               <Route path="deliveries" element={<SupplierDeliveries />} />

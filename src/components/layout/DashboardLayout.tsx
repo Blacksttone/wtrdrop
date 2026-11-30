@@ -86,7 +86,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
           </div>
         </header>
         {banner}
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 lg:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 lg:p-8 lg:pb-28">
           <Outlet />
         </main>
       </div>

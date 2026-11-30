@@ -3,10 +3,11 @@ import { Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { openExternal } from "@/lib/native";
+import { StickerButton } from "./QrSticker";
 
 /** A person's own QR code with their name, shown on their profile. */
-export function MyQrCard({ value, name, subtitle, hint, code, shareText }: {
-  value: string; name: string; subtitle?: string; hint: string; code?: string; shareText?: string;
+export function MyQrCard({ value, name, subtitle, hint, code, shareText, sticker }: {
+  value: string; name: string; subtitle?: string; hint: string; code?: string; shareText?: string; sticker?: boolean;
 }) {
   return (
     <Card className="overflow-hidden">
@@ -21,6 +22,7 @@ export function MyQrCard({ value, name, subtitle, hint, code, shareText }: {
         </div>
         {code && <p className="text-xl font-extrabold tracking-[0.3em] text-primary">{code}</p>}
         <p className="text-center text-sm text-muted-foreground">{hint}</p>
+        {sticker && <StickerButton url={value} name={name} line={subtitle} />}
         {shareText && (
           <Button variant="outline" className="w-full" onClick={() => openExternal(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${value}`)}`)}>
             <Share2 /> Share on WhatsApp

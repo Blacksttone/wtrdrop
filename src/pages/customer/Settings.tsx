@@ -76,7 +76,7 @@ export default function CustomerSettings() {
       <PageHeader title="Settings" description="Tap Edit on a section to change it." />
       <MyQrCard value={customerQrUrl(siteUrl(), customer.id)} name={profile?.full_name || customer.customer_name}
         subtitle={customer.branch_name ? `${customer.customer_name} · ${customer.branch_name}` : customer.address}
-        hint="Show this to your water supplier. They scan it to open your account and record your delivery." />
+        hint="Print it and stick it where your cans are kept. The delivery person scans it after refilling to record full and empty cans." sticker />
       {summary.data && !summary.data.prediction.stock_confirmed && (
         <Card className="border-primary/40">
           <CardHeader><CardTitle>How many full cans do you have now?</CardTitle><CardDescription>Set this once to start tracking. Later changes happen through deliveries and usage.</CardDescription></CardHeader>

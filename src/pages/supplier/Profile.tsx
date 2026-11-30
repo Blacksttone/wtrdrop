@@ -27,8 +27,8 @@ export default function SupplierProfile() {
         shareText={`Order water from ${supplier.business_name} on Waterdrop:`} />
       <Card><CardContent className="space-y-3 p-4">
         <p className="font-semibold">At a customer's door?</p>
-        <p className="text-sm text-muted-foreground">Scan the QR in their Waterdrop app (Settings) to open their account straight away.</p>
-        <ScanCustomer onOpen={(id) => navigate(`/supplier/customers/${id}`)} />
+        <p className="text-sm text-muted-foreground">Scan the QR sticker at their place (or in their app) to record the cans you gave and the empty cans you took back.</p>
+        <ScanCustomer onOpen={(id) => navigate(`/supplier/scan/${id}`)} />
       </CardContent></Card>
       <Card><CardContent className="space-y-1 p-4 text-sm">
         {profile?.email && <p><span className="text-muted-foreground">Email:</span> {profile.email}</p>}
@@ -40,9 +40,12 @@ export default function SupplierProfile() {
   );
 }
 
-export function ScanCustomer({ onOpen }: { onOpen: (customerId: string) => void }) {
+export function ScanCustomer({ onOpen, label = "Scan customer QR", className, size, variant }: {
+  onOpen: (customerId: string) => void; label?: string; className?: string; size?: "default" | "sm" | "lg" | "xl"; variant?: "default" | "outline";
+}) {
   return (
-    <QrScanButton label="Scan customer QR" onResult={(text) => {
+    <QrScanButton label={label} className={className} size={size} variant={variant}
+      scanTitle="Scan customer QR" scanHint="Point the camera at the Waterdrop QR sticker at the customer's place." onResult={(text) => {
       const id = parseCustomerQr(text);
       if (!id) return toast.error("This is not a Waterdrop customer QR.");
       onOpen(id);
