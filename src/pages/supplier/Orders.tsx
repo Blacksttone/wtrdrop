@@ -16,7 +16,10 @@ import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/db";
-import { RecordDeliveryDialog } from "./dialogs";
+import { RecordDeliveryDialog, useCustomerList } from "./dialogs";
+import { sortByPriority } from "@/lib/domain/priority";
+import { openExternal } from "@/lib/native";
+import { AlertTriangle, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
@@ -74,7 +77,17 @@ export default function SupplierOrders() {
     refetchInterval: 20_000,
     refetchOnWindowFocus: true,
   });
-  const shown = React.useMemo(() => (mine && tab !== "done" ? (data ?? []).filter((o) => o.assigned_to === profile?.id) : data ?? []), [data, mine, tab, profile?.id]);
+  const customers = useCustomerList();
+  const levelOf = React.useCallback((id: string) => customers.data?.find((c) => c.id === id)?.level, [customers.data]);
+  const shown = React.useMemo(() => {
+    const list = mine && tab !== "done" ? (data ?? []).filter((o) => o.assigned_to === profile?.id) : data ?? [];
+    return tab === "done" ? list : sortByPriority(list, levelOf);
+  }, [data, mine, tab, profile?.id, levelOf]);
+  // Almost out of water but no order yet: show them on top so nobody runs dry.
+  const runningOut = React.useMemo(() => {
+    const open = new Set((data ?? []).map((o) => o.customer_id));
+    return tab === "done" ? [] : (customers.data ?? []).filter((c) => c.level === "critical" && c.status === "active" && !c.blocked && !open.has(c.id));
+  }, [customers.data, data, tab]);
   // "New order" alert when a new open order shows up for me (or for anyone, if I watch everyone).
   const seen = React.useRef<Set<string> | null>(null);
   React.useEffect(() => {
@@ -97,8 +110,27 @@ export default function SupplierOrders() {
 
   return (
     <div>
-      <PageHeader title="Orders" description="First come, first served: the oldest open order is at the top." />
+      <PageHeader title="Orders" description="Customers who are almost out of water come first, then first come, first served." />
       <div className="mb-4"><DutyToggle /></div>
+      {runningOut.length > 0 && (
+        <Card className="mb-4 border-red-200 bg-red-50/70">
+          <CardContent className="space-y-2 p-4">
+            <p className="flex items-center gap-2 font-semibold text-red-800"><AlertTriangle className="h-5 w-5" /> Running out, no order yet ({runningOut.length})</p>
+            <ul className="divide-y divide-red-100">
+              {runningOut.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-2 py-2">
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/supplier/customers/${c.id}`} className="font-semibold hover:underline">{c.customer_name}</Link>
+                    <p className="text-xs text-red-800">{c.stock_confirmed ? `${c.current_stock} can${c.current_stock === 1 ? "" : "s"} left` : "Stock unknown"} · {c.address}</p>
+                  </div>
+                  {c.phone && <Button size="sm" variant="outline" onClick={() => openExternal(`tel:${c.phone}`)}><Phone /> Call</Button>}
+                  <Button size="sm" asChild><Link to={`/supplier/scan/${c.id}`}><Truck /> Deliver now</Link></Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2">
       <div className="inline-flex rounded-lg bg-muted p-1" role="tablist">
         {TABS.map((t) => (
@@ -120,11 +152,15 @@ export default function SupplierOrders() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((o, i) => (
-            <Card key={o.id} className={tab !== "done" && i === 0 ? "ring-2 ring-primary" : undefined}>
+            <Card key={o.id} className={tab === "done" ? undefined : levelOf(o.customer_id) === "critical" ? "ring-2 ring-red-400" : i === 0 ? "ring-2 ring-primary" : undefined}>
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    {tab !== "done" && <p className="text-xs font-bold text-primary">#{i + 1}{i === 0 ? " · do this first" : ""}</p>}
+                    {tab !== "done" && (
+                      <p className={cn("text-xs font-bold", levelOf(o.customer_id) === "critical" ? "text-stock-critical" : "text-primary")}>
+                        #{i + 1}{levelOf(o.customer_id) === "critical" ? " · Critical stock" : levelOf(o.customer_id) === "low" ? " · Low stock" : ""}{i === 0 ? " · do this first" : ""}
+                      </p>
+                    )}
                     <Link to={`/supplier/customers/${o.customer_id}`} className="font-semibold hover:underline">{o.customers?.customer_name}</Link>
                     <p className="text-xs text-muted-foreground">{o.customers?.address}</p>
                   </div>
