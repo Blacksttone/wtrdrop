@@ -19,7 +19,8 @@ import type { Order } from "@/types/db";
 import { useCustomerList } from "./dialogs";
 import { sortByPriority } from "@/lib/domain/priority";
 import { openExternal } from "@/lib/native";
-import { AlertTriangle, Phone, ScanLine } from "lucide-react";
+import { directionsUrl } from "@/lib/location";
+import { AlertTriangle, MapPin, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
@@ -122,7 +123,9 @@ export default function SupplierOrders() {
                     <Link to={`/supplier/customers/${c.id}`} className="font-semibold hover:underline">{c.customer_name}</Link>
                     <p className="text-xs text-red-800">{c.stock_confirmed ? `${c.current_stock} can${c.current_stock === 1 ? "" : "s"} left` : "Stock unknown"} · {c.address}</p>
                   </div>
-                  {c.phone && <Button size="sm" variant="outline" onClick={() => openExternal(`tel:${c.phone}`)}><Phone /> Call</Button>}
+                  <Button size="sm" variant="outline" onClick={() => openExternal(c.latitude != null && c.longitude != null
+                    ? directionsUrl(c.latitude, c.longitude)
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`)}><MapPin /> Map</Button>
                   <Button size="sm" asChild><Link to={`/supplier/scan/${c.id}`}><ScanLine /> Scan & deliver</Link></Button>
                 </li>
               ))}
