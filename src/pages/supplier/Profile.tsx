@@ -28,7 +28,7 @@ export default function SupplierProfile() {
       <Card><CardContent className="space-y-3 p-4">
         <p className="font-semibold">At a customer's door?</p>
         <p className="text-sm text-muted-foreground">Scan the QR sticker at their place (or in their app) to record the cans you gave and the empty cans you took back.</p>
-        <ScanCustomer onOpen={(id) => navigate(`/supplier/scan/${id}`)} />
+        <ScanCustomer onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />
       </CardContent></Card>
       <Card><CardContent className="space-y-1 p-4 text-sm">
         {profile?.email && <p><span className="text-muted-foreground">Email:</span> {profile.email}</p>}

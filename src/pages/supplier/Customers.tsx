@@ -185,7 +185,7 @@ export default function Customers() {
   return (
     <div>
       <PageHeader title="Customers" description={`${data?.length ?? 0} customers`}
-        actions={<><ScanCustomer className="" onOpen={(id) => navigate(`/supplier/scan/${id}`)} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
+        actions={<><ScanCustomer className="" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
       <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="tablist">
         {([["list", "Customers"], ["requests", "Requests"]] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "list" ? {} : { tab: k })}

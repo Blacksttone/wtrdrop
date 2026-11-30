@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ClipboardList, Truck } from "lucide-react";
+import { CalendarDays, ClipboardList } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -16,10 +16,10 @@ import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/db";
-import { RecordDeliveryDialog, useCustomerList } from "./dialogs";
+import { useCustomerList } from "./dialogs";
 import { sortByPriority } from "@/lib/domain/priority";
 import { openExternal } from "@/lib/native";
-import { AlertTriangle, Phone } from "lucide-react";
+import { AlertTriangle, Phone, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
@@ -63,7 +63,6 @@ export default function SupplierOrders() {
   const [tab, setTab] = React.useState("open");
   const [mine, setMine] = React.useState(supplierRole === "delivery");
   const [action, setAction] = React.useState<{ order: Order; to: OrderStatus } | null>(null);
-  const [delivering, setDelivering] = React.useState<Order | null>(null);
   const statuses = TABS.find((t) => t.key === tab)!.statuses;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["orders", "supplier", supplier.id, tab],
@@ -124,7 +123,7 @@ export default function SupplierOrders() {
                     <p className="text-xs text-red-800">{c.stock_confirmed ? `${c.current_stock} can${c.current_stock === 1 ? "" : "s"} left` : "Stock unknown"} · {c.address}</p>
                   </div>
                   {c.phone && <Button size="sm" variant="outline" onClick={() => openExternal(`tel:${c.phone}`)}><Phone /> Call</Button>}
-                  <Button size="sm" asChild><Link to={`/supplier/scan/${c.id}`}><Truck /> Deliver now</Link></Button>
+                  <Button size="sm" asChild><Link to={`/supplier/scan/${c.id}`}><ScanLine /> Scan & deliver</Link></Button>
                 </li>
               ))}
             </ul>
@@ -198,7 +197,7 @@ export default function SupplierOrders() {
                       <Button key={to} size="sm" variant="secondary" loading={quick.isPending && quick.variables?.id === o.id} onClick={() => quick.mutate({ id: o.id, to })}>{titleCase(to)}</Button>
                     ),
                   )}
-                  {canRecordDelivery(o.status) && <Button size="sm" variant="success" onClick={() => setDelivering(o)}><Truck /> Delivered</Button>}
+                  {(canRecordDelivery(o.status) || o.status === "pending") && <Button size="sm" variant="success" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine /> Scan & deliver</Link></Button>}
                 </div>
               </CardContent>
             </Card>
@@ -206,7 +205,6 @@ export default function SupplierOrders() {
         </div>
       )}
       {action && <StatusDialog order={action.order} to={action.to} onClose={() => setAction(null)} />}
-      {delivering && <RecordDeliveryDialog order={delivering} onClose={() => setDelivering(null)} />}
     </div>
   );
 }

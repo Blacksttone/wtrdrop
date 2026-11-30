@@ -52,6 +52,9 @@ export function QrScanButton({ onResult, label = "Scan QR code", className, size
 function WebScanner({ onClose, onResult, title, hint }: { onClose: () => void; onResult: (text: string) => void; title?: string; hint?: string }) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const [error, setError] = React.useState<string | null>(null);
+  // Keep the latest callback without restarting the camera on every render.
+  const resultRef = React.useRef(onResult);
+  resultRef.current = onResult;
   React.useEffect(() => {
     let stream: MediaStream | null = null;
     let raf = 0;
@@ -67,7 +70,7 @@ function WebScanner({ onClose, onResult, title, hint }: { onClose: () => void; o
           if (stopped || !videoRef.current) return;
           try {
             const codes = await detector.detect(videoRef.current);
-            if (codes[0]?.rawValue) return onResult(codes[0].rawValue);
+            if (codes[0]?.rawValue) return resultRef.current(codes[0].rawValue);
           } catch {
             /* frame not ready */
           }
@@ -75,7 +78,7 @@ function WebScanner({ onClose, onResult, title, hint }: { onClose: () => void; o
         };
         tick();
       } catch {
-        setError("Camera permission is needed to scan. Allow the camera for this site and try again.");
+        if (!stopped) setError("Camera permission is needed to scan. Allow the camera for this site and try again.");
       }
     })();
     return () => {
@@ -83,7 +86,7 @@ function WebScanner({ onClose, onResult, title, hint }: { onClose: () => void; o
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [onResult]);
+  }, []);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={title ?? "Scan supplier QR code"} description={hint ?? "Point the camera at the QR code your supplier shared."}>

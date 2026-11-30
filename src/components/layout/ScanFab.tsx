@@ -11,7 +11,7 @@ export function ScanFab() {
       <div className="pointer-events-auto">
         <ScanCustomer label="Scan QR" size="lg" variant="default"
           className="h-14 rounded-full px-8 text-base shadow-lg shadow-primary/30 [&_svg]:size-6"
-          onOpen={(id) => navigate(`/supplier/scan/${id}`)} />
+          onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />
       </div>
     </div>
   );

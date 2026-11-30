@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ClipboardList, MapPin, Minus, Plus, ScanLine, UserRound } from "lucide-react";
 import * as React from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useSupplier } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,10 @@ function Counter({ label, hint, value, onChange }: { label: string; hint?: strin
 /** Opened by scanning the QR sticker at a customer's place: record full cans given and empty cans taken back. */
 export default function ScanDelivery() {
   const { id = "" } = useParams();
+  const location = useLocation();
+  // Proof that this customer's QR was scanned (scanner or phone camera), not just a link tap.
+  const [verified, setVerified] = React.useState((location.state as { scannedId?: string } | null)?.scannedId === id);
+  React.useEffect(() => { setVerified((location.state as { scannedId?: string } | null)?.scannedId === id); }, [id, location.state]);
   const supplier = useSupplier();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -107,8 +111,24 @@ export default function ScanDelivery() {
     return (
       <Card className="mx-auto max-w-md"><CardContent className="space-y-3 p-5 text-center">
         <p className="font-semibold">This QR is not one of your customers.</p>
-        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true })} />
+        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true, state: { scannedId: cid } })} />
       </CardContent></Card>
+    );
+  }
+
+  if (!verified && !done) {
+    return (
+      <div className="mx-auto max-w-md space-y-4">
+        <Card><CardContent className="space-y-3 p-5 text-center">
+          <ScanLine className="mx-auto h-12 w-12 text-primary" />
+          <p className="text-lg font-bold">Scan {c.customer_name}'s QR sticker</p>
+          <p className="flex items-start justify-center gap-1 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{c.address}</p>
+          <p className="text-sm text-muted-foreground">At their place, scan the Waterdrop QR sticker to confirm the delivery. Then enter the full and empty cans.</p>
+          <ScanCustomer label="Scan QR to deliver" size="xl" variant="default" className="w-full"
+            onOpen={(cid) => (cid === c.id ? setVerified(true) : toast.error("This QR belongs to another customer. Scan the sticker at this customer's place."))} />
+          <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>Back</Button>
+        </CardContent></Card>
+      </div>
     );
   }
 
@@ -119,7 +139,7 @@ export default function ScanDelivery() {
         <h1 className="text-2xl font-extrabold">Saved for {c.customer_name}</h1>
         <p className="text-muted-foreground"><b className="text-foreground">{done.full}</b> full can{done.full === 1 ? "" : "s"} given · <b className="text-foreground">{done.empty}</b> empty taken back.
           {c.user_id || c.account_id ? " The customer is asked to confirm in their app." : ""}</p>
-        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true })} label="Scan next customer" size="xl" variant="default" className="w-full" />
+        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true, state: { scannedId: cid } })} label="Scan next customer" size="xl" variant="default" className="w-full" />
         <Button variant="outline" className="w-full" asChild><Link to="/supplier/orders"><ClipboardList /> Back to orders</Link></Button>
       </div>
     );
