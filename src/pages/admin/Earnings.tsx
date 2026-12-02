@@ -1,14 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, IndianRupee, RefreshCw, Wallet } from "lucide-react";
+import { CheckCircle2, IndianRupee, RefreshCw, Tag, Wallet } from "lucide-react";
 import * as React from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EditableSection } from "@/components/ui/editable-section";
+import { Avatar } from "@/components/ui/avatar";
+import { SettingsButton, SettingsGroup, SettingsSheet } from "@/components/ui/settings-list";
 import { Field, Input, Switch } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/components/ui/states";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { formatDate, formatMoney } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
@@ -69,29 +67,36 @@ function PricingCard() {
   );
 }
 
-function MarkPaidDialog({ row, onClose }: { row: PlatformInvoiceRow; onClose: () => void }) {
+function BillActions({ row }: { row: PlatformInvoiceRow }) {
   const [ref, setRef] = React.useState("");
   const mark = useAction((status: string) => rpc("admin_set_platform_invoice_status", { p_invoice_id: row.invoice_id, p_status: status, p_reference: ref || null }), {
-    success: "Updated", invalidate: [["platform-earnings"]], onSuccess: onClose,
+    success: "Updated", invalidate: [["platform-earnings"]],
   });
+  const line = (k: string, v: React.ReactNode) => <div className="flex justify-between py-1.5"><span className="text-muted-foreground">{k}</span><span>{v}</span></div>;
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`${row.business_name} · ${formatDate(row.month, "MMM yyyy")}`} description={`Total ${formatMoney(row.total)}`}>
-        <div className="space-y-4">
+    <div className="space-y-4 text-sm">
+      <div className="divide-y">
+        {line("Subscription", formatMoney(row.subscription_fee))}
+        {line(`Co-workers (${row.coworkers})`, formatMoney(row.coworker_fee))}
+        {line("Customer fees", formatMoney(row.customer_fees))}
+        <div className="flex justify-between py-2 text-base font-bold"><span>Total</span><span>{formatMoney(row.total)}</span></div>
+      </div>
+      {row.status === "unpaid" ? (
+        <>
+          <p className="text-xs text-muted-foreground">Due {formatDate(row.due_date)}</p>
           <Field label="Payment reference (UPI / bank)" htmlFor="pi-ref"><Input id="pi-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. UPI ref 4123…" /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" loading={mark.isPending} onClick={() => mark.mutate("waived")}>Waive</Button>
             <Button variant="success" loading={mark.isPending} onClick={() => mark.mutate("paid")}><CheckCircle2 /> Mark paid</Button>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </>
+      ) : <p className="font-semibold">{row.status === "paid" ? "Paid ✓" : "Waived"}</p>}
+    </div>
   );
 }
 
 export default function AdminEarnings() {
   const [month, setMonth] = React.useState("");
-  const [paying, setPaying] = React.useState<PlatformInvoiceRow | null>(null);
   const list = useQuery({
     queryKey: ["platform-earnings", month],
     queryFn: () => rpc<PlatformInvoiceRow[]>("admin_platform_earnings", { p_month: month ? `${month}-01` : null }),
@@ -102,46 +107,36 @@ export default function AdminEarnings() {
   });
   const rows = list.data ?? [];
   const sum = (pred: (r: PlatformInvoiceRow) => boolean) => rows.filter(pred).reduce((t, r) => t + Number(r.total), 0);
+  const unpaid = sum((r) => r.status === "unpaid");
   return (
-    <div className="space-y-5">
-      <PageHeader title="Earnings" description="Your Waterdrop service fees: supplier subscriptions, co-workers and customer fees."
-        actions={<Button variant="outline" loading={refresh.isPending} onClick={() => refresh.mutate(undefined)}><RefreshCw /> Refresh {month ? "" : "this month's "}bills</Button>} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader title="Earnings" />
+      <div className="grid grid-cols-2 gap-3">
         <StatCard label="Collected" value={formatMoney(sum((r) => r.status === "paid"))} icon={Wallet} tone="ok" />
-        <StatCard label="Unpaid" value={formatMoney(sum((r) => r.status === "unpaid"))} icon={IndianRupee} tone={sum((r) => r.status === "unpaid") > 0 ? "low" : "default"} />
-        <StatCard label="Customer fees in bills" value={formatMoney(rows.reduce((t, r) => t + Number(r.customer_fees), 0))} />
+        <StatCard label="Unpaid" value={formatMoney(unpaid)} hint={`${formatMoney(rows.reduce((t, r) => t + Number(r.customer_fees), 0))} from customer fees`} icon={IndianRupee} tone={unpaid > 0 ? "low" : "default"} />
       </div>
-      <PricingCard />
-      <Card>
-        <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
-          <div><CardTitle>Supplier Waterdrop bills</CardTitle><CardDescription>Created on the 1st of every month for the month before.</CardDescription></div>
-          <Input aria-label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
-        </CardHeader>
-        <CardContent>
-          {list.isLoading ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={list.refetch} /> : !rows.length ? (
-            <EmptyState icon={IndianRupee} title="No bills yet" description="Bills appear on the 1st of next month. Tap Refresh to create this month's bills now." />
-          ) : (
-            <Table>
-              <THead><TR><TH>Supplier</TH><TH>Month</TH><TH>Subscription</TH><TH>Co-workers</TH><TH>Customer fees</TH><TH className="text-right">Total</TH><TH>Status</TH><TH /></TR></THead>
-              <TBody>
-                {rows.map((r) => (
-                  <TR key={r.invoice_id}>
-                    <TD className="font-medium">{r.business_name}</TD>
-                    <TD>{formatDate(r.month, "MMM yyyy")}</TD>
-                    <TD>{formatMoney(r.subscription_fee)}</TD>
-                    <TD>{r.coworkers} · {formatMoney(r.coworker_fee)}</TD>
-                    <TD>{formatMoney(r.customer_fees)}</TD>
-                    <TD className="text-right font-semibold">{formatMoney(r.total)}</TD>
-                    <TD>{r.status === "paid" ? <Badge variant="success">paid</Badge> : r.status === "waived" ? <Badge variant="muted">waived</Badge> : <Badge variant="danger">unpaid · due {formatDate(r.due_date, "d MMM")}</Badge>}</TD>
-                    <TD>{r.status === "unpaid" && <Button size="sm" variant="outline" onClick={() => setPaying(r)}>Mark paid</Button>}</TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-      {paying && <MarkPaidDialog row={paying} onClose={() => setPaying(null)} />}
+      <SettingsGroup>
+        <SettingsSheet icon={Tag} label="Prices & your UPI" description="Changes apply to bills created from now on. The month someone joins is always free."><PricingCard /></SettingsSheet>
+        <SettingsButton icon={RefreshCw} label={`Refresh ${month ? "" : "this month's "}bills now`} onClick={() => refresh.mutate(undefined)} />
+      </SettingsGroup>
+      <div className="flex items-end justify-between gap-3">
+        <p className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Supplier bills</p>
+        <Input aria-label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
+      </div>
+      {list.isLoading ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={list.refetch} /> : !rows.length ? (
+        <EmptyState icon={IndianRupee} title="No bills yet" description="Bills appear on the 1st of next month. Tap Refresh to create this month's bills now." />
+      ) : (
+        <SettingsGroup>
+          {rows.map((r) => (
+            <SettingsSheet key={r.invoice_id} title={`${r.business_name} · ${formatDate(r.month, "MMM yyyy")}`}
+              leading={<Avatar name={r.business_name} className="h-10 w-10 text-sm" />}
+              label={r.business_name} sub={`${formatDate(r.month, "MMM yyyy")} · ${formatMoney(r.total)}`}
+              value={r.status === "paid" ? <span className="text-xs font-medium text-emerald-700">paid</span> : r.status === "waived" ? <span className="text-xs">waived</span> : <span className="text-xs font-medium text-red-700">unpaid</span>}>
+              <BillActions row={r} />
+            </SettingsSheet>
+          ))}
+        </SettingsGroup>
+      )}
     </div>
   );
 }

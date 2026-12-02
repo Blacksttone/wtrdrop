@@ -16,17 +16,26 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
   );
 }
 
-type RowProps = { icon: LucideIcon; label: string; value?: React.ReactNode; tone?: "default" | "danger" | "warn" };
+type RowProps = {
+  icon?: LucideIcon; label: React.ReactNode; value?: React.ReactNode; tone?: "default" | "danger" | "warn";
+  /** Replaces the icon (e.g. a photo). */ leading?: React.ReactNode;
+  /** Small second line under the label. */ sub?: React.ReactNode;
+};
 
-function RowInner({ icon: Icon, label, value, tone = "default" }: RowProps) {
+function RowInner({ icon: Icon, label, value, tone = "default", leading, sub }: RowProps) {
   return (
     <>
-      <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-        tone === "danger" ? "bg-red-50 text-red-600" : tone === "warn" ? "bg-amber-50 text-amber-600" : "bg-primary/10 text-primary")}>
-        <Icon className="h-4 w-4" />
+      {leading ?? (Icon && (
+        <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+          tone === "danger" ? "bg-red-50 text-red-600" : tone === "warn" ? "bg-amber-50 text-amber-600" : "bg-primary/10 text-primary")}>
+          <Icon className="h-4 w-4" />
+        </span>
+      ))}
+      <span className="min-w-0 flex-1">
+        <span className={cn("block truncate text-sm font-medium", tone === "danger" && "text-red-600")}>{label}</span>
+        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
       </span>
-      <span className={cn("flex-1 text-sm font-medium", tone === "danger" && "text-red-600")}>{label}</span>
-      {value != null && value !== "" && <span className="max-w-[45%] truncate text-sm text-muted-foreground">{value}</span>}
+      {value != null && value !== "" && <span className="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground">{value}</span>}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
     </>
   );
@@ -58,7 +67,7 @@ export function SettingsSheet({ title, description, children, onOpen, ...p }: Ro
       <button type="button" onClick={() => { onOpen?.(); setOpen(true); }} className={rowClass}><RowInner {...p} /></button>
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (
-          <DialogContent title={title ?? p.label} description={description}>
+          <DialogContent title={title ?? (typeof p.label === "string" ? p.label : "Details")} description={description}>
             <div className="space-y-4 [&>div.border]:border-0 [&>div.border]:bg-transparent [&>div.border]:shadow-none [&>div.border>div]:px-0 [&>div.border>div:first-child]:pt-0">
               <SheetContext.Provider value={{ close }}>
                 {typeof children === "function" ? children(close) : children}

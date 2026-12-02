@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SettingsGroup, SettingsSheet } from "@/components/ui/settings-list";
 import { Field, Input, Switch, Textarea } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { type AppRelease, formatSize } from "@/lib/appUpdate";
@@ -74,65 +74,59 @@ export default function AppUpdates() {
     if (error) throw error;
   }, { success: "Release deleted", invalidate: [["app-releases"]] });
 
+  const latest = releases.data?.find((r) => r.published);
   return (
-    <div className="space-y-5">
-      <PageHeader title="App updates" description="Publish a new Android APK. Installed apps show an update prompt automatically." />
-      <Card>
-        <CardHeader>
-          <CardTitle>Publish a new version</CardTitle>
-          <CardDescription>Use the version name and code given with the APK (for example 1.0.3 and 4). The code must always go up.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={publish} className="grid gap-4 sm:grid-cols-2">
-            <Field label="APK file" htmlFor="apk" className="sm:col-span-2">
-              <label htmlFor="apk" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed p-3 text-sm hover:bg-secondary">
-                <Upload className="h-4 w-4" /> {file ? `${file.name} (${formatSize(file.size)})` : "Choose .apk file"}
-              </label>
-              <input id="apk" type="file" accept=".apk,application/vnd.android.package-archive" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </Field>
-            <Field label="Version name" htmlFor="vn"><Input id="vn" placeholder="1.0.3" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-            <Field label="Version code" htmlFor="vc" hint={`Last published: ${latestCode || "none"}`}>
-              <Input id="vc" type="number" min={latestCode + 1} placeholder={String(latestCode + 1)} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
-            </Field>
-            <Field label="What's new (shown to users)" htmlFor="vnotes" className="sm:col-span-2">
-              <Textarea id="vnotes" maxLength={1000} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="• QR scan&#10;• Bug fixes" />
-            </Field>
-            <div className="flex items-center justify-between rounded-xl bg-secondary p-3 sm:col-span-2">
-              <div>
-                <p className="text-sm font-semibold">Compulsory update</p>
-                <p className="text-xs text-muted-foreground">Older versions cannot be used until they update. Use only for important fixes.</p>
+    <div className="mx-auto max-w-xl space-y-5">
+      <PageHeader title="App updates" />
+      <SettingsGroup>
+        <SettingsSheet icon={Upload} label="Publish a new version" value={latest ? `Now ${latest.version_name}` : undefined}
+          description="Use the version name and code given with the APK. The code must always go up.">
+            <form onSubmit={publish} className="grid grid-cols-2 gap-3">
+              <Field label="APK file" htmlFor="apk" className="col-span-2">
+                <label htmlFor="apk" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed p-3 text-sm hover:bg-secondary">
+                  <Upload className="h-4 w-4" /> {file ? `${file.name} (${formatSize(file.size)})` : "Choose .apk file"}
+                </label>
+                <input id="apk" type="file" accept=".apk,application/vnd.android.package-archive" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </Field>
+              <Field label="Version name" htmlFor="vn"><Input id="vn" placeholder="1.0.3" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+              <Field label="Version code" htmlFor="vc" hint={`Last published: ${latestCode || "none"}`}>
+                <Input id="vc" type="number" min={latestCode + 1} placeholder={String(latestCode + 1)} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} />
+              </Field>
+              <Field label="What's new (shown to users)" htmlFor="vnotes" className="col-span-2">
+                <Textarea id="vnotes" maxLength={1000} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="• QR scan&#10;• Bug fixes" />
+              </Field>
+              <div className="flex items-center justify-between col-span-2 rounded-xl bg-secondary p-3">
+                <div>
+                  <p className="text-sm font-semibold">Compulsory update</p>
+                  <p className="text-xs text-muted-foreground">Older versions cannot be used until they update. Use only for important fixes.</p>
+                </div>
+                <Switch id="mand" label="Compulsory update" checked={f.mandatory} onChange={(v) => setF({ ...f, mandatory: v })} />
               </div>
-              <Switch id="mand" label="Compulsory update" checked={f.mandatory} onChange={(v) => setF({ ...f, mandatory: v })} />
-            </div>
-            <Button type="submit" className="sm:col-span-2" loading={uploading}>{uploading ? progress : "Upload & publish"}</Button>
-          </form>
-        </CardContent>
-      </Card>
+              <Button type="submit" className="col-span-2" loading={uploading}>{uploading ? progress : "Upload & publish"}</Button>
+            </form>
+        </SettingsSheet>
+      </SettingsGroup>
       {releases.isLoading ? <LoadingState rows={2} /> : releases.error ? <ErrorState error={releases.error} onRetry={releases.refetch} /> : !releases.data?.length ? (
         <EmptyState icon={Smartphone} title="No versions published yet" description="Upload the APK you installed so the website download button and update checks work." />
       ) : (
-        <Card className="divide-y">
+        <SettingsGroup title="Versions">
           {releases.data.map((r, i) => (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0">
-                <p className="font-semibold">Version {r.version_name} <span className="text-xs font-normal text-muted-foreground">(code {r.version_code}) · {formatSize(r.file_size)}</span></p>
-                <p className="text-xs text-muted-foreground">{formatDateTime(r.created_at)}</p>
-                {r.notes && <p className="mt-1 whitespace-pre-line text-sm">{r.notes}</p>}
-                <div className="mt-1 flex gap-1">
-                  {i === 0 && r.published && <Badge variant="success">Latest</Badge>}
-                  {!r.published && <Badge variant="muted">Hidden</Badge>}
-                  {r.mandatory && <Badge variant="danger">Compulsory</Badge>}
+            <SettingsSheet key={r.id} title={`Version ${r.version_name}`} icon={Smartphone} tone={r.published ? "default" : "warn"}
+              label={`Version ${r.version_name}`} sub={`${formatDateTime(r.created_at)} · ${formatSize(r.file_size)}`}
+              value={i === 0 && r.published ? <Badge variant="success">Latest</Badge> : !r.published ? <Badge variant="muted">Hidden</Badge> : r.mandatory ? <Badge variant="danger">Compulsory</Badge> : undefined}>
+              <div className="space-y-3 text-sm">
+                <p className="text-xs text-muted-foreground">Code {r.version_code}{r.mandatory ? " · compulsory" : ""}</p>
+                {r.notes && <p className="whitespace-pre-line">{r.notes}</p>}
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" asChild><a href={r.download_url}>Download</a></Button>
+                  <Button variant="outline" onClick={() => patch.mutate({ id: r.id, values: { published: !r.published } })}>{r.published ? "Hide" : "Publish"}</Button>
+                  <Button variant="outline" onClick={() => patch.mutate({ id: r.id, values: { mandatory: !r.mandatory } })}>{r.mandatory ? "Make optional" : "Make compulsory"}</Button>
+                  <Button variant="destructive" onClick={() => { if (confirm(`Delete version ${r.version_name}?`)) remove.mutate(r); }}><Trash2 /> Delete</Button>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" asChild><a href={r.download_url}>Download</a></Button>
-                <Button size="sm" variant="outline" onClick={() => patch.mutate({ id: r.id, values: { published: !r.published } })}>{r.published ? "Hide" : "Publish"}</Button>
-                <Button size="sm" variant="outline" onClick={() => patch.mutate({ id: r.id, values: { mandatory: !r.mandatory } })}>{r.mandatory ? "Make optional" : "Make compulsory"}</Button>
-                <Button size="sm" variant="ghost" aria-label="Delete release" onClick={() => { if (confirm(`Delete version ${r.version_name}?`)) remove.mutate(r); }}><Trash2 /></Button>
-              </div>
-            </div>
+            </SettingsSheet>
           ))}
-        </Card>
+        </SettingsGroup>
       )}
     </div>
   );
