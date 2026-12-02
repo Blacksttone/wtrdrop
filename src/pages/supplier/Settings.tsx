@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { QrCode, Upload } from "lucide-react";
+import { Droplets, IndianRupee, Landmark, Package, QrCode, Store, Truck, Upload } from "lucide-react";
 import * as React from "react";
 import { useAuth, useSupplier } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EditableSection } from "@/components/ui/editable-section";
+import { Avatar } from "@/components/ui/avatar";
+import { SettingsGroup, SettingsSheet } from "@/components/ui/settings-list";
 import { WaterQualityEditor } from "@/components/water/Quality";
 import { ProductsAdvanceEditor } from "@/components/water/ProductsAdvance";
 import { Field, Input, Switch, Textarea } from "@/components/ui/input";
@@ -17,7 +19,7 @@ import type { SupplierInvite, SupplierSettings } from "@/types/db";
 import { uploadLogo } from "../public/Onboarding";
 import { InviteDialog } from "./Customers";
 
-function BusinessCard() {
+function BusinessCard({ part }: { part: "profile" | "payment" }) {
   const supplier = useSupplier();
   const { session, refresh } = useAuth();
   const initial = () => ({
@@ -38,9 +40,10 @@ function BusinessCard() {
   }, { success: "Business details saved", onSuccess: () => refresh() });
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <EditableSection title="Business profile" description={<>Supplier code <b className="tracking-widest text-primary">{supplier.business_code}</b> · Status {supplier.status}</>}
+    <EditableSection title={part === "profile" ? "Business profile" : "Payment details"}
+      description={part === "profile" ? <>Supplier code <b className="tracking-widest text-primary">{supplier.business_code}</b></> : "Printed on your bills so customers can pay you."}
       onSave={() => save.mutateAsync(undefined)} onCancel={() => { setF(initial()); setLogo(null); }} saving={save.isPending}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {part === "profile" ? <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Business name" htmlFor="bn"><Input id="bn" value={f.business_name} onChange={set("business_name")} /></Field>
         <Field label="Owner name" htmlFor="on"><Input id="on" value={f.owner_name} onChange={set("owner_name")} /></Field>
         <Field label="Mobile" htmlFor="ph"><Input id="ph" value={f.phone} onChange={set("phone")} /></Field>
@@ -54,23 +57,24 @@ function BusinessCard() {
           </div>
           <Switch id="listed" label="Show my business in customer search" checked={f.listed !== "no"} onChange={(v) => setF({ ...f, listed: v ? "yes" : "no" })} />
         </div>
-        <Field label="UPI ID" htmlFor="upi"><Input id="upi" value={f.upi_id ?? ""} onChange={set("upi_id")} /></Field>
-        <Field label="GSTIN" htmlFor="gst"><Input id="gst" value={f.gstin ?? ""} onChange={set("gstin")} /></Field>
-        <Field label="Bank name" htmlFor="bk"><Input id="bk" value={f.bank_name ?? ""} onChange={set("bank_name")} /></Field>
-        <Field label="Account number" htmlFor="ac"><Input id="ac" value={f.account_number ?? ""} onChange={set("account_number")} /></Field>
-        <Field label="IFSC" htmlFor="ifsc"><Input id="ifsc" value={f.ifsc ?? ""} onChange={set("ifsc")} /></Field>
         <Field label="Logo" htmlFor="lg">
           <label htmlFor="lg" className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 text-sm hover:bg-secondary">
             {supplier.logo_url && !logo ? <img src={supplier.logo_url} alt="" className="h-6 w-6 rounded object-cover" /> : <Upload className="h-4 w-4" />} {logo?.name ?? "Change logo"}
           </label>
           <input id="lg" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} />
         </Field>
-      </div>
+      </div> : <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="UPI ID" htmlFor="upi"><Input id="upi" value={f.upi_id ?? ""} onChange={set("upi_id")} /></Field>
+        <Field label="GSTIN" htmlFor="gst"><Input id="gst" value={f.gstin ?? ""} onChange={set("gstin")} /></Field>
+        <Field label="Bank name" htmlFor="bk"><Input id="bk" value={f.bank_name ?? ""} onChange={set("bank_name")} /></Field>
+        <Field label="Account number" htmlFor="ac"><Input id="ac" value={f.account_number ?? ""} onChange={set("account_number")} /></Field>
+        <Field label="IFSC" htmlFor="ifsc"><Input id="ifsc" value={f.ifsc ?? ""} onChange={set("ifsc")} /></Field>
+      </div>}
     </EditableSection>
   );
 }
 
-function OperationsCard({ settings }: { settings: SupplierSettings }) {
+function OperationsCard({ settings, part }: { settings: SupplierSettings; part: "billing" | "delivery" }) {
   const qc = useQueryClient();
   const [f, setF] = React.useState({ ...settings });
   const save = useAction(async () => {
@@ -87,22 +91,23 @@ function OperationsCard({ settings }: { settings: SupplierSettings }) {
   const num = (k: keyof SupplierSettings) => ({ value: String(f[k] ?? ""), onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }) });
   const notif = f.notification_settings ?? {};
   return (
-    <EditableSection title="Pricing, delivery & billing" description="Price changes apply to new deliveries; recorded deliveries keep the price they were delivered at."
+    <EditableSection title={part === "billing" ? "Price & billing" : "Delivery & alerts"}
+      description={part === "billing" ? "New prices apply to new deliveries only." : undefined}
       onSave={() => save.mutateAsync(undefined)} onCancel={() => setF({ ...settings })} saving={save.isPending}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Default price/can (₹)" htmlFor="p"><Input id="p" type="number" min={0} step="0.5" {...num("default_can_price")} /></Field>
-        <Field label="Delivery lead time (days)" htmlFor="l"><Input id="l" type="number" min={0} max={30} {...num("delivery_lead_days")} /></Field>
-        <Field label="Bulk order from (cans)" htmlFor="b"><Input id="b" type="number" min={2} {...num("bulk_order_threshold")} /></Field>
+      {part === "billing" ? <div className="grid grid-cols-2 gap-3">
+        <Field label="Price per can (₹)" htmlFor="p"><Input id="p" type="number" min={0} step="0.5" {...num("default_can_price")} /></Field>
         <Field label="Billing day (1–28)" htmlFor="bd" hint="Bills for the previous cycle are generated on this day"><Input id="bd" type="number" min={1} max={28} {...num("billing_day")} /></Field>
         <Field label="Payment due after (days)" htmlFor="dd"><Input id="dd" type="number" min={0} max={90} {...num("billing_due_days")} /></Field>
         <Field label="Invoice prefix" htmlFor="ip"><Input id="ip" maxLength={8} {...num("invoice_prefix")} /></Field>
         <Field label="Tax rate (%)" htmlFor="tr"><Input id="tr" type="number" min={0} max={50} step="0.01" {...num("tax_rate")} /></Field>
         <Field label="Tax label" htmlFor="tl"><Input id="tl" {...num("tax_label")} /></Field>
-        <div />
+      </div> : <div className="grid grid-cols-2 gap-3">
+        <Field label="Delivery lead time (days)" htmlFor="l"><Input id="l" type="number" min={0} max={30} {...num("delivery_lead_days")} /></Field>
+        <Field label="Bulk order from (cans)" htmlFor="b"><Input id="b" type="number" min={2} {...num("bulk_order_threshold")} /></Field>
         <Field label="Default low-stock alert" htmlFor="lo"><Input id="lo" type="number" min={0} {...num("default_low_stock_threshold")} /></Field>
         <Field label="Default critical alert" htmlFor="cr"><Input id="cr" type="number" min={0} {...num("default_critical_threshold")} /></Field>
         <Field label="Default safety stock" htmlFor="ss"><Input id="ss" type="number" min={0} {...num("default_safety_stock")} /></Field>
-        <div className="space-y-3 sm:col-span-3">
+        <div className="col-span-2 space-y-3">
           {([["notify_new_orders", "Notify me about new orders"], ["notify_shortages", "Notify me when customers report shortages"], ["notify_critical_customers", "Notify me when a customer is critically low"]] as const).map(([k, label]) => (
             <div key={k} className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
               <span className="text-sm">{label}</span>
@@ -110,7 +115,7 @@ function OperationsCard({ settings }: { settings: SupplierSettings }) {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </EditableSection>
   );
 }
@@ -150,12 +155,34 @@ function InvitesCard() {
 export default function SupplierSettingsPage() {
   const supplier = useSupplier();
   const s = useSupplierSettings(supplier.id);
+  const st = s.data;
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-xl space-y-5">
       <PageHeader title="Business settings" />
-      <BusinessCard />
-      {s.isLoading ? <LoadingState rows={2} /> : s.error || !s.data ? <ErrorState error={s.error} onRetry={s.refetch} /> : <><OperationsCard settings={s.data} /><ProductsAdvanceEditor joinAdvance={Number(s.data.join_advance ?? 0)} /><WaterQualityEditor value={s.data.water_quality ?? {}} /></>}
-      <InvitesCard />
+      <div className="flex items-center gap-4 px-1">
+        <Avatar name={supplier.business_name} src={supplier.logo_url} className="h-16 w-16 text-xl" />
+        <div className="min-w-0">
+          <p className="truncate text-lg font-bold">{supplier.business_name}</p>
+          <p className="text-sm text-muted-foreground">Code <b className="tracking-widest text-primary">{supplier.business_code}</b> · {supplier.status}</p>
+        </div>
+      </div>
+      <SettingsGroup title="Business">
+        <SettingsSheet icon={Store} label="Business profile" value={supplier.owner_name}><BusinessCard part="profile" /></SettingsSheet>
+        <SettingsSheet icon={Landmark} label="Payment details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
+        <SettingsSheet icon={QrCode} label="Invitation links"><InvitesCard /></SettingsSheet>
+      </SettingsGroup>
+      {s.isLoading ? <LoadingState rows={2} /> : s.error || !st ? <ErrorState error={s.error} onRetry={s.refetch} /> : (
+        <>
+          <SettingsGroup title="Prices & billing">
+            <SettingsSheet icon={IndianRupee} label="Price & billing" value={`₹${st.default_can_price}/can`}><OperationsCard settings={st} part="billing" /></SettingsSheet>
+            <SettingsSheet icon={Package} label="Bottle cases & join advance"><ProductsAdvanceEditor joinAdvance={Number(st.join_advance ?? 0)} /></SettingsSheet>
+          </SettingsGroup>
+          <SettingsGroup title="Delivery">
+            <SettingsSheet icon={Truck} label="Delivery & alerts" value={`${st.delivery_lead_days} day lead`}><OperationsCard settings={st} part="delivery" /></SettingsSheet>
+            <SettingsSheet icon={Droplets} label="Water quality"><WaterQualityEditor value={st.water_quality ?? {}} /></SettingsSheet>
+          </SettingsGroup>
+        </>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Dialog, DialogContent } from "./dialog";
+import { SheetContext } from "./editable-section";
 
 /** A titled block of settings rows (phone-settings style). */
 export function SettingsGroup({ title, children }: { title?: string; children: React.ReactNode }) {
@@ -59,7 +60,9 @@ export function SettingsSheet({ title, description, children, onOpen, ...p }: Ro
         {open && (
           <DialogContent title={title ?? p.label} description={description}>
             <div className="space-y-4 [&>div.border]:border-0 [&>div.border]:bg-transparent [&>div.border]:shadow-none [&>div.border>div]:px-0 [&>div.border>div:first-child]:pt-0">
-              {typeof children === "function" ? children(close) : children}
+              <SheetContext.Provider value={{ close }}>
+                {typeof children === "function" ? children(close) : children}
+              </SheetContext.Provider>
             </div>
           </DialogContent>
         )}

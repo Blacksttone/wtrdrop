@@ -1,9 +1,9 @@
-import { LogOut } from "lucide-react";
+import { LogOut, Mail, Phone, QrCode, Settings, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth, useSupplier } from "@/auth/AuthProvider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
+import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet } from "@/components/ui/settings-list";
 import { PageHeader } from "@/components/ui/states";
 import { MyQrCard } from "@/components/water/MyQrCard";
 import { QrScanButton } from "@/components/water/QrScanButton";
@@ -13,29 +13,33 @@ import { parseCustomerQr } from "@/lib/qr";
 
 const ROLE_LABEL: Record<string, string> = { owner: "Owner", manager: "Manager", delivery: "Delivery staff" };
 
-/** Supplier owner / co-worker profile: their QR (customers scan it to connect) and a customer QR scanner. */
+/** Supplier owner / co-worker profile: photo, customer QR scanner, their own QR and account basics. */
 export default function SupplierProfile() {
   const { profile, supplierRole, signOut } = useAuth();
   const supplier = useSupplier();
   const navigate = useNavigate();
   return (
-    <div className="mx-auto max-w-md space-y-4">
+    <div className="mx-auto max-w-md space-y-5">
       <PageHeader title="My profile" />
-      <MyQrCard value={`${siteUrl()}/join?code=${supplier.business_code}`} name={profile?.full_name ?? ""}
-        subtitle={`${ROLE_LABEL[supplierRole ?? ""] ?? "Team"} · ${supplier.business_name}`} code={supplier.business_code}
-        hint="New customers scan this to connect with your business in the Waterdrop app."
-        shareText={`Order water from ${supplier.business_name} on Waterdrop:`} />
-      <Card><CardContent className="space-y-3 p-4">
-        <p className="font-semibold">At a customer's door?</p>
-        <p className="text-sm text-muted-foreground">Scan the QR sticker at their place (or in their app) to record the cans you gave and the empty cans you took back.</p>
-        <ScanCustomer onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />
-      </CardContent></Card>
-      <Card><CardContent className="space-y-1 p-4 text-sm">
-        {profile?.email && <p><span className="text-muted-foreground">Email:</span> {profile.email}</p>}
-        {profile?.phone && <p><span className="text-muted-foreground">Phone:</span> {profile.phone}</p>}
-        <Button variant="outline" className="mt-3 w-full" onClick={() => signOut()}><LogOut /> Sign out</Button>
-      </CardContent></Card>
-      <DeleteAccountCard isOwner={supplierRole === "owner"} />
+      <ProfilePhoto name={profile?.full_name ?? ""} subtitle={`${ROLE_LABEL[supplierRole ?? ""] ?? "Team"} · ${supplier.business_name}`} />
+      <ScanCustomer size="lg" className="w-full" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />
+      <SettingsGroup title="Me">
+        <SettingsSheet icon={QrCode} label="My QR for new customers">
+          <div><MyQrCard value={`${siteUrl()}/join?code=${supplier.business_code}`} name={profile?.full_name ?? ""}
+            subtitle={`${ROLE_LABEL[supplierRole ?? ""] ?? "Team"} · ${supplier.business_name}`} code={supplier.business_code}
+            hint="New customers scan this to connect with your business in the Waterdrop app."
+            shareText={`Order water from ${supplier.business_name} on Waterdrop:`} /></div>
+        </SettingsSheet>
+        {profile?.phone && <SettingsSheet icon={Phone} label="Mobile" value={profile.phone}><p className="text-sm">{profile.phone}</p></SettingsSheet>}
+        {profile?.email && <SettingsSheet icon={Mail} label="Email" value={profile.email}><p className="break-all text-sm">{profile.email}</p></SettingsSheet>}
+      </SettingsGroup>
+      <SettingsGroup>
+        {supplierRole === "owner" && <SettingsLink to="/supplier/settings" icon={Settings} label="Business settings" />}
+        <SettingsButton icon={LogOut} label="Sign out" onClick={() => signOut()} />
+      </SettingsGroup>
+      <SettingsGroup>
+        <SettingsSheet icon={Trash2} tone="danger" label="Delete account"><DeleteAccountCard isOwner={supplierRole === "owner"} /></SettingsSheet>
+      </SettingsGroup>
     </div>
   );
 }

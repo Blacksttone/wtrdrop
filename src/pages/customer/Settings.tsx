@@ -4,7 +4,7 @@ import * as React from "react";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar } from "@/components/ui/avatar";
+import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet, SheetForm } from "@/components/ui/settings-list";
 import { LocationCard } from "@/components/water/LocationControls";
 import { MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
@@ -79,15 +79,8 @@ export default function CustomerSettings() {
     <div className="space-y-5">
       <PageHeader title="Settings" />
 
-      <div className="flex items-center gap-3 px-1">
-        <Avatar name={activeAccount?.name || profile?.full_name || customer.customer_name} />
-        <div className="min-w-0">
-          <p className="truncate text-lg font-bold">{activeAccount?.name || profile?.full_name || customer.customer_name}</p>
-          <p className="truncate text-sm text-muted-foreground">
-            {[activeAccount ? ACCOUNT_TYPES[activeAccount.account_type].label : null, customer.branch_name].filter(Boolean).join(" · ") || customer.address}
-          </p>
-        </div>
-      </div>
+      <ProfilePhoto name={profile?.full_name || customer.customer_name}
+        subtitle={[activeAccount ? [activeAccount.name !== (profile?.full_name || customer.customer_name) ? activeAccount.name : null, ACCOUNT_TYPES[activeAccount.account_type].label].filter(Boolean).join(" · ") : null, customer.branch_name].filter(Boolean).join(" · ") || customer.address} />
 
       {summary.data && !summary.data.prediction.stock_confirmed && (
         <Card className="border-primary/40">

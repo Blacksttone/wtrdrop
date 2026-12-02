@@ -214,7 +214,7 @@ export default function Customers() {
                 <Card className={cn("h-full transition-shadow hover:shadow-md", c.level === "critical" && "ring-1 ring-red-300", c.blocked && "opacity-70")}>
                   <CardContent className="space-y-3 p-4">
                     <div className="flex items-start gap-3">
-                      <Avatar name={name} />
+                      <Avatar name={name} src={c.avatar_url} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-bold text-primary">{name}</p>
                         {(c.branch_name || (c.account_type && c.account_type !== "home")) && (

@@ -16,6 +16,7 @@ export interface Profile {
   email: string | null;
   role: AppRole;
   notification_preferences: { email?: boolean; whatsapp?: boolean; noncritical?: boolean };
+  avatar_url?: string | null;
   is_disabled: boolean;
   created_at: string;
 }
@@ -146,6 +147,7 @@ export interface CustomerListRow {
   last_stock_check_at: string | null;
   weekly_required_cans: number | null;
   payment_hold: boolean;
+  avatar_url: string | null;
 }
 
 export interface CustomerStock {

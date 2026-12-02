@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
 
+/** Set by a settings sheet: sections inside it are shown as a plain form that closes after saving. */
+export const SheetContext = React.createContext<{ close: () => void } | null>(null);
+
 /**
  * Settings card that is read-only until the user taps Edit.
  * Save runs `onSave`; on success the card locks again. Cancel calls `onCancel`
@@ -23,6 +26,19 @@ export function EditableSection({
   startEditing?: boolean;
 }) {
   const [editing, setEditing] = React.useState(startEditing);
+  const sheet = React.useContext(SheetContext);
+  if (sheet) {
+    return (
+      <form className={cn("space-y-4", className)} onSubmit={async (e) => {
+        e.preventDefault();
+        try { await onSave(); sheet.close(); } catch { /* the caller shows the error */ }
+      }}>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        <fieldset disabled={!canEdit} className="min-w-0 space-y-4">{children}</fieldset>
+        {canEdit && <Button type="submit" className="w-full" loading={saving}>Save</Button>}
+      </form>
+    );
+  }
   return (
     <Card className={cn(editing && "ring-2 ring-primary/40", className)}>
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
