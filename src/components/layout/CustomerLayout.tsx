@@ -1,6 +1,6 @@
 import { Droplets, FileText, Home, MapPin, Package, Settings, Truck, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
-import { ACCOUNT_TYPES, branchLabel, useAuth } from "@/auth/AuthProvider";
+import { ACCOUNT_TYPES, useAuth } from "@/auth/AuthProvider";
 import { BlockedScreen } from "@/auth/guards";
 import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ const baseTabs = (money: boolean) => [
 
 /** Simple, thumb-friendly shell for customers (bottom tabs on mobile). */
 export function CustomerLayout() {
-  const { customers, accounts, activeCustomer, activeAccount, setActiveCustomerId, canSeeMoney } = useAuth();
+  const { customers, activeCustomer, activeAccount, canSeeMoney } = useAuth();
   const tabs = baseTabs(canSeeMoney);
   const extra = [
     { to: "/app/branches", label: "Branches", icon: MapPin },
@@ -35,19 +35,6 @@ export function CustomerLayout() {
       <header className="safe-top sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <Logo size="sm" />
-          {/* Branches of one account are all shown on the home page; switch only between different accounts. */}
-          {accounts.length > 1 && (
-            <select
-              aria-label="Branch"
-              className="ml-1 min-w-0 max-w-[48vw] truncate rounded-md border bg-card px-2 py-1 text-sm"
-              value={activeCustomer?.id}
-              onChange={(e) => setActiveCustomerId(e.target.value)}
-            >
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>{branchLabel(c, accounts.length > 1 ? accounts.find((a) => a.id === c.account_id) : null)}</option>
-              ))}
-            </select>
-          )}
           <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Main">
             {[...tabs, ...extra].map((t) => (
               <NavLink key={t.to} to={t.to} end={"end" in t ? Boolean(t.end) : false}

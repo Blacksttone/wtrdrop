@@ -20,7 +20,7 @@ import { useCansWithCustomer } from "@/components/water/CanControls";
 
 export default function CustomerHome() {
   const customer = useCustomer();
-  const { activeAccount } = useAuth();
+  const { activeAccount, customers } = useAuth();
   const { data: s, isLoading, error, refetch } = useCustomerSummary(customer.id);
   const cans = useCansWithCustomer(customer.id);
   const pred = s?.prediction;
@@ -58,7 +58,7 @@ export default function CustomerHome() {
       <Card className="overflow-hidden">
         <CardContent className="p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-muted-foreground">Water cans available</p>
+            <p className="text-sm font-medium text-muted-foreground">Water cans available{customers.length > 1 ? ` · ${customer.branch_name || customer.address.split(",")[0]}` : ""}</p>
             <LevelPill level={p.level} />
           </div>
           <div className="mt-2 grid items-center gap-4 sm:grid-cols-[auto_1fr]">

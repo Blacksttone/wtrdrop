@@ -9,7 +9,7 @@ import { useCustomerSummary } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/types/db";
 
-function BranchCard({ c, selected, onSelect }: { c: Customer; selected: boolean; onSelect: () => void }) {
+function BranchCard({ c, accountName, selected, onSelect }: { c: Customer; accountName?: string; selected: boolean; onSelect: () => void }) {
   const s = useCustomerSummary(c.id);
   const p = s.data?.prediction;
   return (
@@ -18,8 +18,8 @@ function BranchCard({ c, selected, onSelect }: { c: Customer; selected: boolean;
         <button type="button" className="w-full text-left" onClick={onSelect} aria-pressed={selected}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate font-bold">{c.branch_name || c.customer_name}</p>
-              <p className="truncate text-xs text-muted-foreground">{c.address}</p>
+              <p className="truncate font-bold">{c.branch_name || c.address.split(",")[0] || c.customer_name}</p>
+              <p className="truncate text-xs text-muted-foreground">{accountName ? `${accountName} · ` : ""}{c.address}</p>
             </div>
             {p && <LevelPill level={p.level} />}
           </div>
@@ -36,19 +36,20 @@ function BranchCard({ c, selected, onSelect }: { c: Customer; selected: boolean;
   );
 }
 
-/** All branches of the account on the home page: no switching needed to see or order for any branch. */
+/** Every branch / home on the home page: no account switching needed to see or order for any of them. */
 export function BranchesOverview() {
-  const { customers, activeAccount, setActiveCustomerId } = useAuth();
+  const { customers, accounts, setActiveCustomerId } = useAuth();
   const active = useCustomer();
-  const branches = activeAccount ? customers.filter((c) => c.account_id === activeAccount.id && c.status === "active") : [];
+  const branches = customers.filter((c) => c.status === "active");
   if (branches.length < 2) return null;
+  const accountName = (c: Customer) => (accounts.length > 1 ? accounts.find((a) => a.id === c.account_id)?.name : undefined);
   return (
     <section className="space-y-2" aria-label="Your branches">
-      <p className="flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4 text-primary" /> {activeAccount!.name} · {branches.length} branches</p>
+      <p className="flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4 text-primary" /> Your places · {branches.length}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {branches.map((c) => <BranchCard key={c.id} c={c} selected={c.id === active.id} onSelect={() => setActiveCustomerId(c.id)} />)}
+        {branches.map((c) => <BranchCard key={c.id} c={c} accountName={accountName(c)} selected={c.id === active.id} onSelect={() => setActiveCustomerId(c.id)} />)}
       </div>
-      <p className="text-xs text-muted-foreground">Tap a branch to see its details below.</p>
+      <p className="text-xs text-muted-foreground">Tap a place to see its details below.</p>
     </section>
   );
 }

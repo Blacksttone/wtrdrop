@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Check, Package, Truck } from "lucide-react";
 import * as React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth, useCustomer } from "@/auth/AuthProvider";
+import { branchLabel, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Customer } from "@/types/db";
 import { Button } from "@/components/ui/button";
@@ -29,15 +29,15 @@ export function usualRefill(lastOrderQty: number | null | undefined, recommended
 /** One-tap refill request. The supplier brings the usual cans; billing uses what is actually delivered. */
 export function NewOrder() {
   const active = useCustomer();
-  const { customers, activeAccount } = useAuth();
+  const { customers, accounts } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
-  // Every branch / home of this account the person may order for.
+  // Every branch / home the person may order for (all accounts).
   const branches = React.useMemo(() => {
-    const list = activeAccount ? customers.filter((c) => c.account_id === activeAccount.id && c.status === "active" && !c.blocked_at) : [];
+    const list = customers.filter((c) => c.status === "active" && !c.blocked_at);
     return list.length ? list : [active];
-  }, [customers, activeAccount, active]);
+  }, [customers, active]);
   const [branchId, setBranchId] = React.useState(() => params.get("branch") ?? active.id);
   const customer = branches.find((b) => b.id === branchId) ?? active;
   const summary = useCustomerSummary(customer.id);
@@ -51,7 +51,7 @@ export function NewOrder() {
   const qty = usualRefill(summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
   const when = date ?? today;
   const instructions = notes ?? customer.delivery_instructions ?? "";
-  const label = (c: Customer) => c.branch_name || c.customer_name;
+  const label = (c: Customer) => branchLabel(c, accounts.length > 1 ? accounts.find((a) => a.id === c.account_id) : null);
 
   const place = useAction(
     async () => {
