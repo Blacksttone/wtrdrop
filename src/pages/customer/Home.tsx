@@ -31,6 +31,7 @@ export default function CustomerHome() {
   const p = s.prediction;
   const outstanding = Math.max(Number(s.outstanding_balance), 0);
   const advancePending = Boolean(customer.advance_due && !customer.advance_paid_at && !customer.advance_waived);
+  const multi = customers.filter((c) => c.status === "active").length > 1;
   const capacity = Math.max(p.current_stock, s.thresholds.low * 3, (p.avg_daily_consumption ?? 1) * 7, 10);
 
   return (
@@ -52,13 +53,15 @@ export default function CustomerHome() {
 
       <BranchesOverview />
 
-      <StockCheckCard customer={customer} current={p.stock_confirmed ? p.current_stock : 0} />
+      {!multi && <StockCheckCard customer={customer} current={p.stock_confirmed ? p.current_stock : 0} />}
 
+      {/* Several places: each one has its own water card above. */}
+      {!multi && (<>
       {/* 1. How many cans do I have? */}
       <Card className="overflow-hidden">
         <CardContent className="p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-muted-foreground">Water cans available{customers.length > 1 ? ` · ${customer.branch_name || customer.address.split(",")[0]}` : ""}</p>
+            <p className="text-sm font-medium text-muted-foreground">Water cans available</p>
             <LevelPill level={p.level} />
           </div>
           <div className="mt-2 grid items-center gap-4 sm:grid-cols-[auto_1fr]">
@@ -120,6 +123,7 @@ export default function CustomerHome() {
       )}
 
       <QuickConsumption customerId={customer.id} today={p.today} isStore={activeAccount?.account_type === "store"} />
+      </>)}
 
       {(cans.data ?? 0) > 0 && (
         <p className="rounded-xl border bg-card p-3 text-sm">

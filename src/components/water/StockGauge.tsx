@@ -19,7 +19,7 @@ const wave = (y: number, amp: number) => {
 };
 
 /** Droplet gauge with moving water: waves flow, bubbles rise, and the level fills up on load. */
-export function StockGauge({ stock, level, capacity }: { stock: number; level: StockLevel; capacity: number }) {
+export function StockGauge({ stock, level, capacity, small = false }: { stock: number; level: StockLevel; capacity: number; small?: boolean }) {
   const meta = LEVEL_META[level];
   const id = React.useId().replace(/:/g, "");
   const pct = level === "unknown" ? 0 : Math.max(0.06, Math.min(1, stock / Math.max(capacity, 1)));
@@ -28,7 +28,7 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
   const water = usePhoneWater();
   const rough = water.agitation;
   return (
-    <div className="relative mx-auto h-44 w-36" role="img" aria-label={`${stock} cans available, ${meta.label}`}>
+    <div className={cn("relative mx-auto", small ? "h-32 w-28" : "h-44 w-36")} role="img" aria-label={`${stock} cans available, ${meta.label}`}>
       <svg viewBox="0 0 100 120" className="h-full w-full drop-shadow-sm">
         <defs>
           <clipPath id={`drop-${id}`}>
@@ -60,7 +60,7 @@ export function StockGauge({ stock, level, capacity }: { stock: number; level: S
         <path d="M34 40 C 28 52 24 62 25 72" stroke="white" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round" fill="none" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center pt-8">
-        <span className={cn("text-5xl font-extrabold tabular-nums drop-shadow", empty ? "text-slate-500" : pct > 0.45 ? "text-white" : "text-slate-900")}>
+        <span className={cn(small ? "text-4xl" : "text-5xl", "font-extrabold tabular-nums drop-shadow", empty ? "text-slate-500" : pct > 0.45 ? "text-white" : "text-slate-900")}>
           {empty ? "?" : stock}
         </span>
         <span className={cn("text-xs font-semibold uppercase tracking-wider", pct > 0.45 && !empty ? "text-white/90" : "text-slate-600")}>
