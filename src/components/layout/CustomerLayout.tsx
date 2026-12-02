@@ -5,6 +5,8 @@ import { BlockedScreen } from "@/auth/guards";
 import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
+import { HeaderProfile } from "./HeaderProfile";
+import { PageErrorBoundary } from "./PageErrorBoundary";
 
 const baseTabs = (money: boolean) => [
   { to: "/app", label: "Home", icon: Home, end: true },
@@ -44,10 +46,11 @@ export function CustomerLayout() {
             ))}
           </nav>
           <NotificationBell to="/app/notifications" className="ml-auto md:ml-0" />
+          <HeaderProfile />
         </div>
       </header>
       <main className="mx-auto w-full max-w-3xl px-4 py-5">
-        <Outlet />
+        <PageErrorBoundary><Outlet /></PageErrorBoundary>
       </main>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden" aria-label="Main">
         <div className="mx-auto grid max-w-md grid-cols-5">

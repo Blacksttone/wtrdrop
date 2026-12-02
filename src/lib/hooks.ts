@@ -40,23 +40,43 @@ export function useNotifications(userId: string | undefined) {
   });
 
   // Live updates via Supabase Realtime (RLS restricts rows to this user).
+  // The bell and the notifications page both use this hook: share ONE channel
+  // (a second .on() on an already-subscribed channel throws and blanks the page).
   React.useEffect(() => {
     if (!userId) return;
+    return subscribeNotifications(userId, () => qc.invalidateQueries());
+  }, [userId, qc]);
+
+  return q;
+}
+
+const liveChannels = new Map<string, { channel: ReturnType<typeof supabase.channel>; listeners: Set<() => void> }>();
+
+function subscribeNotifications(userId: string, onChange: () => void) {
+  let entry = liveChannels.get(userId);
+  if (!entry) {
+    const listeners = new Set<() => void>();
     const channel = supabase
       .channel(`notifications:${userId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, (payload) => {
         const n = payload.new as AppNotification;
         if (n.severity === "critical") toast.error(n.title, { description: n.message });
         else toast(n.title, { description: n.message });
-        qc.invalidateQueries();
+        listeners.forEach((fn) => fn());
       })
       .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId, qc]);
-
-  return q;
+    entry = { channel, listeners };
+    liveChannels.set(userId, entry);
+  }
+  const e = entry;
+  e.listeners.add(onChange);
+  return () => {
+    e.listeners.delete(onChange);
+    if (!e.listeners.size) {
+      liveChannels.delete(userId);
+      supabase.removeChannel(e.channel);
+    }
+  };
 }
 
 export function useMarkRead() {

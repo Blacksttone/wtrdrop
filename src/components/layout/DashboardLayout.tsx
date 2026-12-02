@@ -6,6 +6,8 @@ import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
+import { HeaderProfile } from "./HeaderProfile";
+import { PageErrorBoundary } from "./PageErrorBoundary";
 
 export interface NavItem {
   to: string;
@@ -83,11 +85,12 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
           <div className="lg:hidden"><Logo size="sm" /></div>
           <div className="ml-auto flex items-center gap-2">
             <NotificationBell to={notificationsPath} />
+            <HeaderProfile />
           </div>
         </header>
         {banner}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 lg:p-8 lg:pb-28">
-          <Outlet />
+          <PageErrorBoundary><Outlet /></PageErrorBoundary>
         </main>
       </div>
     </div>
