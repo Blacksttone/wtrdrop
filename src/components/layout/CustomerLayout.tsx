@@ -52,7 +52,7 @@ export function CustomerLayout() {
       <main className="mx-auto w-full max-w-3xl px-4 py-5">
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
       </main>
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden" aria-label="Main">
+      <nav data-tour="tabs" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden" aria-label="Main">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end}

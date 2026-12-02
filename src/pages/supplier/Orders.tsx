@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { CalendarDays, ClipboardList } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
@@ -111,7 +113,8 @@ export default function SupplierOrders() {
   return (
     <div>
       <PageHeader title="Orders" description="Customers who are almost out of water come first, then first come, first served." />
-      <div className="mb-4"><DutyToggle /></div>
+      <PageTour id="supplier-orders" steps={TOURS["supplier-orders"]} />
+      <div className="mb-4" data-tour="duty"><DutyToggle /></div>
       {runningOut.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/70">
           <CardContent className="space-y-2 p-4">
@@ -133,7 +136,7 @@ export default function SupplierOrders() {
           </CardContent>
         </Card>
       )}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2" data-tour="order-tabs">
       <div className="inline-flex rounded-lg bg-muted p-1" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}

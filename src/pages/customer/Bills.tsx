@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { CreditCard, Download, FileText, Share2, Wallet } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -159,6 +161,7 @@ export default function BillsPage() {
       <PageHeader title="Bills & payments" description={group.ids.length > 1
         ? "One combined bill for all your branches with this supplier, based only on confirmed deliveries."
         : "Bills are based only on deliveries you confirmed."} />
+      <PageTour id="customer-bills" steps={TOURS["customer-bills"]} />
       <Card className="water-gradient border-0 text-white">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
@@ -169,7 +172,7 @@ export default function BillsPage() {
             )}
             {Number(summary.data?.outstanding_balance ?? 0) < 0 && <p className="text-xs text-sky-100">You have {formatMoney(-Number(summary.data?.outstanding_balance))} advance credit.</p>}
           </div>
-          <Button className="bg-white text-primary hover:bg-sky-50" size="lg" onClick={() => setPaying(true)}><Wallet /> Pay now</Button>
+          <Button data-tour="pay" className="bg-white text-primary hover:bg-sky-50" size="lg" onClick={() => setPaying(true)}><Wallet /> Pay now</Button>
         </CardContent>
       </Card>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (

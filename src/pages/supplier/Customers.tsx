@@ -1,4 +1,6 @@
 import { QRCodeSVG } from "qrcode.react";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Check, Copy, Home, Inbox, Navigation, QrCode, Search, Store, UserPlus, Users, X } from "lucide-react";
 import * as React from "react";
@@ -185,7 +187,8 @@ export default function Customers() {
   return (
     <div>
       <PageHeader title="Customers" description={`${data?.length ?? 0} customers`}
-        actions={<><ScanCustomer className="" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
+        actions={<><ScanCustomer className="" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button data-tour="add-customer" onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
+      <PageTour id="supplier-customers" steps={TOURS["supplier-customers"]} />
       <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="tablist">
         {([["list", "Customers"], ["requests", "Requests"]] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "list" ? {} : { tab: k })}
@@ -201,7 +204,7 @@ export default function Customers() {
       ) : <>
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input aria-label="Search customers" placeholder="Search name, phone, address" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input data-tour="customer-search" aria-label="Search customers" placeholder="Search name, phone, address" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Users} title="No customers yet" description="Share your supplier code or QR code so customers can connect." action={<Button onClick={() => setDialog("invite")}>Invite customers</Button>} />

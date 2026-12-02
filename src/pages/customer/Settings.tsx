@@ -1,10 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
+import { BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
 import * as React from "react";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
+import { resetTours } from "@/components/tour/PageTour";
+import { toast } from "sonner";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet, SheetForm } from "@/components/ui/settings-list";
 import { LocationCard } from "@/components/water/LocationControls";
 import { MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
@@ -78,6 +82,7 @@ export default function CustomerSettings() {
   return (
     <div className="space-y-5">
       <PageHeader title="Settings" />
+      <PageTour id="customer-settings" steps={TOURS["customer-settings"]} />
 
       <ProfilePhoto name={profile?.full_name || customer.customer_name}
         subtitle={[activeAccount ? [activeAccount.name !== (profile?.full_name || customer.customer_name) ? activeAccount.name : null, ACCOUNT_TYPES[activeAccount.account_type].label].filter(Boolean).join(" · ") : null, customer.branch_name].filter(Boolean).join(" · ") || customer.address} />
@@ -211,6 +216,9 @@ export default function CustomerSettings() {
           )}
         </SettingsSheet>
         <SettingsLink to="/app/help" icon={MessageSquareWarning} label="Help & complaints" />
+        <SettingsLink to="/guide?for=customer" icon={BookOpen} label="App guide & demo video" />
+        <SettingsLink to="/guidelines" icon={ScrollText} label="Rules & policies" />
+        <SettingsButton icon={RotateCcw} label="Show page tips again" onClick={() => { resetTours(); toast.success("Tips will show again on each page"); }} />
         <div className="[&>div]:rounded-none [&>div]:border-0 [&>div]:shadow-none"><AppVersionCard /></div>
         <SettingsButton icon={LogOut} label="Sign out" onClick={signOut} />
       </SettingsGroup>

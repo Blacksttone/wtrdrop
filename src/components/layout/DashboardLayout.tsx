@@ -51,7 +51,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="hidden border-r bg-card lg:flex lg:flex-col">
+      <aside data-tour="menu" className="hidden border-r bg-card lg:flex lg:flex-col">
         <div className="flex h-16 items-center border-b px-5"><Logo size="sm" /></div>
         <div className="px-5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</div>
         {links}
@@ -79,7 +79,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
 
       <div className="flex min-w-0 flex-col">
         <header className="safe-top sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur lg:px-8">
-          <button className="rounded-lg p-2 hover:bg-secondary lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button data-tour="menu" className="rounded-lg p-2 hover:bg-secondary lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
           <div className="lg:hidden"><Logo size="sm" /></div>

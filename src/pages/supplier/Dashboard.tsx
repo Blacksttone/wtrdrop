@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { AlertTriangle, ArrowRight, CalendarRange, ClipboardList, IndianRupee, PackageCheck, Truck, Users, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -37,6 +39,7 @@ export default function SupplierDashboard() {
   if (error || !d) return <ErrorState error={error} onRetry={refetch} />;
   return (
     <div>
+      <PageTour id="supplier-dashboard" steps={TOURS["supplier-dashboard"]} />
       <PageHeader
         title={`Good day, ${supplier.owner_name.split(" ")[0]}`}
         description={`${supplier.business_name} · Supplier code ${supplier.business_code} · ${formatDate(d.today, "EEEE, d MMM")}`}

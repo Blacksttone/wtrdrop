@@ -1,4 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { addDays, format, parseISO } from "date-fns";
 import { Droplets, Pencil } from "lucide-react";
 import * as React from "react";
@@ -54,6 +56,7 @@ export default function ConsumptionPage() {
 
   return (
     <div className="space-y-4">
+      <PageTour id="customer-usage" steps={TOURS["customer-usage"]} />
       <PageHeader title={isStore ? "Cans sold" : "Water usage"} description={isStore ? "Cans sold each day at your store. Waterdrop uses it to predict when you will run out." : "Record how many cans you use each day so Waterdrop can predict when you'll run out."} />
       <QuickConsumption customerId={customer.id} today={today} isStore={isStore} />
       <Card>

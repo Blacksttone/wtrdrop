@@ -1,4 +1,6 @@
 import { AlertTriangle, CalendarDays, ChevronRight, Droplets, FileText, PackageCheck, Truck } from "lucide-react";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { Link } from "react-router-dom";
 import { useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,7 @@ export default function CustomerHome() {
 
   return (
     <div className="space-y-4">
+      <PageTour id="customer-home" steps={TOURS["customer-home"]} />
       {s.pending_confirmations > 0 && (
         <Link to="/app/deliveries" className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <PackageCheck className="h-6 w-6 shrink-0" />
@@ -58,7 +61,7 @@ export default function CustomerHome() {
       {/* Several places: each one has its own water card above. */}
       {!multi && (<>
       {/* 1. How many cans do I have? */}
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden" data-tour="stock">
         <CardContent className="p-5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">Water cans available</p>
@@ -98,7 +101,7 @@ export default function CustomerHome() {
 
       {/* 3. Do I need a refill? Only asked when 2 or fewer full cans are left. */}
       {customer.payment_hold_at || advancePending ? null : p.order_now ? (
-        <div className={cn("rounded-2xl p-4", p.level === "critical" || p.current_stock === 0 ? "bg-red-50 ring-1 ring-red-200" : "bg-amber-50 ring-1 ring-amber-200")}>
+        <div data-tour="refill" className={cn("rounded-2xl p-4", p.level === "critical" || p.current_stock === 0 ? "bg-red-50 ring-1 ring-red-200" : "bg-amber-50 ring-1 ring-amber-200")}>
           <div className="flex items-start gap-3">
             <AlertTriangle className={cn("mt-0.5 h-5 w-5 shrink-0", p.level === "critical" || p.current_stock === 0 ? "text-stock-critical" : "text-amber-600")} />
             <div className="text-sm">
@@ -111,7 +114,7 @@ export default function CustomerHome() {
           </Button>
         </div>
       ) : (
-        <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
+        <div data-tour="refill" className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
           <div className="flex items-start gap-3">
             <Droplets className="mt-0.5 h-5 w-5 shrink-0 text-stock-ok" />
             <p className="text-sm font-semibold text-emerald-900">You have enough water for now. We'll remind you when {customer.low_stock_threshold} can{customer.low_stock_threshold === 1 ? " is" : "s are"} left.</p>
@@ -122,7 +125,7 @@ export default function CustomerHome() {
         </div>
       )}
 
-      <QuickConsumption customerId={customer.id} today={p.today} isStore={activeAccount?.account_type === "store"} />
+      <div data-tour="used"><QuickConsumption customerId={customer.id} today={p.today} isStore={activeAccount?.account_type === "store"} /></div>
       </>)}
 
       {(cans.data ?? 0) > 0 && (
@@ -130,7 +133,7 @@ export default function CustomerHome() {
           <b>{cans.data}</b> of your supplier's cans are with you (full + empty). Keep the empty cans ready to give back at the next delivery.
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div data-tour="summary" className="grid gap-3 sm:grid-cols-2">
         <Link to="/app/orders" className="block">
           <Card className="h-full transition-shadow hover:shadow-md">
             <CardContent className="flex items-center gap-3 p-4">

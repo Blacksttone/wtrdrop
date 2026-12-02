@@ -1,8 +1,9 @@
-import { LogOut, Mail, Phone, QrCode, Settings, Trash2 } from "lucide-react";
+import { BookOpen, RotateCcw, ScrollText, LogOut, Mail, Phone, QrCode, Settings, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth, useSupplier } from "@/auth/AuthProvider";
 import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
+import { resetTours } from "@/components/tour/PageTour";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet } from "@/components/ui/settings-list";
 import { PageHeader } from "@/components/ui/states";
 import { MyQrCard } from "@/components/water/MyQrCard";
@@ -35,6 +36,9 @@ export default function SupplierProfile() {
       </SettingsGroup>
       <SettingsGroup>
         {supplierRole === "owner" && <SettingsLink to="/supplier/settings" icon={Settings} label="Business settings" />}
+        <SettingsLink to="/guide?for=supplier" icon={BookOpen} label="App guide & demo video" />
+        <SettingsLink to="/guidelines" icon={ScrollText} label="Rules & policies" />
+        <SettingsButton icon={RotateCcw} label="Show page tips again" onClick={() => { resetTours(); toast.success("Tips will show again on each page"); }} />
         <SettingsButton icon={LogOut} label="Sign out" onClick={() => signOut()} />
       </SettingsGroup>
       <SettingsGroup>

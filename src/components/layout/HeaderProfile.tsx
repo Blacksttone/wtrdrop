@@ -23,7 +23,7 @@ export function HeaderProfile() {
   ) : null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="My profile and QR" className="rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
+      <button type="button" data-tour="profile" onClick={() => setOpen(true)} aria-label="My profile and QR" className="rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
         <Avatar name={name} src={profile.avatar_url} className="h-9 w-9 text-xs" />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

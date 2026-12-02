@@ -8,7 +8,7 @@ import { usePublicInfo, type BusinessInfo, type PublicInfo } from "@/lib/busines
 import { formatDate, formatMoney } from "@/lib/format";
 
 export const POLICY_LINKS: [string, string][] = [
-  ["/pricing", "Pricing"], ["/terms", "Terms"], ["/privacy", "Privacy"], ["/refund", "Refund & cancellation"], ["/contact", "Contact"],
+  ["/pricing", "Pricing"], ["/terms", "Terms"], ["/guidelines", "App guidelines"], ["/privacy", "Privacy"], ["/refund", "Refund & cancellation"], ["/contact", "Contact"],
 ];
 
 const nameOf = (b: BusinessInfo) => b.legal_name || "Waterdrop";
@@ -16,6 +16,44 @@ const contactLine = (b: BusinessInfo) => [b.email && `email ${b.email}`, b.phone
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <section className="space-y-2"><h2 className="text-lg font-bold">{title}</h2><div className="space-y-2 text-[15px] leading-relaxed text-slate-700">{children}</div></section>;
+}
+
+function Guidelines({ b }: { b: BusinessInfo }) {
+  return (
+    <>
+      <p>These simple rules keep Waterdrop fair and useful for customers, suppliers and delivery staff. Breaking them can lead to a warning, a blocked order, or the account being blocked or suspended.</p>
+      <Section title="For everyone">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Use your real name, mobile number and delivery address.</li>
+          <li>Be polite in complaints, ratings and messages. No abuse, threats or false reviews.</li>
+          <li>Do not share your password or login code. Each person uses their own account.</li>
+          <li>Do not try to misuse, copy or break the app, or see other people's data.</li>
+        </ul>
+      </Section>
+      <Section title="For customers">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Confirm deliveries honestly: the cans you actually received. Bills follow what you confirm.</li>
+          <li>Record your daily use when you can, so reminders come on time.</li>
+          <li>Keep empty cans ready and return them. The supplier's cans stay their property.</li>
+          <li>Pay your monthly bill by the due date. Orders pause if a bill stays unpaid.</li>
+          <li>Keep your QR sticker where your cans are kept so the delivery person can scan it.</li>
+        </ul>
+      </Section>
+      <Section title="For suppliers and delivery staff">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Deliver clean, sealed water that meets the water quality you show in the app.</li>
+          <li>Scan the customer's QR at their place and enter the real number of full and empty cans.</li>
+          <li>Charge only the price shown in the app. Explain any joining advance before the customer pays it.</li>
+          <li>Answer complaints within 2 days and treat customers with respect.</li>
+          <li>Use a customer's phone number, address and location only for deliveries.</li>
+          <li>Switch “On duty” only while you are working. Your location is shared only then.</li>
+        </ul>
+      </Section>
+      <Section title="Reporting a problem">
+        <p>Use Help & complaints in the app, or contact {nameOf(b)}: {contactLine(b)}. We look into every report.</p>
+      </Section>
+    </>
+  );
 }
 
 function Privacy({ b }: { b: BusinessInfo }) {
@@ -159,7 +197,7 @@ function DeleteAccountPage() {
 
 const TITLES: Record<string, string> = {
   "/privacy": "Privacy policy", "/terms": "Terms of service", "/refund": "Refund & cancellation policy",
-  "/contact": "Contact us", "/pricing": "Pricing", "/delete-account": "Delete your account",
+  "/contact": "Contact us", "/guidelines": "App guidelines", "/pricing": "Pricing", "/delete-account": "Delete your account",
 };
 
 /** Public policy pages required by Google Play and Cashfree. */
@@ -175,7 +213,7 @@ export default function PolicyPage() {
         <h1 className="text-2xl font-extrabold">{TITLES[pathname] ?? "Waterdrop"}</h1>
         {info.isLoading || !p ? <LoadingState rows={4} /> : (
           pathname === "/privacy" ? <Privacy b={b} /> : pathname === "/terms" ? <Terms b={b} p={p} /> : pathname === "/refund" ? <Refund b={b} />
-            : pathname === "/contact" ? <Contact b={b} /> : pathname === "/pricing" ? <Pricing p={p} /> : <DeleteAccountPage />
+            : pathname === "/contact" ? <Contact b={b} /> : pathname === "/pricing" ? <Pricing p={p} /> : pathname === "/guidelines" ? <Guidelines b={b} /> : <DeleteAccountPage />
         )}
         {info.data && pathname !== "/contact" && pathname !== "/delete-account" && <p className="text-xs text-muted-foreground">Last updated {formatDate(info.data.updated_at)}.</p>}
       </main>
@@ -190,6 +228,7 @@ export function PolicyFooter() {
       <nav className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-4 gap-y-2 p-4 text-sm text-muted-foreground" aria-label="Policies">
         {POLICY_LINKS.map(([to, label]) => <Link key={to} to={to} className="hover:text-primary hover:underline">{label}</Link>)}
         <Link to="/delete-account" className="hover:text-primary hover:underline">Delete account</Link>
+        <Link to="/guide" className="hover:text-primary hover:underline">App guide</Link>
       </nav>
     </footer>
   );

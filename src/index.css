@@ -57,3 +57,8 @@
 @media (prefers-reduced-motion: reduce) {
   .wd-water-rise, .wd-wave-back, .wd-wave-front, .wd-bubble, .wd-welcome-pop, .wd-welcome-up { animation: none; }
 }
+
+/* Page guide: the pointing hand taps up and down. */
+@keyframes wd-tour-tap { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.wd-tour-hand { animation: wd-tour-tap 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wd-tour-hand { animation: none; } }

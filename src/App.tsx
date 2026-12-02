@@ -72,6 +72,7 @@ const ScanDelivery = lazy(() => import("./pages/supplier/ScanDelivery"));
 const SupplierInsights = lazy(() => import("./pages/supplier/Insights"));
 const CustomerQr = lazy(() => import("./pages/public/CustomerQr"));
 const PolicyPage = lazy(() => import("./pages/public/Policies"));
+const GuidePage = lazy(() => import("./pages/public/Guide"));
 const CustomerMap = lazy(() => import("./pages/supplier/CustomerMap"));
 const PayCheckout = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayCheckout })));
 const PayDone = lazy(() => import("./pages/public/Pay").then((m) => ({ default: m.PayDone })));
@@ -214,6 +215,8 @@ export default function App() {
         <Route path="/refund" element={<PolicyPage />} />
         <Route path="/contact" element={<PolicyPage />} />
         <Route path="/pricing" element={<PolicyPage />} />
+        <Route path="/guidelines" element={<PolicyPage />} />
+        <Route path="/guide" element={<GuidePage />} />
         <Route path="/delete-account" element={<PolicyPage />} />
         <Route path="/join/:token" element={<Join />} />
         <Route path="/disabled" element={<Disabled />} />

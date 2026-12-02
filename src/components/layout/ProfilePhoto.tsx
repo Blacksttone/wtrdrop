@@ -48,7 +48,7 @@ export function ProfilePhoto({ name, subtitle }: { name: string; subtitle?: Reac
 
   return (
     <div className="flex items-center gap-4 px-1">
-      <button type="button" className="relative shrink-0" onClick={() => input.current?.click()} disabled={busy}
+      <button type="button" data-tour="photo" className="relative shrink-0" onClick={() => input.current?.click()} disabled={busy}
         aria-label={photo ? "Change profile photo" : "Add profile photo"}>
         <Avatar name={name || "?"} src={photo} className={busy ? "h-16 w-16 animate-pulse text-xl" : "h-16 w-16 text-xl"} />
         <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-background bg-primary text-white">

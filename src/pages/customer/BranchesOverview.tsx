@@ -74,7 +74,7 @@ export function BranchesOverview() {
   if (places.length < 2) return null;
   const account = (c: Customer) => accounts.find((a) => a.id === c.account_id);
   return (
-    <section className="space-y-3" aria-label="Your places">
+    <section data-tour="places" className="space-y-3" aria-label="Your places">
       <p className="flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4 text-primary" /> Your places · {places.length}</p>
       {places.map((c) => (
         <PlaceCard key={c.id} c={c} accountName={accounts.length > 1 ? account(c)?.name : undefined} isStore={account(c)?.account_type === "store"} />

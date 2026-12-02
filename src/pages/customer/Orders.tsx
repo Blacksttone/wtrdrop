@@ -13,6 +13,8 @@ import { StatusBadge } from "@/components/water/StatusBadge";
 import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
 import { useProducts } from "@/lib/products";
 import { Minus, Plus } from "lucide-react";
+import { PageTour } from "@/components/tour/PageTour";
+import { TOURS } from "@/components/tour/tours";
 import { AutoRefillCard } from "./AutoRefill";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
 import { formatDate, timeAgo, titleCase, todayISO } from "@/lib/format";
@@ -64,7 +66,7 @@ export function NewOrder() {
   );
 
   const picker = branches.length > 1 && (
-    <div className="space-y-2">
+    <div className="space-y-2" data-tour="order-branch">
       <p className="text-sm font-medium">Which branch needs water?</p>
       <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Branch">
         {branches.map((b) => (
@@ -94,10 +96,11 @@ export function NewOrder() {
   return (
     <div>
       <PageHeader title="Request water" description="Your supplier will bring your water cans and confirm the delivery." />
+      <PageTour id="customer-order" steps={TOURS["customer-order"]} />
       <Card>
         <CardContent className="space-y-6 p-5">
           {picker}
-          <div className="flex flex-col items-center gap-2 rounded-2xl bg-secondary p-5 text-center">
+          <div data-tour="order-qty" className="flex flex-col items-center gap-2 rounded-2xl bg-secondary p-5 text-center">
             <Truck className="h-10 w-10 text-primary" />
             <p className="text-lg font-bold">Refill request{branches.length > 1 ? ` · ${label(customer)}` : ""}</p>
             <p className="text-sm text-muted-foreground">
@@ -126,7 +129,7 @@ export function NewOrder() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div data-tour="order-date" className="grid gap-4 sm:grid-cols-2">
             <Field label="Delivery date" htmlFor="date" hint={when === today ? "Today" : formatDate(when, "EEE, d MMM")}>
               <Input id="date" type="date" min={today} value={when} onChange={(e) => setDate(e.target.value || today)} />
             </Field>
@@ -135,7 +138,7 @@ export function NewOrder() {
             </Field>
           </div>
 
-          <Button size="xl" className="w-full" disabled={summary.isLoading} onClick={() => setConfirming(true)}>
+          <Button data-tour="order-send" size="xl" className="w-full" disabled={summary.isLoading} onClick={() => setConfirming(true)}>
             <Truck /> Send refill request
           </Button>
           <p className="text-center text-xs text-muted-foreground">You pay only for the cans actually delivered.</p>
