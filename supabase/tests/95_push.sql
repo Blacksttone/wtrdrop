@@ -35,8 +35,8 @@ select tests.eq((select push_status from public.notifications
                   where user_id = (select v from tests.ctx where k = 'sup') and notification_type = 'new_order'), 'sent', 'push marked sent');
 reset role;
 select tests.eq((select email_status from public.notifications
-                  where user_id = (select v from tests.ctx where k = 'sup') and notification_type = 'new_order'), 'sending',
-  'email channel still in flight (handled separately)');
+                  where user_id = (select v from tests.ctx where k = 'sup') and notification_type = 'new_order'), 'skipped',
+  'no email for a new order (emails only for important things)');
 set role service_role;
 select public.complete_notification_delivery(id, 'email', false, 'not configured: RESEND_API_KEY') from public.notifications
   where user_id = (select v from tests.ctx where k = 'sup') and notification_type = 'new_order';

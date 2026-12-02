@@ -138,9 +138,9 @@ describe("stock prediction", () => {
     expect(p.recommendedOrderQuantity).toBe(2); // 2×1 + 2 − 2
   });
 
-  it("3 cans running out tomorrow → still no refill (only at 2 or fewer)", () => {
-    const p = computePrediction({ ...base, stock: 3, configuredDaily: 3, history: [] });
-    expect(p.orderNow).toBe(false);
+  it("refill follows the customer's minimum cans, not how fast they run out", () => {
+    expect(computePrediction({ ...base, lowThreshold: 2, stock: 3, configuredDaily: 3, history: [] }).orderNow).toBe(false);
+    expect(computePrediction({ ...base, lowThreshold: 5, stock: 5, configuredDaily: 1, history: [] }).orderNow).toBe(true);
   });
 
   it("does not predict for unconfirmed stock", () => {

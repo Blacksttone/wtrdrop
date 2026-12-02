@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { addDays, format, parseISO } from "date-fns";
 import { Droplets, Pencil } from "lucide-react";
 import * as React from "react";
-import { useCustomer } from "@/auth/AuthProvider";
+import { useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -16,6 +16,7 @@ import { QuickConsumption } from "./QuickConsumption";
 
 function EditDay({ date, current, editable, onClose }: { date: string; current: number; editable: boolean; onClose: () => void }) {
   const customer = useCustomer();
+  const isStore = useAuth().activeAccount?.account_type === "store";
   const qc = useQueryClient();
   const [qty, setQty] = React.useState(current);
   const [reason, setReason] = React.useState("");
@@ -27,8 +28,8 @@ function EditDay({ date, current, editable, onClose }: { date: string; current: 
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Cans used on ${formatDate(date, "EEE, d MMM")}`} description={editable ? "Set the total cans used that day. Stock is adjusted by the difference." : "This entry is more than 7 days old. Your supplier will review the correction."}>
-        <Field label="Cans used" htmlFor="q"><Input id="q" type="number" min={0} max={1000} value={qty} onChange={(e) => setQty(Math.max(0, Number(e.target.value) || 0))} /></Field>
+      <DialogContent title={`Cans ${isStore ? "sold" : "used"} on ${formatDate(date, "EEE, d MMM")}`} description={editable ? "Set the total cans used that day. Stock is adjusted by the difference." : "This entry is more than 7 days old. Your supplier will review the correction."}>
+        <Field label={isStore ? "Cans sold" : "Cans used"} htmlFor="q"><Input id="q" type="number" min={0} max={1000} value={qty} onChange={(e) => setQty(Math.max(0, Number(e.target.value) || 0))} /></Field>
         {!editable && <Field label="Why is it wrong?" htmlFor="r" className="mt-3"><Textarea id="r" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
         <Button className="mt-4 w-full" loading={save.isPending || request.isPending} onClick={() => (editable ? save.mutate(undefined) : request.mutate(undefined))}>
           {editable ? "Save" : "Send correction request"}
@@ -40,6 +41,7 @@ function EditDay({ date, current, editable, onClose }: { date: string; current: 
 
 export default function ConsumptionPage() {
   const customer = useCustomer();
+  const isStore = useAuth().activeAccount?.account_type === "store";
   const summary = useCustomerSummary(customer.id);
   const { data, isLoading, error, refetch } = useConsumption(customer.id, 60);
   const [editing, setEditing] = React.useState<{ date: string; current: number } | null>(null);
@@ -52,13 +54,13 @@ export default function ConsumptionPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Water usage" description="Record how many cans you use each day so Waterdrop can predict when you'll run out." />
-      <QuickConsumption customerId={customer.id} today={today} />
+      <PageHeader title={isStore ? "Cans sold" : "Water usage"} description={isStore ? "Cans sold each day at your store. Waterdrop uses it to predict when you will run out." : "Record how many cans you use each day so Waterdrop can predict when you'll run out."} />
+      <QuickConsumption customerId={customer.id} today={today} isStore={isStore} />
       <Card>
         <CardHeader>
           <CardTitle>Last 3 weeks</CardTitle>
           <CardDescription>
-            {avg ? `Average ${avg} cans/day over the last ${last7.length} recorded days.` : "No usage recorded yet."}
+            {avg ? `Average ${avg} cans ${isStore ? "sold" : "used"} a day over the last ${last7.length} recorded days.` : isStore ? "No sales recorded yet." : "No usage recorded yet."}
             {customer.auto_consumption_enabled && ` Automatic entry of ${customer.daily_consumption} cans/day is on.`}
           </CardDescription>
         </CardHeader>

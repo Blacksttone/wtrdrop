@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/water/StatusBadge";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatMoney, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 import { downloadInvoice, shareInvoice } from "@/lib/pdf/invoice";
 import { fetchInvoiceItems, useBillingGroup, useCustomerSummary, useInvoices, usePayments } from "@/lib/queries";
 import { rpc, supabase } from "@/lib/supabase";
@@ -29,10 +30,49 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
   const outstanding = Math.max(Number(invoice.amount_due) - Number(invoice.amount_paid), 0);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Bill ${invoice.invoice_number}`} description={`${formatDate(invoice.billing_period_start)} – ${formatDate(invoice.billing_period_end)}`} className="sm:max-w-2xl">
-        <div className="flex items-center justify-between"><StatusBadge status={invoice.status} /><span className="text-sm text-muted-foreground">Due {formatDate(invoice.due_date)}</span></div>
+      <DialogContent title={`${formatDate(invoice.billing_period_start, "MMMM yyyy")} water bill`} description={`Bill no. ${invoice.invoice_number}`} className="sm:max-w-2xl">
+        {/* 1. What to pay, by when */}
+        <div className={cn("rounded-2xl p-4 text-center", outstanding > 0 ? (invoice.status === "overdue" ? "bg-red-50 text-red-900" : "bg-sky-50 text-sky-950") : "bg-emerald-50 text-emerald-900")}>
+          <p className="text-sm font-medium">{outstanding > 0 ? "To pay" : "Fully paid"}</p>
+          <p className="text-4xl font-extrabold tabular-nums">{formatMoney(outstanding > 0 ? outstanding : invoice.amount_due)}</p>
+          <div className="mt-1 flex items-center justify-center gap-2 text-sm">
+            <StatusBadge status={invoice.status} />
+            {outstanding > 0 && <span>Pay by <b>{formatDate(invoice.due_date, "d MMM yyyy")}</b></span>}
+          </div>
+        </div>
+
+        {/* 2. How the amount is made */}
+        <div className="mt-4">
+          <p className="mb-1 text-sm font-semibold">How this bill is made</p>
+          <dl className="divide-y rounded-xl border text-sm">
+            {([
+              ["+", `Water: ${invoice.total_quantity} cans delivered`, Number(invoice.subtotal)],
+              ...(Number(invoice.platform_fee) > 0 ? [["+", "Waterdrop service fee", Number(invoice.platform_fee)]] : []),
+              ...(Number(invoice.tax_amount) > 0 ? [["+", `Tax (${invoice.tax_rate}%)`, Number(invoice.tax_amount)]] : []),
+              ...(Number(invoice.previous_balance) !== 0 ? [["+", "Last bill still unpaid", Number(invoice.previous_balance)]] : []),
+              ...(Number(invoice.payments_received) > 0 ? [["−", "You paid before this bill", Number(invoice.payments_received)]] : []),
+              ...(Number(invoice.credits) > 0 ? [["−", "Credits from supplier", Number(invoice.credits)]] : []),
+            ] as [string, string, number][]).map(([sign, k, v]) => (
+              <div key={k} className="flex items-center gap-2 p-2.5">
+                <span className={cn("w-4 text-center font-bold", sign === "−" ? "text-stock-ok" : "text-muted-foreground")}>{sign}</span>
+                <dt className="flex-1">{k}</dt><dd className="tabular-nums">{formatMoney(v)}</dd>
+              </div>
+            ))}
+            <div className="flex items-center gap-2 bg-secondary/60 p-2.5 text-base font-bold">
+              <span className="w-4 text-center">=</span><dt className="flex-1">Bill total</dt><dd className="tabular-nums">{formatMoney(invoice.amount_due)}</dd>
+            </div>
+            {Number(invoice.amount_paid) > 0 && (
+              <div className="flex items-center gap-2 p-2.5">
+                <span className="w-4 text-center font-bold text-stock-ok">−</span><dt className="flex-1">Paid after the bill</dt><dd className="tabular-nums">{formatMoney(invoice.amount_paid)}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        {/* 3. Every delivery on the bill */}
+        <p className="mb-1 mt-4 text-sm font-semibold">Deliveries ({formatDate(invoice.billing_period_start, "d MMM")} – {formatDate(invoice.billing_period_end, "d MMM")})</p>
         {items.isLoading ? <LoadingState rows={2} /> : (
-          <div className="mt-4 space-y-3">
+          <div className="space-y-3">
             {groupItemsByBranch(invoice, items.data ?? []).map((sec) => (
               <div key={sec.branch ?? "all"}>
                 {sec.branch && (
@@ -40,11 +80,11 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
                     <span>{sec.branch}</span><span>{sec.quantity} cans · {formatMoney(sec.amount)}</span>
                   </div>
                 )}
-                <ul className="divide-y rounded-lg border text-sm">
+                <ul className="divide-y rounded-xl border text-sm">
                   {sec.items.map((it) => (
-                    <li key={it.id} className="flex justify-between gap-3 p-3">
-                      <div><p className="font-medium">{formatDate(it.item_date, "d MMM")}</p><p className="text-xs text-muted-foreground">{it.shortDescription}</p></div>
-                      <div className="text-right"><p>{it.quantity} × {formatMoney(it.unit_price)}</p><p className="font-semibold">{formatMoney(it.amount)}</p></div>
+                    <li key={it.id} className="flex items-center justify-between gap-3 p-2.5">
+                      <div className="min-w-0"><p className="font-medium">{formatDate(it.item_date, "EEE, d MMM")}</p><p className="truncate text-xs text-muted-foreground">{it.shortDescription}</p></div>
+                      <p className="shrink-0 text-right tabular-nums"><span className="text-muted-foreground">{it.quantity} × {formatMoney(it.unit_price)} = </span><b>{formatMoney(it.amount)}</b></p>
                     </li>
                   ))}
                   {!sec.items.length && <li className="p-3 text-muted-foreground">No deliveries in this period.</li>}
@@ -53,20 +93,6 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
             ))}
           </div>
         )}
-        <dl className="mt-4 space-y-1.5 text-sm">
-          {[
-            ["Delivered cans", `${invoice.total_quantity}`],
-            ["Water this period", formatMoney(invoice.subtotal)],
-            ...(Number(invoice.platform_fee) > 0 ? [["Waterdrop service fee", formatMoney(invoice.platform_fee)]] : []),
-            ...(Number(invoice.tax_amount) > 0 ? [[`Tax (${invoice.tax_rate}%)`, formatMoney(invoice.tax_amount)]] : []),
-            ["Previous balance", formatMoney(invoice.previous_balance)],
-            ["Payments received", `− ${formatMoney(invoice.payments_received)}`],
-            ...(Number(invoice.credits) > 0 ? [["Credits", `− ${formatMoney(invoice.credits)}`]] : []),
-          ].map(([k, v]) => <div key={k} className="flex justify-between"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
-          <div className="flex justify-between border-t pt-2 text-base font-bold"><dt>Amount due</dt><dd>{formatMoney(invoice.amount_due)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted-foreground">Paid since bill</dt><dd>{formatMoney(invoice.amount_paid)}</dd></div>
-          <div className="flex justify-between font-semibold text-amber-700"><dt>Outstanding</dt><dd>{formatMoney(outstanding)}</dd></div>
-        </dl>
         <div className="mt-5 grid grid-cols-2 gap-2">
           <Button variant="outline" loading={busy} onClick={() => run(downloadInvoice)}><Download /> Download PDF</Button>
           <Button variant="outline" loading={busy} onClick={() => run(shareInvoice)}><Share2 /> Share</Button>

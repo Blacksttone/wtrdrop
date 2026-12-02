@@ -44,7 +44,7 @@ export const WINDOW_DAYS = 7;
 const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-/** A refill is suggested only at this many full cans or fewer. */
+/** Default minimum cans: a refill is suggested at this many full cans or fewer. */
 export const REFILL_AT = 2;
 
 export function computePrediction(input: PredictionInput): Prediction {
@@ -78,9 +78,9 @@ export function computePrediction(input: PredictionInput): Prediction {
     daysRemaining = round(input.stock / avg, 1);
     emptyDate = iso(addDays(today, Math.floor(daysRemaining)));
     recommended = Math.max(Math.ceil(avg * Math.max(input.leadDays, 1)) + input.safetyStock - input.stock, 0);
-    orderNow = input.stock <= REFILL_AT; // refill only when 2 or fewer full cans are left
+    orderNow = input.stock <= input.lowThreshold; // refill at the customer's minimum cans
   } else if (level === "low" || level === "critical") {
-    orderNow = input.stock <= REFILL_AT;
+    orderNow = input.stock <= input.lowThreshold;
     recommended = Math.max(input.safetyStock + input.lowThreshold - input.stock + 1, 1);
   }
   if (orderNow && recommended < 1) recommended = 1;

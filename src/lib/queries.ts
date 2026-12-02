@@ -46,7 +46,7 @@ export const useInvoices = (scope: { customerId?: string; customerIds?: string[]
     queryKey: qk.invoices(scope.customerIds?.join(",") ?? scope.customerId ?? scope.supplierId ?? "all"),
     enabled: !scope.customerIds || scope.customerIds.length > 0,
     queryFn: () => {
-      let q = supabase.from("invoices").select("*, customers(customer_name)").order("generated_at", { ascending: false }).limit(500);
+      let q = supabase.from("invoices").select("*, customers!invoices_customer_id_fkey(customer_name)").order("generated_at", { ascending: false }).limit(500);
       if (scope.customerIds) q = q.in("customer_id", scope.customerIds);
       else if (scope.customerId) q = q.eq("customer_id", scope.customerId);
       if (scope.supplierId) q = q.eq("supplier_id", scope.supplierId);

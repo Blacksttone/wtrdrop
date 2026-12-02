@@ -43,7 +43,7 @@ export default function Branches() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Branches & homes" description="Every place you get water for. Tap one to switch to it." />
+      <PageHeader title="Branches & homes" description="Every place you get water for. All of them also show on your Home page." />
       <PendingRequests />
       {groups.map(({ account, branches }) => {
         const role = account ? memberships.find((m) => m.account_id === account.id && m.status === "active")?.role : "owner";

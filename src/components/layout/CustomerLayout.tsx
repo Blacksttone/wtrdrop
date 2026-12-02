@@ -35,7 +35,8 @@ export function CustomerLayout() {
       <header className="safe-top sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <Logo size="sm" />
-          {customers.length > 1 && (
+          {/* Branches of one account are all shown on the home page; switch only between different accounts. */}
+          {accounts.length > 1 && (
             <select
               aria-label="Branch"
               className="ml-1 min-w-0 max-w-[48vw] truncate rounded-md border bg-card px-2 py-1 text-sm"

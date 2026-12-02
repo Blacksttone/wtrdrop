@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarRange, Minus, Plus } from "lucide-react";
+import { CalendarRange, Minus, Plus, ShieldAlert } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,6 +45,49 @@ export function WeeklyCansCard({ customerId, value, canEdit = true, forSupplier 
               <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" aria-label="One more" onClick={() => setN(Math.min(1000, n + 1))}><Plus /></Button>
             </div>
             <p className="text-center text-xs text-muted-foreground">cans a week · about {perDay(n)} a day</p>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Minimum full cans to keep: when stock reaches this, a refill is suggested. Customer and supplier can set it. */
+export function MinimumCansCard({ customerId, value, forSupplier = false, onSaved }: {
+  customerId: string; value: number; forSupplier?: boolean; onSaved?: () => void;
+}) {
+  const qc = useQueryClient();
+  const [editing, setEditing] = React.useState(false);
+  const [n, setN] = React.useState(value || 2);
+  React.useEffect(() => { if (!editing) setN(value || 2); }, [value, editing]);
+  const save = useAction(() => rpc("set_minimum_cans", { p_customer_id: customerId, p_cans: n }), {
+    success: "Minimum cans saved",
+    onSuccess: () => { qc.invalidateQueries(); setEditing(false); onSaved?.(); },
+  });
+  return (
+    <Card>
+      <CardContent className="space-y-3 p-4">
+        <div className="flex items-start gap-3">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div className="flex-1 text-sm">
+            <p className="font-semibold">Minimum cans to keep</p>
+            <p className="text-muted-foreground">
+              {forSupplier ? "When they have" : "When you have"} <b className="text-foreground">{value} can{value === 1 ? "" : "s"}</b> or fewer, {forSupplier ? "they get" : "you get"} a refill reminder.
+            </p>
+          </div>
+          {!editing && <Button size="sm" variant="outline" onClick={() => setEditing(true)}>Change</Button>}
+        </div>
+        {editing && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-center gap-5">
+              <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" aria-label="One less" onClick={() => setN(Math.max(1, n - 1))}><Minus /></Button>
+              <span className="w-16 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{n}</span>
+              <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" aria-label="One more" onClick={() => setN(Math.min(100, n + 1))}><Plus /></Button>
+            </div>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>Cancel</Button>
               <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button>

@@ -1,6 +1,6 @@
 import { AlertTriangle, CalendarDays, ChevronRight, Droplets, FileText, PackageCheck, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useCustomer } from "@/auth/AuthProvider";
+import { useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorState, Skeleton } from "@/components/ui/states";
@@ -11,6 +11,7 @@ import { useCustomerSummary } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
+import { BranchesOverview } from "./BranchesOverview";
 import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
 import { WaterQualityCard } from "@/components/water/Quality";
 import { updateWidget } from "@/lib/widget";
@@ -19,6 +20,7 @@ import { useCansWithCustomer } from "@/components/water/CanControls";
 
 export default function CustomerHome() {
   const customer = useCustomer();
+  const { activeAccount } = useAuth();
   const { data: s, isLoading, error, refetch } = useCustomerSummary(customer.id);
   const cans = useCansWithCustomer(customer.id);
   const pred = s?.prediction;
@@ -47,6 +49,8 @@ export default function CustomerHome() {
       {advancePending && <AdvanceBanner amount={Number(customer.advance_due)} />}
       <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}
         dueDate={s.latest_invoice?.due_date} status={s.latest_invoice?.status} />
+
+      <BranchesOverview />
 
       <StockCheckCard customer={customer} current={p.stock_confirmed ? p.current_stock : 0} />
 
@@ -107,7 +111,7 @@ export default function CustomerHome() {
         <div className="rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
           <div className="flex items-start gap-3">
             <Droplets className="mt-0.5 h-5 w-5 shrink-0 text-stock-ok" />
-            <p className="text-sm font-semibold text-emerald-900">You have enough water for now. We'll remind you when 2 cans are left.</p>
+            <p className="text-sm font-semibold text-emerald-900">You have enough water for now. We'll remind you when {customer.low_stock_threshold} can{customer.low_stock_threshold === 1 ? " is" : "s are"} left.</p>
           </div>
           <Button asChild variant="outline" className="mt-3 w-full">
             <Link to="/app/order"><Truck /> Request water anyway</Link>
@@ -115,7 +119,7 @@ export default function CustomerHome() {
         </div>
       )}
 
-      <QuickConsumption customerId={customer.id} today={p.today} />
+      <QuickConsumption customerId={customer.id} today={p.today} isStore={activeAccount?.account_type === "store"} />
 
       {(cans.data ?? 0) > 0 && (
         <p className="rounded-xl border bg-card p-3 text-sm">

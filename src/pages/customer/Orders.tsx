@@ -1,8 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Check, Package, Truck } from "lucide-react";
 import * as React from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useCustomer } from "@/auth/AuthProvider";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth, useCustomer } from "@/auth/AuthProvider";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import type { Customer } from "@/types/db";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
@@ -13,7 +15,7 @@ import { useProducts } from "@/lib/products";
 import { Minus, Plus } from "lucide-react";
 import { AutoRefillCard } from "./AutoRefill";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
-import { formatDate, timeAgo, titleCase } from "@/lib/format";
+import { formatDate, timeAgo, titleCase, todayISO } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { useCustomerOrders, useCustomerSummary } from "@/lib/queries";
 import { rpc } from "@/lib/supabase";
@@ -26,35 +28,64 @@ export function usualRefill(lastOrderQty: number | null | undefined, recommended
 
 /** One-tap refill request. The supplier brings the usual cans; billing uses what is actually delivered. */
 export function NewOrder() {
-  const customer = useCustomer();
+  const active = useCustomer();
+  const { customers, activeAccount } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [params] = useSearchParams();
+  // Every branch / home of this account the person may order for.
+  const branches = React.useMemo(() => {
+    const list = activeAccount ? customers.filter((c) => c.account_id === activeAccount.id && c.status === "active" && !c.blocked_at) : [];
+    return list.length ? list : [active];
+  }, [customers, activeAccount, active]);
+  const [branchId, setBranchId] = React.useState(() => params.get("branch") ?? active.id);
+  const customer = branches.find((b) => b.id === branchId) ?? active;
   const summary = useCustomerSummary(customer.id);
-  const [date, setDate] = React.useState("");
-  const [notes, setNotes] = React.useState(customer.delivery_instructions ?? "");
+  const p = summary.data?.prediction;
+  const today = p?.today ?? todayISO();
+  const [date, setDate] = React.useState<string | null>(null);
+  const [notes, setNotes] = React.useState<string | null>(null);
+  const [confirming, setConfirming] = React.useState(false);
   const products = useProducts(customer.supplier_id);
   const [cases, setCases] = React.useState<Record<string, number>>({});
-  const p = summary.data?.prediction;
   const qty = usualRefill(summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
-  const today = p?.today ?? new Date().toISOString().slice(0, 10);
+  const when = date ?? today;
+  const instructions = notes ?? customer.delivery_instructions ?? "";
+  const label = (c: Customer) => c.branch_name || c.customer_name;
 
   const place = useAction(
     async () => {
-      const o = await rpc<{ id: string }>("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: date || null, p_delivery_instructions: notes || null, p_is_bulk: false });
+      const o = await rpc<{ id: string }>("place_order", { p_customer_id: customer.id, p_quantity: qty, p_requested_delivery_date: when, p_delivery_instructions: instructions || null, p_is_bulk: false });
       const items = Object.entries(cases).filter(([, n]) => n > 0).map(([product_id, quantity]) => ({ product_id, quantity }));
       if (items.length) await rpc("set_order_items", { p_order_id: o.id, p_items: items });
       return o;
     },
-    { success: "Refill request sent! Your supplier has been notified.", onSuccess: () => { qc.invalidateQueries(); navigate("/app/orders"); } },
+    { success: "Refill request sent! Your supplier has been notified.", onSuccess: () => { setConfirming(false); qc.invalidateQueries(); navigate("/app/orders"); } },
+  );
+
+  const picker = branches.length > 1 && (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">Which branch needs water?</p>
+      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Branch">
+        {branches.map((b) => (
+          <button key={b.id} type="button" role="radio" aria-checked={b.id === customer.id} onClick={() => { setBranchId(b.id); setNotes(null); setCases({}); }}
+            className={cn("rounded-xl border-2 p-3 text-left text-sm", b.id === customer.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50")}>
+            <p className="font-semibold">{label(b)}</p>
+            <p className="line-clamp-2 text-xs text-muted-foreground">{b.address}</p>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 
   if (customer.advance_due && !customer.advance_paid_at && !customer.advance_waived) {
-    return <div className="space-y-4"><PageHeader title="Request water" /><AdvanceBanner amount={Number(customer.advance_due)} /></div>;
+    return <div className="space-y-4"><PageHeader title="Request water" />{picker}<AdvanceBanner amount={Number(customer.advance_due)} /></div>;
   }
   if (customer.payment_hold_at) {
     return (
       <div className="space-y-4">
         <PageHeader title="Request water" />
+        {picker}
         <CustomerBillBanner onHold amount={Math.max(Number(summary.data?.outstanding_balance ?? 0), 0)} />
       </div>
     );
@@ -65,13 +96,20 @@ export function NewOrder() {
       <PageHeader title="Request water" description="Your supplier will bring your water cans and confirm the delivery." />
       <Card>
         <CardContent className="space-y-6 p-5">
+          {picker}
           <div className="flex flex-col items-center gap-2 rounded-2xl bg-secondary p-5 text-center">
             <Truck className="h-10 w-10 text-primary" />
-            <p className="text-lg font-bold">Refill request</p>
+            <p className="text-lg font-bold">Refill request{branches.length > 1 ? ` · ${label(customer)}` : ""}</p>
             <p className="text-sm text-muted-foreground">
               {p?.stock_confirmed ? <>You have <b className="text-foreground">{p.current_stock}</b> full can{p.current_stock === 1 ? "" : "s"} now. </> : null}
               No need to choose a number. Your supplier brings your usual cans.
             </p>
+          </div>
+
+          <div className="rounded-xl border p-3 text-sm">
+            <p className="text-xs font-medium text-muted-foreground">Delivery address</p>
+            <p className="font-medium">{customer.address}</p>
+            <Link to="/app/settings" className="text-xs text-primary underline">Change address in Settings</Link>
           </div>
 
           {!!products.data?.length && (
@@ -89,20 +127,38 @@ export function NewOrder() {
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Preferred delivery date (optional)" htmlFor="date">
-              <Input id="date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+            <Field label="Delivery date" htmlFor="date" hint={when === today ? "Today" : formatDate(when, "EEE, d MMM")}>
+              <Input id="date" type="date" min={today} value={when} onChange={(e) => setDate(e.target.value || today)} />
             </Field>
             <Field label="Delivery instructions" htmlFor="notes">
-              <Input id="notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Leave at the gate" />
+              <Input id="notes" maxLength={500} value={instructions} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Leave at the gate" />
             </Field>
           </div>
 
-          <Button size="xl" className="w-full" loading={place.isPending} disabled={summary.isLoading} onClick={() => place.mutate(undefined)}>
+          <Button size="xl" className="w-full" disabled={summary.isLoading} onClick={() => setConfirming(true)}>
             <Truck /> Send refill request
           </Button>
           <p className="text-center text-xs text-muted-foreground">You pay only for the cans actually delivered.</p>
         </CardContent>
       </Card>
+      {confirming && (
+        <Dialog open onOpenChange={(o) => !o && setConfirming(false)}>
+          <DialogContent title="Send this refill request?" description="Please check where the water should go.">
+            <div className="space-y-3 text-sm">
+              <div className="rounded-xl bg-secondary p-3">
+                {branches.length > 1 && <p className="text-xs font-medium text-muted-foreground">Branch</p>}
+                <p className="text-base font-bold">{label(customer)}</p>
+                <p>{customer.address}</p>
+              </div>
+              <p>Delivery: <b>{when === today ? "Today" : formatDate(when, "EEE, d MMM")}</b>{instructions ? <> · {instructions}</> : null}</p>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{branches.length > 1 ? "Change branch" : "Back"}</Button>
+                <Button className="flex-1" loading={place.isPending} onClick={() => place.mutate(undefined)}><Check /> Yes, send</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

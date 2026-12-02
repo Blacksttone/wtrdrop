@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EditableSection } from "@/components/ui/editable-section";
 import { LocationCard } from "@/components/water/LocationControls";
-import { WeeklyCansCard } from "@/components/water/WeeklyCans";
+import { MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { MyQrCard } from "@/components/water/MyQrCard";
 import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { customerQrUrl } from "@/lib/qr";
@@ -128,6 +128,7 @@ export default function CustomerSettings() {
       )}
 
       <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />
+      <MinimumCansCard customerId={customer.id} value={customer.low_stock_threshold} onSaved={() => refresh()} />
 
       <LocationCard customer={customer} onSaved={() => refresh()} />
 
