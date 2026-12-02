@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, LogOut, MapPin, Plus, Users, MessageSquareWarning } from "lucide-react";
+import { Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
 import * as React from "react";
-import { Link } from "react-router-dom";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EditableSection } from "@/components/ui/editable-section";
+import { Avatar } from "@/components/ui/avatar";
+import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet, SheetForm } from "@/components/ui/settings-list";
 import { LocationCard } from "@/components/water/LocationControls";
 import { MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { MyQrCard } from "@/components/water/MyQrCard";
@@ -71,15 +71,27 @@ export default function CustomerSettings() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const suggestion = suggestedDailyCans(Number(f.members) || 0);
 
+  const household = HOUSEHOLD_TYPES.find((h) => h.value === customer.household_type)?.label;
+  const hasLocation = customer.latitude != null && customer.longitude != null;
+  const onCount = (["whatsapp", "email", "noncritical"] as const).filter((k) => savedPrefs[k]).length;
+
   return (
-    <div className="space-y-4">
-      <PageHeader title="Settings" description="Tap Edit on a section to change it." />
-      <MyQrCard value={customerQrUrl(siteUrl(), customer.id)} name={profile?.full_name || customer.customer_name}
-        subtitle={customer.branch_name ? `${customer.customer_name} · ${customer.branch_name}` : customer.address}
-        hint="Print it and stick it where your cans are kept. The delivery person scans it after refilling to record full and empty cans." sticker />
+    <div className="space-y-5">
+      <PageHeader title="Settings" />
+
+      <div className="flex items-center gap-3 px-1">
+        <Avatar name={activeAccount?.name || profile?.full_name || customer.customer_name} />
+        <div className="min-w-0">
+          <p className="truncate text-lg font-bold">{activeAccount?.name || profile?.full_name || customer.customer_name}</p>
+          <p className="truncate text-sm text-muted-foreground">
+            {[activeAccount ? ACCOUNT_TYPES[activeAccount.account_type].label : null, customer.branch_name].filter(Boolean).join(" · ") || customer.address}
+          </p>
+        </div>
+      </div>
+
       {summary.data && !summary.data.prediction.stock_confirmed && (
         <Card className="border-primary/40">
-          <CardHeader><CardTitle>How many full cans do you have now?</CardTitle><CardDescription>Set this once to start tracking. Later changes happen through deliveries and usage.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>How many full cans do you have now?</CardTitle><CardDescription>Set this once to start tracking.</CardDescription></CardHeader>
           <CardContent className="flex gap-2">
             <Input aria-label="Current cans" type="number" min={0} max={1000} value={opening} onChange={(e) => setOpening(e.target.value)} className="w-32" />
             <Button disabled={opening === ""} loading={setOpeningStock.isPending} onClick={() => setOpeningStock.mutate(undefined)}>Save</Button>
@@ -87,112 +99,132 @@ export default function CustomerSettings() {
         </Card>
       )}
 
-      <Link to="/app/help" className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:shadow-sm">
-        <MessageSquareWarning className="h-5 w-5 text-primary" /><span className="flex-1 text-sm font-medium">Help & complaints · water quality</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
-      </Link>
+      <SettingsGroup title="Water">
+        <SettingsSheet icon={QrCode} label="My QR sticker" title="My QR sticker">
+          <div><MyQrCard value={customerQrUrl(siteUrl(), customer.id)} name={profile?.full_name || customer.customer_name}
+            subtitle={customer.branch_name ? `${customer.customer_name} · ${customer.branch_name}` : customer.address}
+            hint="Stick it where your cans are kept. The delivery person scans it after refilling." sticker /></div>
+        </SettingsSheet>
+        <SettingsSheet icon={CalendarRange} label="Cans needed per week" value={customer.weekly_required_cans ? `${customer.weekly_required_cans} cans` : "Not set"}>
+          <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />
+        </SettingsSheet>
+        <SettingsSheet icon={ShieldAlert} tone="warn" label="Minimum cans" value={`${customer.low_stock_threshold} cans`}>
+          <MinimumCansCard customerId={customer.id} value={customer.low_stock_threshold} onSaved={() => refresh()} />
+        </SettingsSheet>
+        <SettingsSheet icon={Droplets} label="Daily use & alerts" onOpen={reset} value={`${customer.daily_consumption}/day`}>
+          {(close) => (
+            <SheetForm close={close} onSave={() => save.mutateAsync(undefined)} saving={save.isPending}>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Cans per day" htmlFor="daily"><Input id="daily" type="number" min={0} max={100} value={f.daily} onChange={set("daily")} /></Field>
+                <Field label="Extra cans to keep" htmlFor="safety"><Input id="safety" type="number" min={0} value={f.safety} onChange={set("safety")} /></Field>
+                <Field label="Yellow alert at" htmlFor="low"><Input id="low" type="number" min={0} value={f.low} onChange={set("low")} /></Field>
+                <Field label="Red alert at" htmlFor="critical"><Input id="critical" type="number" min={0} value={f.critical} onChange={set("critical")} /></Field>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-secondary p-3">
+                <div>
+                  <p className="text-sm font-semibold">Record usage automatically</p>
+                  <p className="text-xs text-muted-foreground">Adds your daily cans each day. You can correct it anytime.</p>
+                </div>
+                <Switch id="auto" label="Automatic daily consumption" checked={f.auto} onChange={(v) => setF({ ...f, auto: v })} />
+              </div>
+              {f.auto && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Record at" htmlFor="time"><Input id="time" type="time" value={f.time} onChange={set("time")} /></Field>
+                  <Field label="Time zone" htmlFor="tz"><Select id="tz" value={f.tz} onChange={set("tz")}>{TIMEZONES.map((t) => <option key={t}>{t}</option>)}</Select></Field>
+                </div>
+              )}
+            </SheetForm>
+          )}
+        </SettingsSheet>
+      </SettingsGroup>
+
+      <SettingsGroup title="Delivery">
+        <SettingsSheet icon={Truck} label="Address" onOpen={reset} value={customer.address}>
+          {(close) => (
+            <SheetForm close={close} onSave={() => save.mutateAsync(undefined)} saving={save.isPending}>
+              <Field label="Address" htmlFor="addr"><Input id="addr" value={f.address} onChange={set("address")} /></Field>
+              <Field label="Mobile" htmlFor="ph"><Input id="ph" type="tel" value={f.phone} onChange={set("phone")} /></Field>
+              <Field label="Delivery instructions" htmlFor="ins"><Input id="ins" value={f.instructions} placeholder="e.g. Ring the bell twice" onChange={set("instructions")} /></Field>
+            </SheetForm>
+          )}
+        </SettingsSheet>
+        <SettingsSheet icon={MapPin} label="Map location" value={hasLocation ? "Saved" : "Not set"}>
+          <LocationCard customer={customer} onSaved={() => refresh()} />
+        </SettingsSheet>
+        <SettingsSheet icon={HomeIcon} label="Household" onOpen={reset} value={[household, customer.members_count ? `${customer.members_count} people` : null].filter(Boolean).join(" · ") || "Not set"}>
+          {(close) => (
+            <SheetForm close={close} onSave={() => save.mutateAsync(undefined)} saving={save.isPending}>
+              <Field label="Who lives here?" htmlFor="ht">
+                <Select id="ht" value={f.household} onChange={set("household")}>
+                  <option value="">Not set</option>
+                  {HOUSEHOLD_TYPES.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
+                </Select>
+              </Field>
+              <Field label="Number of members" htmlFor="mc" hint={suggestion ? `Usually about ${suggestion} can${suggestion === 1 ? "" : "s"} a day` : undefined}>
+                <Input id="mc" type="number" inputMode="numeric" min={1} max={500} value={f.members} onChange={set("members")} />
+              </Field>
+            </SheetForm>
+          )}
+        </SettingsSheet>
+      </SettingsGroup>
 
       {activeAccount && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Link to="/app/branches" className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:shadow-sm">
-            <MapPin className="h-5 w-5 text-primary" /><span className="flex-1 text-sm font-medium">Branches & homes</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-          <Link to="/app/team" className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:shadow-sm">
-            <Users className="h-5 w-5 text-primary" /><span className="flex-1 text-sm font-medium">{ACCOUNT_TYPES[activeAccount.account_type].teamLabel} members</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
-          </Link>
-        </div>
+        <SettingsGroup title="Account">
+          {canAdmin ? (
+            <SettingsSheet icon={Building2} label="Account name & type" onOpen={() => setAcc({ name: activeAccount.name, type: activeAccount.account_type })} value={ACCOUNT_TYPES[activeAccount.account_type].label}>
+              {(close) => (
+                <SheetForm close={close} onSave={() => saveAccount.mutateAsync(undefined)} saving={saveAccount.isPending}>
+                  <Field label="Name" htmlFor="accn"><Input id="accn" value={acc.name} maxLength={120} onChange={(e) => setAcc({ ...acc, name: e.target.value })} /></Field>
+                  <Field label="Type" htmlFor="acct">
+                    <Select id="acct" value={acc.type} onChange={(e) => setAcc({ ...acc, type: e.target.value as AccountType })}>
+                      {(Object.keys(ACCOUNT_TYPES) as AccountType[]).map((t) => <option key={t} value={t}>{ACCOUNT_TYPES[t].label}</option>)}
+                    </Select>
+                  </Field>
+                  <p className="text-xs text-muted-foreground">You are the {accountRole} of this account.</p>
+                </SheetForm>
+              )}
+            </SettingsSheet>
+          ) : (
+            <SettingsSheet icon={Building2} label="Account" value={activeAccount.name}>
+              <p className="text-sm text-muted-foreground">You are a member of {activeAccount.name}. Bills and payments are handled by the account owner or an admin.</p>
+            </SettingsSheet>
+          )}
+          {activeAccount.account_type !== "home" && (
+            <SettingsSheet icon={Store} label="Branch name" onOpen={reset} value={customer.branch_name || "Not set"}>
+              {(close) => (
+                <SheetForm close={close} onSave={() => save.mutateAsync(undefined)} saving={save.isPending}>
+                  <Field label="Branch name" htmlFor="brn" hint="Shown on orders and the combined bill"><Input id="brn" value={f.branch} maxLength={80} placeholder="e.g. Anna Nagar branch" onChange={set("branch")} /></Field>
+                </SheetForm>
+              )}
+            </SettingsSheet>
+          )}
+          <SettingsLink to="/app/branches" icon={MapPin} label="Branches & homes" />
+          <SettingsLink to="/app/team" icon={Users} label={`${ACCOUNT_TYPES[activeAccount.account_type].teamLabel} members`} />
+          {canAdmin && <SettingsLink to={`/onboarding/customer?add=1&account=${activeAccount.id}`} icon={Plus} label="Add a branch / supplier" />}
+        </SettingsGroup>
       )}
 
-      {activeAccount && (canAdmin ? (
-        <EditableSection title="Account" description={`You are the ${accountRole} of this account.`}
-          onSave={() => saveAccount.mutateAsync(undefined)} onCancel={() => setAcc({ name: activeAccount.name, type: activeAccount.account_type })} saving={saveAccount.isPending}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name" htmlFor="accn"><Input id="accn" value={acc.name} maxLength={120} onChange={(e) => setAcc({ ...acc, name: e.target.value })} /></Field>
-            <Field label="Type" htmlFor="acct">
-              <Select id="acct" value={acc.type} onChange={(e) => setAcc({ ...acc, type: e.target.value as AccountType })}>
-                {(Object.keys(ACCOUNT_TYPES) as AccountType[]).map((t) => <option key={t} value={t}>{ACCOUNT_TYPES[t].label}</option>)}
-              </Select>
-            </Field>
-          </div>
-        </EditableSection>
-      ) : (
-        <Card><CardContent className="p-4 text-sm">
-          <p className="font-semibold">{activeAccount.name} · {ACCOUNT_TYPES[activeAccount.account_type].label}</p>
-          <p className="text-muted-foreground">You are a member. Bills and payments are handled by the account owner or an admin.</p>
-        </CardContent></Card>
-      ))}
+      <SettingsGroup title="App">
+        <SettingsSheet icon={Bell} label="Notifications" onOpen={() => setPrefs(savedPrefs)} value={`${onCount} of 3 on`} description="Critical water alerts always show in the app.">
+          {(close) => (
+            <SheetForm close={close} onSave={() => savePrefs.mutateAsync(undefined)} saving={savePrefs.isPending}>
+              {([["whatsapp", "WhatsApp updates"], ["email", "Email (bills only)"], ["noncritical", "Gentle reminders (low stock, bill due)"]] as const).map(([k, label]) => (
+                <div key={k} className="flex items-center justify-between">
+                  <span className="text-sm">{label}</span>
+                  <Switch id={`pref-${k}`} label={label} checked={Boolean(prefs[k])} onChange={(v) => setPrefs({ ...prefs, [k]: v })} />
+                </div>
+              ))}
+            </SheetForm>
+          )}
+        </SettingsSheet>
+        <SettingsLink to="/app/help" icon={MessageSquareWarning} label="Help & complaints" />
+        <div className="[&>div]:rounded-none [&>div]:border-0 [&>div]:shadow-none"><AppVersionCard /></div>
+        <SettingsButton icon={LogOut} label="Sign out" onClick={signOut} />
+      </SettingsGroup>
 
-      {activeAccount && activeAccount.account_type !== "home" && (
-        <EditableSection title="Branch" description="The name shown for this branch on orders and the combined bill." onSave={() => save.mutateAsync(undefined)} onCancel={reset} saving={save.isPending}>
-          <Field label="Branch name" htmlFor="brn"><Input id="brn" value={f.branch} maxLength={80} placeholder="e.g. Anna Nagar branch" onChange={set("branch")} /></Field>
-        </EditableSection>
-      )}
-
-      <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />
-      <MinimumCansCard customerId={customer.id} value={customer.low_stock_threshold} onSaved={() => refresh()} />
-
-      <LocationCard customer={customer} onSaved={() => refresh()} />
-
-      <EditableSection title="Household" description="Who uses the water here." onSave={() => save.mutateAsync(undefined)} onCancel={reset} saving={save.isPending}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Who lives here?" htmlFor="ht">
-            <Select id="ht" value={f.household} onChange={set("household")}>
-              <option value="">Not set</option>
-              {HOUSEHOLD_TYPES.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
-            </Select>
-          </Field>
-          <Field label="Number of members" htmlFor="mc" hint={suggestion ? `Usually about ${suggestion} can${suggestion === 1 ? "" : "s"} a day` : undefined}>
-            <Input id="mc" type="number" inputMode="numeric" min={1} max={500} value={f.members} onChange={set("members")} />
-          </Field>
-        </div>
-      </EditableSection>
-
-      <EditableSection title="Water usage & alerts" onSave={() => save.mutateAsync(undefined)} onCancel={reset} saving={save.isPending}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Expected cans per day" htmlFor="daily"><Input id="daily" type="number" min={0} max={100} value={f.daily} onChange={set("daily")} /></Field>
-          <Field label="Safety stock (cans)" htmlFor="safety" hint="Extra cans to keep on hand when ordering"><Input id="safety" type="number" min={0} value={f.safety} onChange={set("safety")} /></Field>
-          <Field label="Low stock alert at" htmlFor="low" hint="Yellow warning"><Input id="low" type="number" min={0} value={f.low} onChange={set("low")} /></Field>
-          <Field label="Critical alert at" htmlFor="critical" hint="Red alert (default 1 can)"><Input id="critical" type="number" min={0} value={f.critical} onChange={set("critical")} /></Field>
-        </div>
-        <div className="flex items-center justify-between rounded-xl bg-secondary p-3">
-          <div>
-            <p className="text-sm font-semibold">Record usage automatically</p>
-            <p className="text-xs text-muted-foreground">Each day at the time below, Waterdrop records your expected cans. You can correct it anytime.</p>
-          </div>
-          <Switch id="auto" label="Automatic daily consumption" checked={f.auto} onChange={(v) => setF({ ...f, auto: v })} />
-        </div>
-        {f.auto && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Record at" htmlFor="time"><Input id="time" type="time" value={f.time} onChange={set("time")} /></Field>
-            <Field label="Time zone" htmlFor="tz"><Select id="tz" value={f.tz} onChange={set("tz")}>{TIMEZONES.map((t) => <option key={t}>{t}</option>)}</Select></Field>
-          </div>
-        )}
-      </EditableSection>
-
-      <EditableSection title="Delivery details" onSave={() => save.mutateAsync(undefined)} onCancel={reset} saving={save.isPending}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Address" htmlFor="addr" className="sm:col-span-2"><Input id="addr" value={f.address} onChange={set("address")} /></Field>
-          <Field label="Mobile" htmlFor="ph"><Input id="ph" type="tel" value={f.phone} onChange={set("phone")} /></Field>
-          <Field label="Delivery instructions" htmlFor="ins"><Input id="ins" value={f.instructions} onChange={set("instructions")} /></Field>
-        </div>
-      </EditableSection>
-
-      <EditableSection title="Notifications" description="Critical water shortage alerts always appear in the app."
-        onSave={() => savePrefs.mutateAsync(undefined)} onCancel={() => setPrefs(savedPrefs)} saving={savePrefs.isPending}>
-        {([["email", "Email alerts"], ["whatsapp", "WhatsApp updates (bills, reminders, orders, deliveries)"], ["noncritical", "Non-critical reminders (low stock, order soon, bill due)"]] as const).map(([k, label]) => (
-          <div key={k} className="flex items-center justify-between">
-            <span className="text-sm">{label}</span>
-            <Switch id={`pref-${k}`} label={label} checked={Boolean(prefs[k])} onChange={(v) => setPrefs({ ...prefs, [k]: v })} />
-          </div>
-        ))}
-      </EditableSection>
-
-      <AppVersionCard />
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        {canAdmin && <Button variant="outline" asChild><Link to={`/onboarding/customer?add=1${activeAccount ? `&account=${activeAccount.id}` : ""}`}><Plus /> Add a branch / supplier</Link></Button>}
-        <Button variant="ghost" onClick={signOut}><LogOut /> Sign out</Button>
-      </div>
-      <DeleteAccountCard />
+      <SettingsGroup>
+        <SettingsSheet icon={Trash2} tone="danger" label="Delete account"><DeleteAccountCard /></SettingsSheet>
+      </SettingsGroup>
     </div>
   );
 }
