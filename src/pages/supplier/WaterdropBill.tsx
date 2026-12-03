@@ -13,6 +13,7 @@ import { isNativeApp, openExternal, siteUrl } from "@/lib/native";
 import { rpc, supabase } from "@/lib/supabase";
 import type { PlatformInvoice, PlatformSummary } from "@/types/db";
 import { isPlayBuild } from "@/lib/distribution";
+import { payInApp } from "../public/Pay";
 
 export function upiPayUrl(upi: string, name: string | null, amount: number, note: string) {
   const q = new URLSearchParams({ pa: upi, pn: name || "Waterdrop", am: amount.toFixed(2), cu: "INR", tn: note });
@@ -45,8 +46,19 @@ export default function WaterdropBill() {
         if (ctx?.status === 503) setOnlineOff(true);
         throw new Error(detail?.error ?? error.message);
       }
-      const url = `${siteUrl()}/pay?s=${encodeURIComponent(data.payment_session_id)}&m=${data.mode}`;
-      if (isNativeApp) await openExternal(url); else window.location.href = `/pay?s=${encodeURIComponent(data.payment_session_id)}&m=${data.mode}`;
+      let outcome: Awaited<ReturnType<typeof payInApp>>;
+      try {
+        outcome = await payInApp(data.payment_session_id, data.mode, data.order_id);
+      } catch {
+        // Checkout sheet could not open here: fall back to the payment page.
+        const url = `${siteUrl()}/pay?s=${encodeURIComponent(data.payment_session_id)}&m=${data.mode}`;
+        if (isNativeApp) await openExternal(url); else window.location.href = `/pay?s=${encodeURIComponent(data.payment_session_id)}&m=${data.mode}`;
+        return;
+      }
+      if (outcome === "paid") toast.success("Payment successful. Your Waterdrop bill is paid.");
+      else if (outcome === "failed") toast.error("Payment failed. No money was taken. Please try again.");
+      else if (outcome === "pending") toast("Payment is being confirmed. The bill updates within a few minutes.");
+      await Promise.all([summary.refetch(), bills.refetch()]);
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {

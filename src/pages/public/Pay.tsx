@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 
 declare global {
-  interface Window { Cashfree?: (o: { mode: "sandbox" | "production" }) => { checkout: (o: { paymentSessionId: string; redirectTarget: string }) => Promise<unknown> } }
+  interface Window { Cashfree?: (o: { mode: "sandbox" | "production" }) => { checkout: (o: { paymentSessionId: string; redirectTarget: string }) => Promise<CheckoutResult> } }
 }
+export interface CheckoutResult { error?: { message?: string }; redirect?: boolean; paymentDetails?: { paymentMessage?: string } }
 
 const SDK = "https://sdk.cashfree.com/js/v3/cashfree.js";
 
-function loadSdk(): Promise<void> {
+export function loadSdk(): Promise<void> {
   if (window.Cashfree) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
@@ -49,6 +50,32 @@ export function PayCheckout() {
         : <><Clock className="h-10 w-10 animate-pulse text-primary" /><p className="text-sm text-muted-foreground">Opening secure payment page…</p></>}
     </Frame>
   );
+}
+
+/** Asks the server to re-check an order with Cashfree (it marks the bill paid only if Cashfree says PAID). */
+export async function confirmPlatformOrder(orderId: string): Promise<"paid" | "failed" | "pending"> {
+  for (let tries = 0; tries < 6; tries++) {
+    const { data, error } = await supabase.functions.invoke("cashfree-platform/verify", { body: { order_id: orderId } });
+    const s = !error ? (data as { status?: string })?.status : undefined;
+    if (s === "paid" || s === "failed") return s;
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  return "pending";
+}
+
+/**
+ * Pays inside the app: Cashfree's checkout opens as a sheet over the current page (no browser),
+ * then the server confirms the order. Returns the confirmed status.
+ */
+export async function payInApp(session: string, mode: "sandbox" | "production", orderId: string): Promise<"paid" | "failed" | "pending" | "cancelled"> {
+  await loadSdk();
+  const result = await window.Cashfree!({ mode }).checkout({ paymentSessionId: session, redirectTarget: "_modal" });
+  if (result?.error && !result.paymentDetails) {
+    // Closed the sheet or the payment failed; still ask the server in case money was taken.
+    const s = await confirmPlatformOrder(orderId);
+    return s === "pending" ? "cancelled" : s;
+  }
+  return confirmPlatformOrder(orderId);
 }
 
 /** Cashfree returns here; the server re-checks the order with Cashfree before marking the bill paid. */
