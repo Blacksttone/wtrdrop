@@ -1,12 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
+import { UserRound, BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
 import * as React from "react";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
+import { EditProfileDialog, ProfilePhoto } from "@/components/layout/ProfilePhoto";
 import { SupplierCard, useSupplierContact } from "@/components/water/SupplierContact";
 import { resetTours } from "@/components/tour/PageTour";
 import { toast } from "sonner";
@@ -51,6 +51,7 @@ export default function CustomerSettings() {
   const savedPrefs = { email: true, whatsapp: true, noncritical: true, ...(profile?.notification_preferences ?? {}) };
   const [prefs, setPrefs] = React.useState(savedPrefs);
   const [opening, setOpening] = React.useState("");
+  const [editingMe, setEditingMe] = React.useState(false);
 
   const save = useAction(
     async () => {
@@ -98,6 +99,11 @@ export default function CustomerSettings() {
           </CardContent>
         </Card>
       )}
+
+      <SettingsGroup title="Me">
+        <SettingsButton icon={UserRound} label="Name & mobile" value={profile?.phone ?? "Add"} onClick={() => setEditingMe(true)} />
+      </SettingsGroup>
+      {editingMe && <EditProfileDialog onClose={() => setEditingMe(false)} />}
 
       <SettingsGroup title="Water">
         <SettingsSheet icon={QrCode} label="My QR sticker" title="My QR sticker">

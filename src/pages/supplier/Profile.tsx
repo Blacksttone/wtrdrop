@@ -2,7 +2,8 @@ import { BookOpen, RotateCcw, ScrollText, LogOut, Mail, Phone, QrCode, Settings,
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth, useSupplier } from "@/auth/AuthProvider";
-import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
+import * as React from "react";
+import { EditProfileDialog, ProfilePhoto } from "@/components/layout/ProfilePhoto";
 import { resetTours } from "@/components/tour/PageTour";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet } from "@/components/ui/settings-list";
 import { PageHeader } from "@/components/ui/states";
@@ -19,6 +20,7 @@ export default function SupplierProfile() {
   const { profile, supplierRole, signOut } = useAuth();
   const supplier = useSupplier();
   const navigate = useNavigate();
+  const [editing, setEditing] = React.useState(false);
   return (
     <div className="mx-auto max-w-md space-y-5">
       <PageHeader title="My profile" />
@@ -31,7 +33,7 @@ export default function SupplierProfile() {
             hint="New customers scan this to connect with your business in the Waterdrop app."
             shareText={`Order water from ${supplier.business_name} on Waterdrop:`} /></div>
         </SettingsSheet>
-        {profile?.phone && <SettingsSheet icon={Phone} label="Mobile" value={profile.phone}><p className="text-sm">{profile.phone}</p></SettingsSheet>}
+        <SettingsButton icon={Phone} label="Name & mobile" value={profile?.phone ?? "Add"} onClick={() => setEditing(true)} />
         {profile?.email && <SettingsSheet icon={Mail} label="Email" value={profile.email}><p className="break-all text-sm">{profile.email}</p></SettingsSheet>}
       </SettingsGroup>
       <SettingsGroup>
@@ -44,6 +46,7 @@ export default function SupplierProfile() {
       <SettingsGroup>
         <SettingsSheet icon={Trash2} tone="danger" label="Delete account"><DeleteAccountCard isOwner={supplierRole === "owner"} /></SettingsSheet>
       </SettingsGroup>
+      {editing && <EditProfileDialog onClose={() => setEditing(false)} />}
     </div>
   );
 }
