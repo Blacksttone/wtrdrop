@@ -2,6 +2,7 @@ import * as React from "react";
 import { usePhoneWater } from "@/lib/useTilt";
 import { cn } from "@/lib/utils";
 import type { StockLevel } from "@/lib/domain/stock";
+import { tr } from "@/i18n";
 
 export const LEVEL_META: Record<StockLevel, { label: string; text: string; bg: string; ring: string; fill: string }> = {
   ok: { label: "Sufficient stock", text: "text-stock-ok", bg: "bg-emerald-50", ring: "ring-emerald-200", fill: "#16a34a" },
@@ -64,7 +65,7 @@ export function StockGauge({ stock, level, capacity, small = false }: { stock: n
           {empty ? "?" : stock}
         </span>
         <span className={cn("text-xs font-semibold uppercase tracking-wider", pct > 0.45 && !empty ? "text-white/90" : "text-slate-600")}>
-          can{stock === 1 ? "" : "s"}
+          {stock === 1 ? tr("can") : tr("cans")}
         </span>
       </div>
     </div>
@@ -76,7 +77,7 @@ export function LevelPill({ level, className }: { level: StockLevel; className?:
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1", m.bg, m.text, m.ring, className)}>
       <span className="h-2 w-2 rounded-full" style={{ background: m.fill }} aria-hidden />
-      {m.label}
+      {tr(m.label)}
     </span>
   );
 }

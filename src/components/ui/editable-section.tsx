@@ -3,6 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
+import { tr } from "@/i18n";
 
 /** Set by a settings sheet: sections inside it are shown as a plain form that closes after saving. */
 export const SheetContext = React.createContext<{ close: () => void } | null>(null);
@@ -35,7 +36,7 @@ export function EditableSection({
       }}>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
         <fieldset disabled={!canEdit} className="min-w-0 space-y-4">{children}</fieldset>
-        {canEdit && <Button type="submit" className="w-full" loading={saving}>Save</Button>}
+        {canEdit && <Button type="submit" className="w-full" loading={saving}>{tr("Save")}</Button>}
       </form>
     );
   }
@@ -48,11 +49,11 @@ export function EditableSection({
         </div>
         {canEdit && (editing ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => { onCancel?.(); setEditing(false); }}>
-            <X /> Cancel
+            <X />{" "}{tr("Cancel")}
           </Button>
         ) : (
           <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <Pencil /> Edit
+            <Pencil />{" "}{tr("Edit")}
           </Button>
         ))}
       </CardHeader>
@@ -69,7 +70,7 @@ export function EditableSection({
           }}
         >
           <fieldset disabled={!editing} className="min-w-0 space-y-4">{children}</fieldset>
-          {editing && <Button type="submit" className="mt-5 w-full" loading={saving}>Save</Button>}
+          {editing && <Button type="submit" className="mt-5 w-full" loading={saving}>{tr("Save")}</Button>}
         </form>
       </CardContent>
     </Card>

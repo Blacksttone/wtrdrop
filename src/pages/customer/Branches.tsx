@@ -11,6 +11,7 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { AccountType, CustomerSummary } from "@/types/db";
 import { PendingRequests } from "@/pages/public/CustomerOnboarding";
+import { tr } from "@/i18n";
 
 const ICON: Record<AccountType, typeof Home> = { home: Home, store: Store, company: Building2 };
 
@@ -43,7 +44,7 @@ export default function Branches() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Branches & homes" description="Every place you get water for. All of them also show on your Home page." />
+      <PageHeader title={tr("Branches & homes")} description={tr("Every place you get water for. All of them also show on your Home page.")} />
       <PendingRequests />
       {groups.map(({ account, branches }) => {
         const role = account ? memberships.find((m) => m.account_id === account.id && m.status === "active")?.role : "owner";
@@ -56,19 +57,19 @@ export default function Branches() {
               <div className="flex min-w-0 items-center gap-3">
                 <Icon className="h-10 w-10 shrink-0 rounded-xl bg-secondary p-2 text-primary" />
                 <div className="min-w-0">
-                  <CardTitle className="truncate">{account?.name ?? "My connections"}</CardTitle>
-                  <CardDescription>{meta.label} · {branches.length} {branches.length === 1 ? meta.branchWord : `${meta.branchWord}${meta.branchWord.endsWith("h") ? "es" : "s"}`}{role ? ` · you are ${role}` : ""}</CardDescription>
+                  <CardTitle className="truncate">{account?.name ?? tr("My connections")}</CardTitle>
+                  <CardDescription>{tr(meta.label)} · {branches.length} {branches.length === 1 ? tr(meta.branchWord) : `${tr(meta.branchWord)}${tr(meta.branchWord).endsWith("h") ? "es" : "s"}`}{role ? ` · you are ${role}` : ""}</CardDescription>
                 </div>
               </div>
               {account && canAdd && (
                 <Button size="sm" variant="outline" asChild>
-                  <Link to={`/onboarding/customer?add=1&account=${account.id}`}><Plus /> Add {meta.branchWord}</Link>
+                  <Link to={`/onboarding/customer?add=1&account=${account.id}`}><Plus />{" "}{tr("Add")}{" "}{tr(meta.branchWord)}</Link>
                 </Button>
               )}
             </CardHeader>
             <CardContent>
               {!branches.length ? (
-                <p className="text-sm text-muted-foreground">No {meta.branchWord} connected yet. {canAdd && "Add one and choose its supplier."}</p>
+                <p className="text-sm text-muted-foreground">{tr("No")}{" "}{tr(meta.branchWord)}{" "}{tr("connected yet.")}{" "}{canAdd && tr("Add one and choose its supplier.")}</p>
               ) : (
                 <ul className="space-y-2">
                   {branches.map((c) => {
@@ -85,18 +86,18 @@ export default function Branches() {
                             <p className="font-semibold">{branchLabel(c)}</p>
                             <p className="truncate text-xs text-muted-foreground">{c.address}</p>
                             <p className="mt-1 text-xs">
-                              Supplier: <b>{suppliers.data?.[c.supplier_id] ?? "…"}</b>
+                              {tr("Supplier:")}{" "}<b>{suppliers.data?.[c.supplier_id] ?? "…"}</b>
                             </p>
                             {(isHead || head) && (
                               <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
                                 <Receipt className="h-3 w-3" />
-                                {isHead ? "Combined bill for all branches with this supplier" : `Billed together with ${branchLabel(head!)}`}
+                                {isHead ? tr("Combined bill for all branches with this supplier") : `Billed together with ${branchLabel(head!)}`}
                               </p>
                             )}
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1">
-                            {c.blocked_at ? <Badge variant="danger">Blocked</Badge> : s ? <LevelPill level={s.prediction.level} /> : null}
-                            {s && <span className="text-sm font-bold">{s.prediction.current_stock} cans</span>}
+                            {c.blocked_at ? <Badge variant="danger">{tr("Blocked")}</Badge> : s ? <LevelPill level={s.prediction.level} /> : null}
+                            {s && <span className="text-sm font-bold">{s.prediction.current_stock}{" "}{tr("cans")}</span>}
                           </div>
                         </button>
                       </li>
@@ -109,7 +110,7 @@ export default function Branches() {
         );
       })}
       <Button variant="outline" className="w-full" asChild>
-        <Link to="/onboarding/customer?add=1&new=1"><Plus /> Add another home, store or company</Link>
+        <Link to="/onboarding/customer?add=1&new=1"><Plus />{" "}{tr("Add another home, store or company")}</Link>
       </Button>
     </div>
   );

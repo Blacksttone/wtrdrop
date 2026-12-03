@@ -21,6 +21,7 @@ import { rpc, supabase } from "@/lib/supabase";
 import type { Invoice, InvoiceItem } from "@/types/db";
 import { payOnline, paymentGatewayEnabled } from "./payOnline";
 import { groupItemsByBranch } from "@/lib/invoiceBranches";
+import { tr } from "@/i18n";
 
 export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
   const items = useQuery({ queryKey: ["invoice-items", invoice.id], queryFn: () => fetchInvoiceItems(invoice.id) });
@@ -35,17 +36,17 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
       <DialogContent title={`${formatDate(invoice.billing_period_start, "MMMM yyyy")} water bill`} description={[`Bill no. ${invoice.invoice_number}`, invoice.supplier_snapshot.billing_info?.gstin && `Supplier GSTIN ${invoice.supplier_snapshot.billing_info.gstin}`, invoice.customer_snapshot.gstin && `Your GSTIN ${invoice.customer_snapshot.gstin}`].filter(Boolean).join(" · ")} className="sm:max-w-2xl">
         {/* 1. What to pay, by when */}
         <div className={cn("rounded-2xl p-4 text-center", outstanding > 0 ? (invoice.status === "overdue" ? "bg-red-50 text-red-900" : "bg-sky-50 text-sky-950") : "bg-emerald-50 text-emerald-900")}>
-          <p className="text-sm font-medium">{outstanding > 0 ? "To pay" : "Fully paid"}</p>
+          <p className="text-sm font-medium">{outstanding > 0 ? tr("To pay") : tr("Fully paid")}</p>
           <p className="text-4xl font-extrabold tabular-nums">{formatMoney(outstanding > 0 ? outstanding : invoice.amount_due)}</p>
           <div className="mt-1 flex items-center justify-center gap-2 text-sm">
             <StatusBadge status={invoice.status} />
-            {outstanding > 0 && <span>Pay by <b>{formatDate(invoice.due_date, "d MMM yyyy")}</b></span>}
+            {outstanding > 0 && <span>{tr("Pay by")}{" "}<b>{formatDate(invoice.due_date, "d MMM yyyy")}</b></span>}
           </div>
         </div>
 
         {/* 2. How the amount is made */}
         <div className="mt-4">
-          <p className="mb-1 text-sm font-semibold">How this bill is made</p>
+          <p className="mb-1 text-sm font-semibold">{tr("How this bill is made")}</p>
           <dl className="divide-y rounded-xl border text-sm">
             {([
               ["+", `Water: ${invoice.total_quantity} cans delivered`, Number(invoice.subtotal)],
@@ -61,25 +62,25 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
               </div>
             ))}
             <div className="flex items-center gap-2 bg-secondary/60 p-2.5 text-base font-bold">
-              <span className="w-4 text-center">=</span><dt className="flex-1">Bill total</dt><dd className="tabular-nums">{formatMoney(invoice.amount_due)}</dd>
+              <span className="w-4 text-center">=</span><dt className="flex-1">{tr("Bill total")}</dt><dd className="tabular-nums">{formatMoney(invoice.amount_due)}</dd>
             </div>
             {Number(invoice.amount_paid) > 0 && (
               <div className="flex items-center gap-2 p-2.5">
-                <span className="w-4 text-center font-bold text-stock-ok">−</span><dt className="flex-1">Paid after the bill</dt><dd className="tabular-nums">{formatMoney(invoice.amount_paid)}</dd>
+                <span className="w-4 text-center font-bold text-stock-ok">−</span><dt className="flex-1">{tr("Paid after the bill")}</dt><dd className="tabular-nums">{formatMoney(invoice.amount_paid)}</dd>
               </div>
             )}
           </dl>
         </div>
 
         {/* 3. Every delivery on the bill */}
-        <p className="mb-1 mt-4 text-sm font-semibold">Deliveries ({formatDate(invoice.billing_period_start, "d MMM")} – {formatDate(invoice.billing_period_end, "d MMM")})</p>
+        <p className="mb-1 mt-4 text-sm font-semibold">{tr("Deliveries (")}{formatDate(invoice.billing_period_start, "d MMM")} – {formatDate(invoice.billing_period_end, "d MMM")})</p>
         {items.isLoading ? <LoadingState rows={2} /> : (
           <div className="space-y-3">
             {groupItemsByBranch(invoice, items.data ?? []).map((sec) => (
               <div key={sec.branch ?? "all"}>
                 {sec.branch && (
                   <div className="mb-1 flex justify-between px-1 text-sm font-semibold">
-                    <span>{sec.branch}</span><span>{sec.quantity} cans · {formatMoney(sec.amount)}</span>
+                    <span>{sec.branch}</span><span>{sec.quantity}{" "}{tr("cans ·")}{" "}{formatMoney(sec.amount)}</span>
                   </div>
                 )}
                 <ul className="divide-y rounded-xl border text-sm">
@@ -89,15 +90,15 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
                       <p className="shrink-0 text-right tabular-nums"><span className="text-muted-foreground">{it.quantity} × {formatMoney(it.unit_price)} = </span><b>{formatMoney(it.amount)}</b></p>
                     </li>
                   ))}
-                  {!sec.items.length && <li className="p-3 text-muted-foreground">No deliveries in this period.</li>}
+                  {!sec.items.length && <li className="p-3 text-muted-foreground">{tr("No deliveries in this period.")}</li>}
                 </ul>
               </div>
             ))}
           </div>
         )}
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="outline" loading={busy} onClick={() => run(downloadInvoice)}><Download /> Download PDF</Button>
-          <Button variant="outline" loading={busy} onClick={() => run(shareInvoice)}><Share2 /> Share</Button>
+          <Button variant="outline" loading={busy} onClick={() => run(downloadInvoice)}><Download />{" "}{tr("Download PDF")}</Button>
+          <Button variant="outline" loading={busy} onClick={() => run(shareInvoice)}><Share2 />{" "}{tr("Share")}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -113,7 +114,7 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
   const [online, setOnline] = React.useState(false);
   const submit = useAction(
     () => rpc("submit_payment", { p_customer_id: customer.id, p_amount: Number(amount), p_method: method, p_reference: ref || null, p_invoice_id: invoiceId ?? null }),
-    { success: "Payment submitted. Your supplier will verify it.", onSuccess: () => { qc.invalidateQueries(); onClose(); } },
+    { success: tr("Payment submitted. Your supplier will verify it."), onSuccess: () => { qc.invalidateQueries(); onClose(); } },
   );
   const supplierInfo = useQuery({
     queryKey: ["supplier-public", customer.supplier_id],
@@ -122,26 +123,26 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
   const upi = (supplierInfo.data?.billing_info as { upi_id?: string } | undefined)?.upi_id;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="Pay your water bill" description={`Outstanding ${formatMoney(outstanding)}`}>
-        <Field label="Amount (₹)" htmlFor="amt"><Input id="amt" type="number" min={1} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+      <DialogContent title={tr("Pay your water bill")} description={`Outstanding ${formatMoney(outstanding)}`}>
+        <Field label={tr("Amount (₹)")} htmlFor="amt"><Input id="amt" type="number" min={1} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         {paymentGatewayEnabled && (
           <Button className="mt-4 w-full" size="lg" loading={online} onClick={async () => {
             setOnline(true);
             try { await payOnline(customer.id, Number(amount)); qc.invalidateQueries(); onClose(); } catch (e) { toast.error(errorMessage(e)); } finally { setOnline(false); }
-          }}><CreditCard /> Pay online now</Button>
+          }}><CreditCard />{" "}{tr("Pay online now")}</Button>
         )}
         <div className="mt-5 rounded-xl border p-4">
-          <p className="text-sm font-semibold">Already paid another way?</p>
-          {upi && <p className="mt-1 text-xs text-muted-foreground">Supplier UPI: <b className="select-all text-foreground">{upi}</b></p>}
+          <p className="text-sm font-semibold">{tr("Already paid another way?")}</p>
+          {upi && <p className="mt-1 text-xs text-muted-foreground">{tr("Supplier UPI:")}{" "}<b className="select-all text-foreground">{upi}</b></p>}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="Method" htmlFor="m">
+            <Field label={tr("Method")} htmlFor="m">
               <Select id="m" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>
-                <option value="upi">UPI</option><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option>
+                <option value="upi">{tr("UPI")}</option><option value="bank_transfer">{tr("Bank transfer")}</option><option value="cash">{tr("Cash")}</option>
               </Select>
             </Field>
-            <Field label={method === "cash" ? "Note (optional)" : "Transaction reference"} htmlFor="ref"><Input id="ref" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+            <Field label={method === "cash" ? tr("Note (optional)") : tr("Transaction reference")} htmlFor="ref"><Input id="ref" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
           </div>
-          <Button variant="outline" className="mt-3 w-full" loading={submit.isPending} onClick={() => submit.mutate(undefined)}>Submit for verification</Button>
+          <Button variant="outline" className="mt-3 w-full" loading={submit.isPending} onClick={() => submit.mutate(undefined)}>{tr("Submit for verification")}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -158,25 +159,25 @@ export default function BillsPage() {
   const outstanding = Math.max(Number(summary.data?.outstanding_balance ?? 0), 0);
   return (
     <div className="space-y-4">
-      <PageHeader title="Bills & payments" description={group.ids.length > 1
-        ? "One combined bill for all your branches with this supplier, based only on confirmed deliveries."
-        : "Bills are based only on deliveries you confirmed."} />
+      <PageHeader title={tr("Bills & payments")} description={group.ids.length > 1
+        ? tr("One combined bill for all your branches with this supplier, based only on confirmed deliveries.")
+        : tr("Bills are based only on deliveries you confirmed.")} />
       <PageTour id="customer-bills" steps={TOURS["customer-bills"]} />
       <Card className="water-gradient border-0 text-white">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
-            <p className="text-sm text-sky-100">Outstanding balance</p>
+            <p className="text-sm text-sky-100">{tr("Outstanding balance")}</p>
             <p className="text-3xl font-extrabold">{formatMoney(outstanding)}</p>
             {summary.data && Number(summary.data.unbilled.amount) > 0 && (
-              <p className="text-xs text-sky-100">+ {formatMoney(summary.data.unbilled.amount)} for {summary.data.unbilled.quantity} cans this month (billed next cycle)</p>
+              <p className="text-xs text-sky-100">+ {formatMoney(summary.data.unbilled.amount)}{" "}{tr("for")}{" "}{summary.data.unbilled.quantity}{" "}{tr("cans this month (billed next cycle)")}</p>
             )}
-            {Number(summary.data?.outstanding_balance ?? 0) < 0 && <p className="text-xs text-sky-100">You have {formatMoney(-Number(summary.data?.outstanding_balance))} advance credit.</p>}
+            {Number(summary.data?.outstanding_balance ?? 0) < 0 && <p className="text-xs text-sky-100">{tr("You have")}{" "}{formatMoney(-Number(summary.data?.outstanding_balance))}{" "}{tr("advance credit.")}</p>}
           </div>
-          <Button data-tour="pay" className="bg-white text-primary hover:bg-sky-50" size="lg" onClick={() => setPaying(true)}><Wallet /> Pay now</Button>
+          <Button data-tour="pay" className="bg-white text-primary hover:bg-sky-50" size="lg" onClick={() => setPaying(true)}><Wallet />{" "}{tr("Pay now")}</Button>
         </CardContent>
       </Card>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
-        <EmptyState icon={FileText} title="No bills yet" description="Your monthly bill appears here at the start of each billing cycle." />
+        <EmptyState icon={FileText} title={tr("No bills yet")} description={tr("Your monthly bill appears here at the start of each billing cycle.")} />
       ) : (
         <div className="space-y-2">
           {data.map((inv) => (
@@ -185,8 +186,8 @@ export default function BillsPage() {
                 <CardContent className="flex items-center gap-3 p-4">
                   <FileText className="h-8 w-8 rounded-lg bg-secondary p-1.5 text-primary" />
                   <div className="flex-1">
-                    <p className="font-semibold">{formatDate(inv.billing_period_start, "MMM yyyy")} · {inv.total_quantity} cans</p>
-                    <p className="text-xs text-muted-foreground">{inv.invoice_number} · due {formatDate(inv.due_date)}</p>
+                    <p className="font-semibold">{formatDate(inv.billing_period_start, "MMM yyyy")} · {inv.total_quantity}{" "}{tr("cans")}</p>
+                    <p className="text-xs text-muted-foreground">{inv.invoice_number}{" "}{tr("· due")}{" "}{formatDate(inv.due_date)}</p>
                   </div>
                   <div className="text-right"><p className="font-bold">{formatMoney(inv.amount_due)}</p><StatusBadge status={inv.status} /></div>
                 </CardContent>
@@ -208,9 +209,9 @@ export function PaymentHistory() {
   const { data, isLoading } = usePayments({ customerIds: group.loaded ? group.ids : [] });
   return (
     <Card>
-      <CardHeader><CardTitle>Payment history</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{tr("Payment history")}</CardTitle></CardHeader>
       <CardContent>
-        {isLoading ? <LoadingState rows={2} /> : !data?.length ? <p className="text-sm text-muted-foreground">No payments yet.</p> : (
+        {isLoading ? <LoadingState rows={2} /> : !data?.length ? <p className="text-sm text-muted-foreground">{tr("No payments yet.")}</p> : (
           <ul className="divide-y">
             {data.map((p) => (
               <li key={p.id} className="flex items-center justify-between py-2.5">
@@ -218,7 +219,7 @@ export function PaymentHistory() {
                   <p className="font-medium">{formatMoney(p.amount)} <span className="text-xs font-normal text-muted-foreground">· {titleCase(p.payment_method)}</span></p>
                   <p className="text-xs text-muted-foreground">{formatDate(p.payment_date)}{p.reference_number ? ` · Ref ${p.reference_number}` : ""}</p>
                 </div>
-                <StatusBadge status={p.status} label={p.status === "pending" ? "Verifying" : undefined} />
+                <StatusBadge status={p.status} label={p.status === "pending" ? tr("Verifying") : undefined} />
               </li>
             ))}
           </ul>

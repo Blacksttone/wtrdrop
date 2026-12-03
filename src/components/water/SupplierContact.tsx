@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { openExternal } from "@/lib/native";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 export interface SupplierContact {
   id: string; business_name: string; owner_name: string; phone: string; address: string; logo_url: string | null; verified_at: string | null;
@@ -54,15 +55,15 @@ export function SupplierCard({ supplierId, className, flat = false }: { supplier
       <div className="flex items-center gap-3">
         <Avatar name={s.business_name} src={s.logo_url} className="h-12 w-12" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-muted-foreground">Your water supplier</p>
-          <p className="flex items-center gap-1 truncate font-bold">{s.business_name}{s.verified_at && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-label="Verified" />}</p>
+          <p className="text-xs font-medium text-muted-foreground">{tr("Your water supplier")}</p>
+          <p className="flex items-center gap-1 truncate font-bold">{s.business_name}{s.verified_at && <BadgeCheck className="h-4 w-4 shrink-0 text-primary" aria-label={tr("Verified")} />}</p>
           <p className="truncate text-xs text-muted-foreground">{s.owner_name} · {s.phone}</p>
         </div>
       </div>
       {s.address && <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{s.address}</p>}
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" onClick={() => callSupplier(s.phone)}><Phone /> Call</Button>
-        <Button type="button" variant="outline" onClick={() => openExternal(`https://wa.me/${waNumber(s.phone)}`)}><MessageCircle /> WhatsApp</Button>
+        <Button type="button" onClick={() => callSupplier(s.phone)}><Phone />{" "}{tr("Call")}</Button>
+        <Button type="button" variant="outline" onClick={() => openExternal(`https://wa.me/${waNumber(s.phone)}`)}><MessageCircle />{" "}{tr("WhatsApp")}</Button>
       </div>
     </div>
   );

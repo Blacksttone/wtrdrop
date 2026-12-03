@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
 import { saveOrShareFile } from "@/lib/native";
+import { tr } from "@/i18n";
 
 const W = 800;
 const H = 1060;
@@ -40,7 +41,7 @@ export async function makeStickerPng(o: { url: string; name: string; line?: stri
   ctx.fillStyle = "#0b6bcb"; ctx.font = "700 32px Inter, Arial, sans-serif";
   ctx.fillText("Delivery person: scan after refilling", W / 2, 960);
   ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 6; ctx.setLineDash([18, 12]); ctx.strokeRect(3, 3, W - 6, H - 6);
-  return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Could not make the image"))), "image/png"));
+  return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error(tr("Could not make the image")))), "image/png"));
 }
 
 /** "Download QR sticker" – print it and stick it where the cans are kept. */
@@ -57,5 +58,5 @@ export function StickerButton({ url, name, line, className }: { url: string; nam
       setBusy(false);
     }
   };
-  return <Button variant="outline" className={className ?? "w-full"} loading={busy} onClick={run}><Download /> Download QR sticker</Button>;
+  return <Button variant="outline" className={className ?? "w-full"} loading={busy} onClick={run}><Download />{" "}{tr("Download QR sticker")}</Button>;
 }

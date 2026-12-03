@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/u
 import { timeAgo } from "@/lib/format";
 import { useMarkRead, useNotifications } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 const ICON = { info: Info, success: CheckCircle2, warning: AlertTriangle, critical: AlertOctagon };
 const TONE = { info: "text-primary bg-secondary", success: "text-stock-ok bg-emerald-50", warning: "text-amber-600 bg-amber-50", critical: "text-stock-critical bg-red-50" };
@@ -21,7 +22,7 @@ export default function NotificationsPage() {
 
   return (
     <div>
-      <PageHeader title="Notifications" actions={unread.length > 0 && <Button variant="outline" size="sm" onClick={() => markRead.mutate(null)}>Mark all as read</Button>} />
+      <PageHeader title={tr("Notifications")} actions={unread.length > 0 && <Button variant="outline" size="sm" onClick={() => markRead.mutate(null)}>{tr("Mark all as read")}</Button>} />
       {critical.length > 0 && (
         <div className="mb-4 rounded-xl border-2 border-red-300 bg-red-50 p-4" role="alert">
           <p className="flex items-center gap-2 font-bold text-red-800"><AlertOctagon className="h-5 w-5" /> {critical[0].title}</p>
@@ -29,7 +30,7 @@ export default function NotificationsPage() {
         </div>
       )}
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
-        <EmptyState icon={BellOff} title="You're all caught up" description="Alerts about stock, orders, deliveries and bills appear here." />
+        <EmptyState icon={BellOff} title={tr("You're all caught up")} description={tr("Alerts about stock, orders, deliveries and bills appear here.")} />
       ) : (
         <Card className="divide-y">
           {data.map((n) => {
@@ -43,7 +44,7 @@ export default function NotificationsPage() {
                   <p className="text-sm text-muted-foreground">{n.message}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{timeAgo(n.created_at)}</p>
                 </div>
-                {!n.read_at && <span className="mt-2 h-2 w-2 rounded-full bg-primary" aria-label="Unread" />}
+                {!n.read_at && <span className="mt-2 h-2 w-2 rounded-full bg-primary" aria-label={tr("Unread")} />}
               </button>
             );
           })}

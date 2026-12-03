@@ -3,6 +3,7 @@ import type * as React from "react";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { tr } from "@/i18n";
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded-lg bg-muted", className)} aria-hidden />;
@@ -39,11 +40,11 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   return (
     <div role="alert" className="flex flex-col items-center rounded-xl border border-red-200 bg-red-50 px-6 py-8 text-center">
       <AlertTriangle className="mb-2 h-6 w-6 text-destructive" />
-      <p className="font-semibold text-red-800">Couldn't load this</p>
+      <p className="font-semibold text-red-800">{tr("Couldn't load this")}</p>
       <p className="mt-1 text-sm text-red-700">{errorMessage(error)}</p>
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
-          <RefreshCw /> Try again
+          <RefreshCw />{" "}{tr("Try again")}
         </Button>
       )}
     </div>

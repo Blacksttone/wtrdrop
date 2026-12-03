@@ -9,6 +9,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
+import { tr } from "@/i18n";
 
 /** "Delete my account" with a typed confirmation. */
 export function DeleteAccountCard({ isOwner = false }: { isOwner?: boolean }) {
@@ -26,8 +27,8 @@ export function DeleteAccountCard({ isOwner = false }: { isOwner?: boolean }) {
         const detail = ctx ? await ctx.json().catch(() => null) : null;
         throw new Error(detail?.error ?? error.message);
       }
-      if (!data?.ok) throw new Error("Could not delete the account");
-      toast.success("Your account was deleted.");
+      if (!data?.ok) throw new Error(tr("Could not delete the account"));
+      toast.success(tr("Your account was deleted."));
       await signOut().catch(() => undefined);
       navigate("/", { replace: true });
     } catch (e) {
@@ -39,20 +40,20 @@ export function DeleteAccountCard({ isOwner = false }: { isOwner?: boolean }) {
   return (
     <Card className="border-red-200">
       <CardContent className="space-y-2 p-4 text-sm">
-        <p className="font-semibold text-destructive">Delete my account</p>
+        <p className="font-semibold text-destructive">{tr("Delete my account")}</p>
         <p className="text-muted-foreground">
-          Removes your name, phone, email and login for good.{" "}
-          {isOwner ? "Your business is hidden and paused. " : ""}
-          Bills and deliveries already recorded stay with the supplier for their accounts, without your details.
+          {tr("Removes your name, phone, email and login for good.")}{" "}
+          {isOwner ? tr("Your business is hidden and paused. ") : ""}
+          {tr("Bills and deliveries already recorded stay with the supplier for their accounts, without your details.")}
         </p>
-        <Button variant="outline" className="text-destructive" onClick={() => setOpen(true)}><Trash2 /> Delete my account</Button>
+        <Button variant="outline" className="text-destructive" onClick={() => setOpen(true)}><Trash2 />{" "}{tr("Delete my account")}</Button>
       </CardContent>
       {open && (
         <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
-          <DialogContent title="Delete your account?" description="This cannot be undone.">
+          <DialogContent title={tr("Delete your account?")} description={tr("This cannot be undone.")}>
             <div className="space-y-4">
-              <Field label='Type DELETE to confirm' htmlFor="del-confirm"><Input id="del-confirm" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /></Field>
-              <Button variant="destructive" className="w-full" disabled={text.trim() !== "DELETE"} loading={busy} onClick={run}>Delete my account</Button>
+              <Field label={tr("Type DELETE to confirm")} htmlFor="del-confirm"><Input id="del-confirm" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /></Field>
+              <Button variant="destructive" className="w-full" disabled={text.trim() !== "DELETE"} loading={busy} onClick={run}>{tr("Delete my account")}</Button>
             </div>
           </DialogContent>
         </Dialog>

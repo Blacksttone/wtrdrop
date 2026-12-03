@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { errorMessage } from "@/lib/errors";
 import { rpc } from "@/lib/supabase";
 import type { Customer } from "@/types/db";
+import { tr } from "@/i18n";
 
 const SIX_DAYS = 6 * 24 * 3600 * 1000;
 
@@ -55,15 +56,15 @@ export function StockCheckCard({ customer, current }: { customer: Customer; curr
         <div className="flex items-start gap-3">
           <ClipboardCheck className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
           <div className="flex-1">
-            <p className="font-semibold">Weekly stock check</p>
-            <p className="text-sm text-muted-foreground">Count your <b>full</b> water cans and update. It keeps your "runs out" date right.</p>
+            <p className="font-semibold">{tr("Weekly stock check")}</p>
+            <p className="text-sm text-muted-foreground">{tr("Count your")}{" "}<b>{tr("full")}</b>{" "}{tr("water cans and update. It keeps your \"runs out\" date right.")}</p>
           </div>
-          <button type="button" aria-label="Later" onClick={close} className="text-muted-foreground"><X className="h-4 w-4" /></button>
+          <button type="button" aria-label={tr("Later")} onClick={close} className="text-muted-foreground"><X className="h-4 w-4" /></button>
         </div>
         <div className="flex items-center justify-center gap-4">
-          <Button type="button" size="icon" variant="outline" aria-label="One less" onClick={() => setCount(Math.max(0, count - 1))}><Minus /></Button>
+          <Button type="button" size="icon" variant="outline" aria-label={tr("One less")} onClick={() => setCount(Math.max(0, count - 1))}><Minus /></Button>
           <span className="w-16 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{count}</span>
-          <Button type="button" size="icon" variant="outline" aria-label="One more" onClick={() => setCount(Math.min(1000, count + 1))}><Plus /></Button>
+          <Button type="button" size="icon" variant="outline" aria-label={tr("One more")} onClick={() => setCount(Math.min(1000, count + 1))}><Plus /></Button>
         </div>
         <Button className="w-full" loading={busy} onClick={save}>{count === current ? `Yes, I have ${count} full cans` : `Update to ${count} cans`}</Button>
       </CardContent>

@@ -2,6 +2,7 @@ import * as React from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { LogoMark } from "@/components/brand/Logo";
 import { firstName } from "@/lib/qr";
+import { tr } from "@/i18n";
 
 const KEY = "wd-welcomed";
 
@@ -29,7 +30,7 @@ export function WelcomeSplash() {
       <div className="wd-welcome-pop"><LogoMark className="h-16 w-16" /></div>
       <p className="wd-welcome-up text-sm font-semibold uppercase tracking-wider text-primary">{greeting(new Date().getHours())}</p>
       <h1 className="wd-welcome-up text-3xl font-extrabold text-foreground" style={{ animationDelay: "120ms" }}>
-        Welcome, {firstName(profile.full_name)} 👋
+        {tr("Welcome,")}{" "}{firstName(profile.full_name)} 👋
       </h1>
       {place && <p className="wd-welcome-up text-muted-foreground" style={{ animationDelay: "240ms" }}>{place}</p>}
     </div>

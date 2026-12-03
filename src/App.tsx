@@ -17,6 +17,7 @@ import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayo
 import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
 import { enablePush } from "./lib/push";
+import { useLang } from "@/i18n";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 const Landing = lazy(() => import("./pages/public/Landing"));
@@ -197,9 +198,11 @@ export default function App() {
     if (!userId) return;
     enablePush((link) => navigate(link)).catch((e) => console.warn("push setup failed", e));
   }, [userId, navigate]);
+  const lang = useLang();
   if (!isSupabaseConfigured) return <ConfigMissing />;
   return (
-    <Suspense fallback={<FullPageLoader />}>
+    // Re-render every screen when the language changes (keyed by language).
+    <Suspense key={lang} fallback={<FullPageLoader />}>
       {isNativeApp && !isPlayBuild && <UpdatePrompt />}
       <WelcomeSplash />
       <Routes>

@@ -20,6 +20,7 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { AccountType, ConnectionRequest, CustomerAccount } from "@/types/db";
 import { clearInvite, readInvite, Shell } from "./Onboarding";
+import { tr } from "@/i18n";
 
 type SupplierHit = { supplier_id: string; business_name: string; delivery_area: string | null; address: string; logo_url: string | null; verified?: boolean };
 
@@ -46,7 +47,7 @@ export function PendingRequests({ onlyIfAny = true }: { onlyIfAny?: boolean }) {
   if (onlyIfAny && !rows.length) return null;
   return (
     <Card className="mb-6">
-      <CardHeader><CardTitle>Your supplier requests</CardTitle><CardDescription>We'll notify you when the supplier answers.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>{tr("Your supplier requests")}</CardTitle><CardDescription>{tr("We'll notify you when the supplier answers.")}</CardDescription></CardHeader>
       <CardContent>
         <ul className="divide-y">
           {rows.map((r) => (
@@ -54,16 +55,16 @@ export function PendingRequests({ onlyIfAny = true }: { onlyIfAny?: boolean }) {
               <div className="min-w-0">
                 <p className="font-medium">{r.suppliers?.business_name}</p>
                 <p className="truncate text-xs text-muted-foreground">{r.branch_name ? `${r.branch_name} · ` : ""}{r.address}</p>
-                <p className="text-xs text-muted-foreground">Sent {formatDate(r.created_at)}{r.reason ? ` · ${r.reason}` : ""}</p>
+                <p className="text-xs text-muted-foreground">{tr("Sent")}{" "}{formatDate(r.created_at)}{r.reason ? ` · ${r.reason}` : ""}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
-                {r.status === "pending" ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Clock className="h-3 w-3" /> Waiting</span>
-                  : <StatusBadge status={r.status === "approved" ? "confirmed" : "rejected"} label={r.status === "approved" ? "Accepted" : "Declined"} />}
+                {r.status === "pending" ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><Clock className="h-3 w-3" />{" "}{tr("Waiting")}</span>
+                  : <StatusBadge status={r.status === "approved" ? "confirmed" : "rejected"} label={r.status === "approved" ? tr("Accepted") : tr("Declined")} />}
                 {r.status === "pending" && (
                   <button className="text-xs text-primary underline" onClick={async () => {
                     try { await rpc("cancel_connection_request", { p_request_id: r.id }); qc.invalidateQueries({ queryKey: ["my-connection-requests"] }); }
                     catch (e) { toast.error(errorMessage(e)); }
-                  }}>Cancel</button>
+                  }}>{tr("Cancel")}</button>
                 )}
               </div>
             </li>
@@ -122,12 +123,12 @@ export function CustomerOnboarding() {
   if (customers.length > 0 && !adding && !token && !params.get("code") && !sent && !familyParam) return <Navigate to="/app" replace />;
 
   const suggestion = suggestedDailyCans(Number(f.members) || 0);
-  const branchLabel = account ? ACCOUNT_TYPES[account.account_type].branchWord : "home";
+  const branchLabel = account ? tr(ACCOUNT_TYPES[account.account_type].branchWord) : "home";
   const onScan = (text: string) => {
     const qr = parseSupplierQr(text);
-    if (!qr) return toast.error("That QR code is not a Waterdrop supplier code.");
+    if (!qr) return toast.error(tr("That QR code is not a Waterdrop supplier code."));
     if ("token" in qr) { setToken(qr.token); setCode(""); setLookupCode(""); } else { setToken(""); setCode(qr.code); setLookupCode(qr.code); }
-    toast.success("QR code scanned");
+    toast.success(tr("QR code scanned"));
   };
 
   async function createAccount(e: React.FormEvent) {
@@ -152,7 +153,7 @@ export function CustomerOnboarding() {
     try {
       await rpc("join_customer_account", { p_code: joinCode });
       await refresh();
-      toast.success("You joined the account");
+      toast.success(tr("You joined the account"));
       navigate("/app", { replace: true });
     } catch (err) {
       toast.error(errorMessage(err));
@@ -178,11 +179,11 @@ export function CustomerOnboarding() {
 
   async function submit() {
     if (!account) return;
-    if (f.name.trim().length < 2 || f.address.trim().length < 3) return toast.error("Enter the contact name and delivery address");
+    if (f.name.trim().length < 2 || f.address.trim().length < 3) return toast.error(tr("Enter the contact name and delivery address"));
     setSubmitting(true);
     try {
       if (tab === "search") {
-        if (!picked) return toast.error("Choose a supplier from the list");
+        if (!picked) return toast.error(tr("Choose a supplier from the list"));
         const req = await rpc<{ id: string }>("request_supplier_connection", {
           p_account_id: account.id, p_supplier_id: picked.supplier_id, p_contact_name: f.name, p_phone: f.phone || null, p_address: f.address, ...branchArgs(),
         });
@@ -191,7 +192,7 @@ export function CustomerOnboarding() {
         setSent(true);
         toast.success(`Request sent to ${picked.business_name}`);
       } else {
-        if (!codeSupplier) return toast.error("Enter or scan the supplier code first");
+        if (!codeSupplier) return toast.error(tr("Enter or scan the supplier code first"));
         const c = await rpc<{ id: string }>("connect_to_supplier", {
           p_customer_name: f.name, p_phone: f.phone || null, p_address: f.address, p_business_code: token ? null : lookupCode,
           p_invite_token: token || null, p_account_id: account.id, ...branchArgs(),
@@ -216,13 +217,13 @@ export function CustomerOnboarding() {
       <Shell step="Waiting for your supplier">
         <div className="mb-6 rounded-2xl bg-secondary p-5 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-stock-ok" />
-          <h1 className="mt-2 text-xl font-bold">Request sent</h1>
-          <p className="mt-1 text-sm text-muted-foreground">The supplier will review it. You'll get a notification when they accept.</p>
+          <h1 className="mt-2 text-xl font-bold">{tr("Request sent")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{tr("The supplier will review it. You'll get a notification when they accept.")}</p>
         </div>
         <PendingRequests onlyIfAny={false} />
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button variant="outline" onClick={() => { setSent(false); setPicked(null); }}>Request another supplier</Button>
-          {customers.length > 0 && <Button onClick={() => navigate("/app")}>Go to the app</Button>}
+          <Button variant="outline" onClick={() => { setSent(false); setPicked(null); }}>{tr("Request another supplier")}</Button>
+          {customers.length > 0 && <Button onClick={() => navigate("/app")}>{tr("Go to the app")}</Button>}
         </div>
       </Shell>
     );
@@ -235,48 +236,48 @@ export function CustomerOnboarding() {
         <PendingRequests />
         {mode === "join" ? (
           <Card>
-            <CardHeader><CardTitle>Join your family or team</CardTitle><CardDescription>Scan the QR code or enter the 8-letter code the account owner shared with you.</CardDescription></CardHeader>
+            <CardHeader><CardTitle>{tr("Join your family or team")}</CardTitle><CardDescription>{tr("Scan the QR code or enter the 8-letter code the account owner shared with you.")}</CardDescription></CardHeader>
             <CardContent>
               <div className="mb-3">
-                <QrScanButton label="Scan family / team QR" onResult={(text) => {
+                <QrScanButton label={tr("Scan family / team QR")} onResult={(text) => {
                   const code = parseFamilyQr(text);
-                  if (!code) return toast.error("That QR code is not a Waterdrop family / team code.");
+                  if (!code) return toast.error(tr("That QR code is not a Waterdrop family / team code."));
                   setJoinCode(code);
-                  toast.success("Code scanned. Tap Join.");
+                  toast.success(tr("Code scanned. Tap Join."));
                 }} />
               </div>
               <form onSubmit={joinAccount} className="flex gap-2">
-                <Input aria-label="Family or team code" placeholder="CODE" className="uppercase tracking-widest" maxLength={8} autoCapitalize="characters"
+                <Input aria-label={tr("Family or team code")} placeholder={tr("CODE")} className="uppercase tracking-widest" maxLength={8} autoCapitalize="characters"
                   value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase())} />
-                <Button type="submit" disabled={joinCode.length !== 8} loading={joining}>Join</Button>
+                <Button type="submit" disabled={joinCode.length !== 8} loading={joining}>{tr("Join")}</Button>
               </form>
-              <Button variant="link" className="mt-2 px-0" onClick={() => setMode("choose")}>Create my own home, store or company instead</Button>
+              <Button variant="link" className="mt-2 px-0" onClick={() => setMode("choose")}>{tr("Create my own home, store or company instead")}</Button>
             </CardContent>
           </Card>
         ) : (
           <form onSubmit={createAccount} className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold">Who are you ordering water for?</h1>
-              <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Account type">
+              <h1 className="text-2xl font-bold">{tr("Who are you ordering water for?")}</h1>
+              <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={tr("Account type")}>
                 {TYPE_CARDS.map((t) => (
                   <button key={t.value} type="button" role="radio" aria-checked={type === t.value} onClick={() => setType(t.value)}
                     className={cn("rounded-xl border-2 p-3 text-left transition-colors", type === t.value ? "border-primary bg-secondary" : "border-border bg-card hover:border-primary/40")}>
                     <t.icon className="h-6 w-6 text-primary" />
-                    <p className="mt-1 font-semibold">{t.title}</p>
-                    <p className="text-xs text-muted-foreground">{t.sub}</p>
+                    <p className="mt-1 font-semibold">{tr(t.title)}</p>
+                    <p className="text-xs text-muted-foreground">{tr(t.sub)}</p>
                   </button>
                 ))}
               </div>
             </div>
-            <Field label={type === "home" ? "Family / home name" : type === "store" ? "Store name" : "Company name"} htmlFor="an">
+            <Field label={type === "home" ? tr("Family / home name") : type === "store" ? tr("Store name") : tr("Company name")} htmlFor="an">
               <Input id="an" required minLength={2} maxLength={120} value={accName} placeholder={TYPE_CARDS.find((t) => t.value === type)!.namePlaceholder} onChange={(e) => setAccName(e.target.value)} />
             </Field>
             <p className="text-xs text-muted-foreground">
-              {type === "home" ? "You can add family members later so everyone can order and confirm deliveries." : "You can add branches and team members later. Each branch can have its own supplier, with one combined bill per supplier."}
+              {type === "home" ? tr("You can add family members later so everyone can order and confirm deliveries.") : tr("You can add branches and team members later. Each branch can have its own supplier, with one combined bill per supplier.")}
             </p>
-            <Button type="submit" size="lg" className="w-full" loading={creating}>Continue</Button>
+            <Button type="submit" size="lg" className="w-full" loading={creating}>{tr("Continue")}</Button>
             <button type="button" className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-sm font-medium text-primary hover:bg-secondary" onClick={() => setMode("join")}>
-              <Users className="h-4 w-4" /> I have a family / team code
+              <Users className="h-4 w-4" />{" "}{tr("I have a family / team code")}
             </button>
           </form>
         )}
@@ -288,44 +289,44 @@ export function CustomerOnboarding() {
   return (
     <Shell step={`${account.name} · ${adding ? `Add a ${branchLabel}` : "Steps 2–3 of 3"}`}>
       {adminAccounts.length > 1 && (
-        <Field label="Account" htmlFor="acct" className="mb-4">
+        <Field label={tr("Account")} htmlFor="acct" className="mb-4">
           <Select id="acct" value={account.id} onChange={(e) => setAccountId(e.target.value)}>
-            {adminAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({ACCOUNT_TYPES[a.account_type].label})</option>)}
+            {adminAccounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({tr(ACCOUNT_TYPES[a.account_type].label)})</option>)}
           </Select>
         </Field>
       )}
       <div className="space-y-4">
         <Card>
-          <CardHeader><CardTitle>Delivery details</CardTitle><CardDescription>Where should water be delivered?</CardDescription></CardHeader>
+          <CardHeader><CardTitle>{tr("Delivery details")}</CardTitle><CardDescription>{tr("Where should water be delivered?")}</CardDescription></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {account.account_type !== "home" && (
-              <Field label="Branch name" htmlFor="bn" className="sm:col-span-2"><Input id="bn" maxLength={80} value={f.branch} placeholder="e.g. Anna Nagar branch" onChange={set("branch")} /></Field>
+              <Field label={tr("Branch name")} htmlFor="bn" className="sm:col-span-2"><Input id="bn" maxLength={80} value={f.branch} placeholder={tr("e.g. Anna Nagar branch")} onChange={set("branch")} /></Field>
             )}
-            <Field label="Contact person" htmlFor="n"><Input id="n" required minLength={2} value={f.name} onChange={set("name")} /></Field>
-            <Field label="Mobile number" htmlFor="p"><Input id="p" type="tel" pattern="\+?[0-9 ]{7,16}" value={f.phone} onChange={set("phone")} /></Field>
-            <Field label="Delivery address" htmlFor="a" className="sm:col-span-2"><Textarea id="a" required minLength={3} value={f.address} onChange={set("address")} /></Field>
-            <Field label="Delivery instructions (optional)" htmlFor="i" className="sm:col-span-2"><Input id="i" placeholder="e.g. 2nd floor, ring the bell" value={f.instructions} onChange={set("instructions")} /></Field>
+            <Field label={tr("Contact person")} htmlFor="n"><Input id="n" required minLength={2} value={f.name} onChange={set("name")} /></Field>
+            <Field label={tr("Mobile number")} htmlFor="p"><Input id="p" type="tel" pattern="\+?[0-9 ]{7,16}" value={f.phone} onChange={set("phone")} /></Field>
+            <Field label={tr("Delivery address")} htmlFor="a" className="sm:col-span-2"><Textarea id="a" required minLength={3} value={f.address} onChange={set("address")} /></Field>
+            <Field label={tr("Delivery instructions (optional)")} htmlFor="i" className="sm:col-span-2"><Input id="i" placeholder={tr("e.g. 2nd floor, ring the bell")} value={f.instructions} onChange={set("instructions")} /></Field>
             <div className="sm:col-span-2">
-              <LocationPicker value={loc} onChange={setLoc} label="Use my current location"
-                hint="Optional. Tap this only while you are at the delivery address, so the delivery person can find you on Maps." />
+              <LocationPicker value={loc} onChange={setLoc} label={tr("Use my current location")}
+                hint={tr("Optional. Tap this only while you are at the delivery address, so the delivery person can find you on Maps.")} />
             </div>
-            <Field label={account.account_type === "home" ? "Who lives here?" : "Type of place"} htmlFor="ht">
+            <Field label={account.account_type === "home" ? tr("Who lives here?") : tr("Type of place")} htmlFor="ht">
               <Select id="ht" value={f.household} onChange={set("household")}>
-                <option value="">Select…</option>
-                {HOUSEHOLD_TYPES.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
+                <option value="">{tr("Select…")}</option>
+                {HOUSEHOLD_TYPES.map((h) => <option key={h.value} value={h.value}>{tr(h.label)}</option>)}
               </Select>
             </Field>
-            <Field label={account.account_type === "home" ? "Number of members" : "People using water here"} htmlFor="mc">
+            <Field label={account.account_type === "home" ? tr("Number of members") : tr("People using water here")} htmlFor="mc">
               <Input id="mc" type="number" inputMode="numeric" min={1} max={500} value={f.members}
                 onChange={(e) => { const m = e.target.value; setF({ ...f, members: m, daily: m && Number(m) > 0 ? String(suggestedDailyCans(Number(m))) : f.daily }); }} />
             </Field>
-            <Field label="Full cans you have now" htmlFor="o" hint="Leave blank if unsure"><Input id="o" type="number" min={0} max={1000} value={f.opening} onChange={set("opening")} /></Field>
-            <Field label="Cans used per day" htmlFor="d" hint={suggestion ? `About ${suggestion} for ${f.members} people` : undefined}><Input id="d" type="number" min={0} max={1000} value={f.daily} onChange={set("daily")} /></Field>
+            <Field label={tr("Full cans you have now")} htmlFor="o" hint={tr("Leave blank if unsure")}><Input id="o" type="number" min={0} max={1000} value={f.opening} onChange={set("opening")} /></Field>
+            <Field label={tr("Cans used per day")} htmlFor="d" hint={suggestion ? `About ${suggestion} for ${f.members} people` : undefined}><Input id="d" type="number" min={0} max={1000} value={f.daily} onChange={set("daily")} /></Field>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Choose your water supplier</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{tr("Choose your water supplier")}</CardTitle></CardHeader>
           <CardContent>
             <div className="mb-4 inline-flex w-full rounded-lg bg-muted p-1" role="tablist">
               {([["search", Search, "Search suppliers"], ["code", KeyRound, "Code / QR"]] as const).map(([k, Icon, label]) => (
@@ -339,19 +340,19 @@ export function CustomerOnboarding() {
               <div className="space-y-3">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input aria-label="Search suppliers" className="pl-9" placeholder="Area or supplier name, e.g. Anna Nagar" value={query} onChange={(e) => setQuery(e.target.value)} />
+                  <Input aria-label={tr("Search suppliers")} className="pl-9" placeholder={tr("Area or supplier name, e.g. Anna Nagar")} value={query} onChange={(e) => setQuery(e.target.value)} />
                 </div>
-                {search.isLoading ? <p className="text-sm text-muted-foreground">Searching…</p> : !search.data?.length ? (
-                  <p className="text-sm text-muted-foreground">No suppliers found. Try another area, or use the Code / QR tab.</p>
+                {search.isLoading ? <p className="text-sm text-muted-foreground">{tr("Searching…")}</p> : !search.data?.length ? (
+                  <p className="text-sm text-muted-foreground">{tr("No suppliers found. Try another area, or use the Code / QR tab.")}</p>
                 ) : (
-                  <ul className="max-h-72 space-y-2 overflow-y-auto" role="listbox" aria-label="Suppliers">
+                  <ul className="max-h-72 space-y-2 overflow-y-auto" role="listbox" aria-label={tr("Suppliers")}>
                     {search.data.map((s) => (
                       <li key={s.supplier_id}>
                         <button type="button" role="option" aria-selected={picked?.supplier_id === s.supplier_id} onClick={() => setPicked(s)}
                           className={cn("flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left", picked?.supplier_id === s.supplier_id ? "border-primary bg-secondary" : "border-border hover:border-primary/40")}>
                           {s.logo_url ? <img src={s.logo_url} alt="" className="h-10 w-10 rounded-lg object-cover" /> : <Store className="h-10 w-10 rounded-lg bg-secondary p-2 text-primary" />}
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold">{s.business_name}{s.verified && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-sky-700"><BadgeCheck className="h-3 w-3" /> Verified</span>}</p>
+                            <p className="font-semibold">{s.business_name}{s.verified && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-1.5 py-0.5 align-middle text-[10px] font-bold text-sky-700"><BadgeCheck className="h-3 w-3" />{" "}{tr("Verified")}</span>}</p>
                             <p className="truncate text-xs text-muted-foreground">{s.delivery_area ?? s.address}</p>
                           </div>
                           {picked?.supplier_id === s.supplier_id && <CheckCircle2 className="h-5 w-5 text-primary" />}
@@ -360,20 +361,20 @@ export function CustomerOnboarding() {
                     ))}
                   </ul>
                 )}
-                <p className="text-xs text-muted-foreground">The supplier must accept your request before deliveries start.</p>
+                <p className="text-xs text-muted-foreground">{tr("The supplier must accept your request before deliveries start.")}</p>
               </div>
             ) : (
               <div className="space-y-3">
-                <QrScanButton onResult={onScan} label="Scan supplier QR code" />
+                <QrScanButton onResult={onScan} label={tr("Scan supplier QR code")} />
                 {token ? (
-                  <p className="text-sm text-muted-foreground">Using invitation link. <button type="button" className="text-primary underline" onClick={() => setToken("")}>Use a code instead</button></p>
+                  <p className="text-sm text-muted-foreground">{tr("Using invitation link.")}{" "}<button type="button" className="text-primary underline" onClick={() => setToken("")}>{tr("Use a code instead")}</button></p>
                 ) : (
                   <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setLookupCode(code.trim().toUpperCase()); }}>
-                    <Input aria-label="Supplier code" placeholder="SUPPLIER CODE" className="uppercase tracking-widest" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
-                    <Button type="submit" variant="secondary">Find</Button>
+                    <Input aria-label={tr("Supplier code")} placeholder={tr("SUPPLIER CODE")} className="uppercase tracking-widest" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+                    <Button type="submit" variant="secondary">{tr("Find")}</Button>
                   </form>
                 )}
-                {lookup.isSuccess && !codeSupplier && <p className="text-sm font-medium text-destructive">No active supplier found for that code.</p>}
+                {lookup.isSuccess && !codeSupplier && <p className="text-sm font-medium text-destructive">{tr("No active supplier found for that code.")}</p>}
                 {codeSupplier && (
                   <div className="flex items-center gap-3 rounded-xl bg-secondary p-3">
                     <Store className="h-10 w-10 rounded-lg bg-white p-2 text-primary" />
@@ -381,16 +382,16 @@ export function CustomerOnboarding() {
                     <CheckCircle2 className="ml-auto h-5 w-5 text-stock-ok" />
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">With the supplier's code or QR you are connected immediately.</p>
+                <p className="text-xs text-muted-foreground">{tr("With the supplier's code or QR you are connected immediately.")}</p>
               </div>
             )}
           </CardContent>
         </Card>
         <Button size="lg" className="w-full" loading={submitting} onClick={submit}
           disabled={tab === "search" ? !picked : !codeSupplier}>
-          {tab === "search" ? (picked ? `Send request to ${picked.business_name}` : "Choose a supplier") : codeSupplier ? `Connect to ${codeSupplier.business_name}` : "Enter supplier code"}
+          {tab === "search" ? (picked ? `Send request to ${picked.business_name}` : tr("Choose a supplier")) : codeSupplier ? `Connect to ${codeSupplier.business_name}` : tr("Enter supplier code")}
         </Button>
-        {adding && <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>Cancel</Button>}
+        {adding && <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>{tr("Cancel")}</Button>}
       </div>
     </Shell>
   );

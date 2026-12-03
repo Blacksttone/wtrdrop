@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { titleCase } from "@/lib/format";
+import { tr } from "@/i18n";
 
 type Variant = "default" | "success" | "warning" | "danger" | "muted";
 const MAP: Record<string, Variant> = {
@@ -27,5 +28,5 @@ const MAP: Record<string, Variant> = {
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const text = label ?? (status === "awaiting_confirmation" ? "Awaiting confirmation" : status === "succeeded" ? "Received" : titleCase(status));
-  return <Badge variant={MAP[status] ?? "default"}>{text}</Badge>;
+  return <Badge variant={MAP[status] ?? "default"}>{tr(text)}</Badge>;
 }

@@ -15,6 +15,7 @@ import { useAction } from "@/lib/hooks";
 import { useConsumption, useCustomerSummary } from "@/lib/queries";
 import { rpc } from "@/lib/supabase";
 import { QuickConsumption } from "./QuickConsumption";
+import { tr } from "@/i18n";
 
 function EditDay({ date, current, editable, onClose }: { date: string; current: number; editable: boolean; onClose: () => void }) {
   const customer = useCustomer();
@@ -23,18 +24,18 @@ function EditDay({ date, current, editable, onClose }: { date: string; current: 
   const [qty, setQty] = React.useState(current);
   const [reason, setReason] = React.useState("");
   const save = useAction(() => rpc("record_consumption", { p_customer_id: customer.id, p_quantity: qty, p_date: date }), {
-    success: "Consumption updated", onSuccess: () => { qc.invalidateQueries(); onClose(); },
+    success: tr("Consumption updated"), onSuccess: () => { qc.invalidateQueries(); onClose(); },
   });
   const request = useAction(() => rpc("request_consumption_correction", { p_customer_id: customer.id, p_date: date, p_requested_quantity: qty, p_reason: reason }), {
-    success: "Correction request sent to your supplier", onSuccess: onClose,
+    success: tr("Correction request sent to your supplier"), onSuccess: onClose,
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Cans ${isStore ? "sold" : "used"} on ${formatDate(date, "EEE, d MMM")}`} description={editable ? "Set the total cans used that day. Stock is adjusted by the difference." : "This entry is more than 7 days old. Your supplier will review the correction."}>
-        <Field label={isStore ? "Cans sold" : "Cans used"} htmlFor="q"><Input id="q" type="number" min={0} max={1000} value={qty} onChange={(e) => setQty(Math.max(0, Number(e.target.value) || 0))} /></Field>
-        {!editable && <Field label="Why is it wrong?" htmlFor="r" className="mt-3"><Textarea id="r" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
+      <DialogContent title={`Cans ${isStore ? "sold" : "used"} on ${formatDate(date, "EEE, d MMM")}`} description={editable ? tr("Set the total cans used that day. Stock is adjusted by the difference.") : tr("This entry is more than 7 days old. Your supplier will review the correction.")}>
+        <Field label={isStore ? tr("Cans sold") : tr("Cans used")} htmlFor="q"><Input id="q" type="number" min={0} max={1000} value={qty} onChange={(e) => setQty(Math.max(0, Number(e.target.value) || 0))} /></Field>
+        {!editable && <Field label={tr("Why is it wrong?")} htmlFor="r" className="mt-3"><Textarea id="r" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
         <Button className="mt-4 w-full" loading={save.isPending || request.isPending} onClick={() => (editable ? save.mutate(undefined) : request.mutate(undefined))}>
-          {editable ? "Save" : "Send correction request"}
+          {editable ? tr("Save") : tr("Send correction request")}
         </Button>
       </DialogContent>
     </Dialog>
@@ -57,13 +58,13 @@ export default function ConsumptionPage() {
   return (
     <div className="space-y-4">
       <PageTour id="customer-usage" steps={TOURS["customer-usage"]} />
-      <PageHeader title={isStore ? "Cans sold" : "Water usage"} description={isStore ? "Cans sold each day at your store. Waterdrop uses it to predict when you will run out." : "Record how many cans you use each day so Waterdrop can predict when you'll run out."} />
+      <PageHeader title={isStore ? tr("Cans sold") : tr("Water usage")} description={isStore ? tr("Cans sold each day at your store. Waterdrop uses it to predict when you will run out.") : tr("Record how many cans you use each day so Waterdrop can predict when you'll run out.")} />
       <QuickConsumption customerId={customer.id} today={today} isStore={isStore} />
       <Card>
         <CardHeader>
-          <CardTitle>Last 3 weeks</CardTitle>
+          <CardTitle>{tr("Last 3 weeks")}</CardTitle>
           <CardDescription>
-            {avg ? `Average ${avg} cans ${isStore ? "sold" : "used"} a day over the last ${last7.length} recorded days.` : isStore ? "No sales recorded yet." : "No usage recorded yet."}
+            {avg ? `Average ${avg} cans ${isStore ? "sold" : "used"} a day over the last ${last7.length} recorded days.` : isStore ? tr("No sales recorded yet.") : tr("No usage recorded yet.")}
             {customer.auto_consumption_enabled && ` Automatic entry of ${customer.daily_consumption} cans/day is on.`}
           </CardDescription>
         </CardHeader>
@@ -87,9 +88,9 @@ export default function ConsumptionPage() {
                   return (
                     <li key={d} className="flex items-center justify-between py-2.5">
                       <div>
-                        <p className="text-sm font-medium">{i === 0 ? "Today" : i === 1 ? "Yesterday" : formatDate(d, "EEE, d MMM")}</p>
+                        <p className="text-sm font-medium">{i === 0 ? tr("Today") : i === 1 ? tr("Yesterday") : formatDate(d, "EEE, d MMM")}</p>
                         <p className="text-xs text-muted-foreground">
-                          {r ? `${r.source === "auto" ? "Automatic" : r.source === "correction" ? "Corrected" : "Recorded"}${r.unmet_quantity ? ` · ran out (${r.unmet_quantity} short)` : ""}` : "Not recorded"}
+                          {r ? `${r.source === "auto" ? "Automatic" : r.source === "correction" ? "Corrected" : "Recorded"}${r.unmet_quantity ? ` · ran out (${r.unmet_quantity} short)` : ""}` : tr("Not recorded")}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">

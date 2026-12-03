@@ -8,6 +8,7 @@ import { useAction } from "@/lib/hooks";
 import { useConsumption } from "@/lib/queries";
 import { rpc } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 /** "How many cans did we use (or sell, for a store) today?" — pick a number, then confirm. */
 export function QuickConsumption({ customerId, today, isStore = false }: { customerId: string; today: string; isStore?: boolean }) {
@@ -26,8 +27,8 @@ export function QuickConsumption({ customerId, today, isStore = false }: { custo
     <Card>
       <CardContent className="p-4">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-2 font-semibold"><Droplet className="h-4 w-4 text-primary" /> Cans {word} today</p>
-          <Link to="/app/consumption" className="text-sm text-primary">History</Link>
+          <p className="flex items-center gap-2 font-semibold"><Droplet className="h-4 w-4 text-primary" />{" "}{isStore ? tr("Cans sold today") : tr("Cans used today")}</p>
+          <Link to="/app/consumption" className="text-sm text-primary">{tr("History")}</Link>
         </div>
         <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label={`Cans ${word} today`}>
           {(isStore ? [0, 2, 4, 6, 8] : [0, 1, 2, 3, 4]).map((n) => (
@@ -49,15 +50,15 @@ export function QuickConsumption({ customerId, today, isStore = false }: { custo
         </div>
         {picked != null && picked !== current ? (
           <div className="mt-3 flex gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setPicked(null)}>Cancel</Button>
-            <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(picked)}><Check /> Confirm {picked} can{picked === 1 ? "" : "s"}</Button>
+            <Button variant="outline" className="flex-1" onClick={() => setPicked(null)}>{tr("Cancel")}</Button>
+            <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(picked)}><Check />{" "}{tr(picked === 1 ? "Confirm 1 can" : "Confirm {n} cans", { n: picked })}</Button>
           </div>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            {current == null ? `Choose how many cans you ${word} today, then confirm.` : todayRec?.source === "auto" ? "Recorded automatically from your daily setting. Choose a number to correct it." : `Recorded: ${current} can${current === 1 ? "" : "s"}. Choose a number to correct it.`}
+            {current == null ? (isStore ? tr("Choose how many cans you sold today, then confirm.") : tr("Choose how many cans you used today, then confirm.")) : todayRec?.source === "auto" ? tr("Recorded automatically from your daily setting. Choose a number to correct it.") : tr(current === 1 ? "Recorded: 1 can. Choose a number to correct it." : "Recorded: {n} cans. Choose a number to correct it.", { n: current })}
           </p>
         )}
-        {isStore && <p className="mt-1 text-xs text-muted-foreground">More than 8? Use History to enter the exact number.</p>}
+        {isStore && <p className="mt-1 text-xs text-muted-foreground">{tr("More than 8? Use History to enter the exact number.")}</p>}
       </CardContent>
     </Card>
   );

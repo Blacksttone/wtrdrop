@@ -28,6 +28,7 @@ import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
 import { itemsText, useOrderItems, useProducts } from "@/lib/products";
 import { UserRound } from "lucide-react";
+import { pl, tr } from "@/i18n";
 
 const TABS = [
   { key: "open", label: "Open", statuses: OPEN_STATUSES },
@@ -46,8 +47,8 @@ function StatusDialog({ order, to, onClose }: { order: Order; to: OrderStatus; o
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={`${titleCase(to)} order`} description={`${order.quantity} cans for ${order.customers?.customer_name}`}>
         <div className="space-y-4">
-          {to === "accepted" && <Field label="Scheduled delivery date" htmlFor="sd"><Input id="sd" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>}
-          {needsReason && <Field label="Reason (shared with customer)" htmlFor="rs"><Textarea id="rs" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
+          {to === "accepted" && <Field label={tr("Scheduled delivery date")} htmlFor="sd"><Input id="sd" type="date" min={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>}
+          {needsReason && <Field label={tr("Reason (shared with customer)")} htmlFor="rs"><Textarea id="rs" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
           <Button className="w-full" variant={needsReason ? "destructive" : "default"} disabled={to === "rejected" && reason.trim().length < 3} loading={save.isPending} onClick={() => save.mutate(undefined)}>
             {titleCase(to)}
           </Button>
@@ -104,32 +105,32 @@ export default function SupplierOrders() {
   const items = useOrderItems(shown.map((o) => o.id));
   const products = useProducts(supplier.id, false);
   const reassign = useAction((v: { id: string; to: string }) => rpc("assign_order", { p_order_id: v.id, p_user_id: v.to }), {
-    success: "Order assigned", invalidate: [["orders"], ["supplier-team"]],
+    success: tr("Order assigned"), invalidate: [["orders"], ["supplier-team"]],
   });
   const quick = useAction((v: { id: string; to: OrderStatus }) => rpc("update_order_status", { p_order_id: v.id, p_status: v.to }), {
-    success: "Order updated", invalidate: [["orders"], ["supplier-dashboard"]],
+    success: tr("Order updated"), invalidate: [["orders"], ["supplier-dashboard"]],
   });
 
   return (
     <div>
-      <PageHeader title="Orders" description="Customers who are almost out of water come first, then first come, first served." />
+      <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
       <PageTour id="supplier-orders" steps={TOURS["supplier-orders"]} />
       <div className="mb-4" data-tour="duty"><DutyToggle /></div>
       {runningOut.length > 0 && (
         <Card className="mb-4 border-red-200 bg-red-50/70">
           <CardContent className="space-y-2 p-4">
-            <p className="flex items-center gap-2 font-semibold text-red-800"><AlertTriangle className="h-5 w-5" /> Running out, no order yet ({runningOut.length})</p>
+            <p className="flex items-center gap-2 font-semibold text-red-800"><AlertTriangle className="h-5 w-5" />{" "}{tr("Running out, no order yet (")}{runningOut.length})</p>
             <ul className="divide-y divide-red-100">
               {runningOut.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-2 py-2">
                   <div className="min-w-0 flex-1">
                     <Link to={`/supplier/customers/${c.id}`} className="font-semibold hover:underline">{c.customer_name}</Link>
-                    <p className="text-xs text-red-800">{c.stock_confirmed ? `${c.current_stock} can${c.current_stock === 1 ? "" : "s"} left` : "Stock unknown"} · {c.address}</p>
+                    <p className="text-xs text-red-800">{c.stock_confirmed ? `${c.current_stock} can${pl(c.current_stock)} left` : tr("Stock unknown")} · {c.address}</p>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => openExternal(c.latitude != null && c.longitude != null
                     ? directionsUrl(c.latitude, c.longitude)
-                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`)}><MapPin /> Map</Button>
-                  <Button size="sm" asChild><Link to={`/supplier/scan/${c.id}`}><ScanLine /> Scan & deliver</Link></Button>
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`)}><MapPin />{" "}{tr("Map")}</Button>
+                  <Button size="sm" asChild><Link to={`/supplier/scan/${c.id}`}><ScanLine />{" "}{tr("Scan & deliver")}</Link></Button>
                 </li>
               ))}
             </ul>
@@ -140,11 +141,11 @@ export default function SupplierOrders() {
       <div className="inline-flex rounded-lg bg-muted p-1" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={cn("rounded-md px-4 py-1.5 text-sm font-medium", tab === t.key ? "bg-card shadow-sm" : "text-muted-foreground")}>{t.label}</button>
+            className={cn("rounded-md px-4 py-1.5 text-sm font-medium", tab === t.key ? "bg-card shadow-sm" : "text-muted-foreground")}>{tr(t.label)}</button>
         ))}
       </div>
       {tab !== "done" && (
-        <div className="inline-flex rounded-lg bg-muted p-1" role="tablist" aria-label="Whose orders">
+        <div className="inline-flex rounded-lg bg-muted p-1" role="tablist" aria-label={tr("Whose orders")}>
           {([[true, "Mine"], [false, "Everyone"]] as const).map(([v, label]) => (
             <button key={label} role="tab" aria-selected={mine === v} onClick={() => setMine(v)}
               className={cn("rounded-md px-4 py-1.5 text-sm font-medium", mine === v ? "bg-card shadow-sm" : "text-muted-foreground")}>{label}</button>
@@ -153,7 +154,7 @@ export default function SupplierOrders() {
       )}
       </div>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !shown.length ? (
-        <EmptyState icon={ClipboardList} title={mine && tab !== "done" ? "No orders for you right now" : "No orders here"} description="New orders show up here by themselves." />
+        <EmptyState icon={ClipboardList} title={mine && tab !== "done" ? tr("No orders for you right now") : tr("No orders here")} description={tr("New orders show up here by themselves.")} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((o, i) => (
@@ -163,7 +164,7 @@ export default function SupplierOrders() {
                   <div>
                     {tab !== "done" && (
                       <p className={cn("text-xs font-bold", levelOf(o.customer_id) === "critical" ? "text-stock-critical" : "text-primary")}>
-                        #{i + 1}{levelOf(o.customer_id) === "critical" ? " · Critical stock" : levelOf(o.customer_id) === "low" ? " · Low stock" : ""}{i === 0 ? " · do this first" : ""}
+                        #{i + 1}{levelOf(o.customer_id) === "critical" ? tr(" · Critical stock") : levelOf(o.customer_id) === "low" ? tr(" · Low stock") : ""}{i === 0 ? tr(" · do this first") : ""}
                       </p>
                     )}
                     <Link to={`/supplier/customers/${o.customer_id}`} className="font-semibold hover:underline">{o.customers?.customer_name}</Link>
@@ -171,20 +172,20 @@ export default function SupplierOrders() {
                   </div>
                   <StatusBadge status={o.status} />
                 </div>
-                <p className="mt-3 text-2xl font-extrabold">{o.quantity} cans {o.is_bulk && <Badge>Bulk</Badge>}</p>
+                <p className="mt-3 text-2xl font-extrabold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <Badge>{tr("Bulk")}</Badge>}</p>
                 {(() => { const its = items.data?.filter((i) => i.order_id === o.id) ?? []; return its.length ? <p className="text-sm font-semibold text-primary">+ {itemsText(its, products.data)}</p> : null; })()}
                 <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
                   <CalendarDays className="h-4 w-4" />
-                  {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : "Any day"}
+                  {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : tr("Any day")}
                   <span className="ml-auto text-xs">{timeAgo(o.created_at)}</span>
                 </p>
                 {o.event_name && (
                   <div className="mt-2 space-y-0.5 rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950">
                     <p className="font-semibold">🎉 {o.event_name}</p>
-                    {o.event_address && <p className="text-xs">Deliver at: {o.event_address}</p>}
+                    {o.event_address && <p className="text-xs">{tr("Deliver at:")}{" "}{o.event_address}</p>}
                     {o.contact_phone && (
                       <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline" onClick={() => openExternal(`tel:${o.contact_phone!.replace(/[^\d+]/g, "")}`)}>
-                        <Phone className="h-3 w-3" /> Call {o.contact_phone}
+                        <Phone className="h-3 w-3" />{" "}{tr("Call")}{" "}{o.contact_phone}
                       </button>
                     )}
                   </div>
@@ -194,14 +195,14 @@ export default function SupplierOrders() {
                   <div className="mt-2 flex items-center gap-2 text-sm">
                     <UserRound className="h-4 w-4 text-muted-foreground" />
                     {canManage && team.data ? (
-                      <Select aria-label="Assigned to" className="h-8 max-w-[12rem] py-0 text-sm" value={o.assigned_to ?? ""}
+                      <Select aria-label={tr("Assigned to")} className="h-8 max-w-[12rem] py-0 text-sm" value={o.assigned_to ?? ""}
                         onChange={(e) => e.target.value && reassign.mutate({ id: o.id, to: e.target.value })}>
-                        {!o.assigned_to && <option value="">Nobody yet</option>}
-                        {team.data.map((m) => <option key={m.user_id} value={m.user_id}>{m.user_id === profile?.id ? "Me" : firstWord(m.name)}{m.on_duty ? " · on duty" : ""}</option>)}
+                        {!o.assigned_to && <option value="">{tr("Nobody yet")}</option>}
+                        {team.data.map((m) => <option key={m.user_id} value={m.user_id}>{m.user_id === profile?.id ? tr("Me") : firstWord(m.name)}{m.on_duty ? tr(" · on duty") : ""}</option>)}
                       </Select>
                     ) : (
                       <span className={o.assigned_to === profile?.id ? "font-semibold text-primary" : "text-muted-foreground"}>
-                        {o.assigned_to === profile?.id ? "Yours" : nameOf(o.assigned_to) ?? "Not assigned"}
+                        {o.assigned_to === profile?.id ? tr("Yours") : nameOf(o.assigned_to) ?? tr("Not assigned")}
                       </span>
                     )}
                   </div>
@@ -214,7 +215,7 @@ export default function SupplierOrders() {
                       <Button key={to} size="sm" variant="secondary" loading={quick.isPending && quick.variables?.id === o.id} onClick={() => quick.mutate({ id: o.id, to })}>{titleCase(to)}</Button>
                     ),
                   )}
-                  {(canRecordDelivery(o.status) || o.status === "pending") && <Button size="sm" variant="success" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine /> Scan & deliver</Link></Button>}
+                  {(canRecordDelivery(o.status) || o.status === "pending") && <Button size="sm" variant="success" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine />{" "}{tr("Scan & deliver")}</Link></Button>}
                 </div>
               </CardContent>
             </Card>

@@ -8,6 +8,7 @@ import { formatDate, todayISO } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 interface Schedule { customer_id: string; weekdays: number[]; quantity: number; active: boolean; skip_until: string | null }
 
@@ -34,7 +35,7 @@ export function AutoRefillCard({ customerId, defaultQty = 2 }: { customerId: str
   const save = useAction((v: { active: boolean; skip?: string | null }) => rpc("set_refill_schedule", {
     p_customer_id: customerId, p_weekdays: editing ? days : s!.weekdays, p_quantity: editing ? qty : s!.quantity,
     p_active: v.active, p_skip_until: v.skip ?? null,
-  }), { success: "Auto refill saved", onSuccess: () => { setEditing(false); qc.invalidateQueries({ queryKey: ["refill-schedule"] }); } });
+  }), { success: tr("Auto refill saved"), onSuccess: () => { setEditing(false); qc.invalidateQueries({ queryKey: ["refill-schedule"] }); } });
   const skipped = s?.skip_until && s.skip_until > todayISO();
 
   return (
@@ -43,27 +44,27 @@ export function AutoRefillCard({ customerId, defaultQty = 2 }: { customerId: str
         <div className="flex items-start gap-3">
           <CalendarSync className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div className="flex-1 text-sm">
-            <p className="font-semibold">Auto refill</p>
+            <p className="font-semibold">{tr("Auto refill")}</p>
             {s?.active ? (
-              <p className="text-muted-foreground"><b className="text-foreground">{s.quantity} cans {describeDays(s.weekdays)}</b>, ordered at 6 AM.
+              <p className="text-muted-foreground"><b className="text-foreground">{s.quantity}{" "}{tr("cans")}{" "}{describeDays(s.weekdays)}</b>{tr(", ordered at 6 AM.")}
                 {skipped ? ` Paused till ${formatDate(s.skip_until, "d MMM")}.` : ""}</p>
-            ) : <p className="text-muted-foreground">Set your days once. The order goes to your supplier by itself.</p>}
+            ) : <p className="text-muted-foreground">{tr("Set your days once. The order goes to your supplier by itself.")}</p>}
           </div>
-          {!editing && <Button size="sm" variant="outline" onClick={open}>{s ? "Change" : "Set up"}</Button>}
+          {!editing && <Button size="sm" variant="outline" onClick={open}>{s ? tr("Change") : tr("Set up")}</Button>}
         </div>
         {s?.active && !editing && (
           <div className="flex flex-wrap gap-2">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">Pause till
-              <Input type="date" className="h-8 w-40" min={todayISO()} value={skip} onChange={(e) => setSkip(e.target.value)} aria-label="Pause till" />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">{tr("Pause till")}
+              <Input type="date" className="h-8 w-40" min={todayISO()} value={skip} onChange={(e) => setSkip(e.target.value)} aria-label={tr("Pause till")} />
             </label>
-            <Button size="sm" variant="outline" disabled={!skip} loading={save.isPending} onClick={() => save.mutate({ active: true, skip })}>Pause</Button>
-            {skipped && <Button size="sm" variant="outline" onClick={() => save.mutate({ active: true, skip: null })}>Resume now</Button>}
-            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => save.mutate({ active: false })}>Turn off</Button>
+            <Button size="sm" variant="outline" disabled={!skip} loading={save.isPending} onClick={() => save.mutate({ active: true, skip })}>{tr("Pause")}</Button>
+            {skipped && <Button size="sm" variant="outline" onClick={() => save.mutate({ active: true, skip: null })}>{tr("Resume now")}</Button>}
+            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => save.mutate({ active: false })}>{tr("Turn off")}</Button>
           </div>
         )}
         {editing && (
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Days">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr("Days")}>
               {DAYS.map((d, i) => (
                 <button key={d} type="button" aria-pressed={days.includes(i)}
                   onClick={() => setDays(days.includes(i) ? days.filter((x) => x !== i) : [...days, i])}
@@ -71,15 +72,15 @@ export function AutoRefillCard({ customerId, defaultQty = 2 }: { customerId: str
               ))}
             </div>
             <div className="flex items-center justify-center gap-5">
-              <Button variant="outline" size="icon" className="h-11 w-11 rounded-full" aria-label="Fewer cans" onClick={() => setQty(Math.max(1, qty - 1))}><Minus /></Button>
-              <span className="w-24 text-center"><span className="text-3xl font-extrabold tabular-nums">{qty}</span> <span className="text-sm text-muted-foreground">cans</span></span>
-              <Button variant="outline" size="icon" className="h-11 w-11 rounded-full" aria-label="More cans" onClick={() => setQty(Math.min(1000, qty + 1))}><Plus /></Button>
+              <Button variant="outline" size="icon" className="h-11 w-11 rounded-full" aria-label={tr("Fewer cans")} onClick={() => setQty(Math.max(1, qty - 1))}><Minus /></Button>
+              <span className="w-24 text-center"><span className="text-3xl font-extrabold tabular-nums">{qty}</span> <span className="text-sm text-muted-foreground">{tr("cans")}</span></span>
+              <Button variant="outline" size="icon" className="h-11 w-11 rounded-full" aria-label={tr("More cans")} onClick={() => setQty(Math.min(1000, qty + 1))}><Plus /></Button>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>Cancel</Button>
-              <Button className="flex-1" disabled={!days.length} loading={save.isPending} onClick={() => save.mutate({ active: true })}>Save</Button>
+              <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>{tr("Cancel")}</Button>
+              <Button className="flex-1" disabled={!days.length} loading={save.isPending} onClick={() => save.mutate({ active: true })}>{tr("Save")}</Button>
             </div>
-            <p className="text-center text-xs text-muted-foreground">No order is placed on a day you are still waiting for water.</p>
+            <p className="text-center text-xs text-muted-foreground">{tr("No order is placed on a day you are still waiting for water.")}</p>
           </div>
         )}
       </CardContent>

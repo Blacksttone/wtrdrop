@@ -10,6 +10,8 @@ import { errorMessage } from "@/lib/errors";
 import { siteUrl } from "@/lib/native";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
+import { LanguageToggle } from "@/components/layout/LanguagePicker";
 
 /** Sends the signup confirmation email again (Supabase limits how often). */
 export function ResendConfirmation({ email, next }: { email: string; next?: string | null }) {
@@ -32,7 +34,7 @@ export function ResendConfirmation({ email, next }: { email: string; next?: stri
   };
   return (
     <Button type="button" variant="outline" className="w-full" loading={busy} disabled={wait > 0 || !email.trim()} onClick={resend}>
-      {wait > 0 ? `Resend email (${wait}s)` : "Resend confirmation email"}
+      {wait > 0 ? `Resend email (${wait}s)` : tr("Resend confirmation email")}
     </Button>
   );
 }
@@ -46,11 +48,11 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: st
           <p className="text-4xl font-extrabold leading-tight">{TAGLINE}</p>
           <p className="tamil mt-3 text-lg text-sky-100">{TAMIL_TAGLINE}</p>
         </div>
-        <p className="text-sm text-sky-100">Accurate stock. On-time orders. Honest bills.</p>
+        <p className="text-sm text-sky-100">{tr("Accurate stock. On-time orders. Honest bills.")}</p>
       </div>
       <div className="safe-top flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
-          <div className="mb-8 md:hidden"><Logo /></div>
+          <div className="mb-8 flex items-center justify-between gap-3"><span className="md:hidden"><Logo /></span><LanguageToggle className="ml-auto" /></div>
           <h1 className="text-2xl font-bold">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
           <div className="mt-6">{children}</div>
@@ -85,25 +87,25 @@ export function Login() {
   }
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to your Waterdrop account">
+    <AuthShell title={tr("Welcome back")} subtitle={tr("Sign in to your Waterdrop account")}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Email" htmlFor="email">
+        <Field label={tr("Email")} htmlFor="email">
           <Input id="email" type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label="Password" htmlFor="password">
+        <Field label={tr("Password")} htmlFor="password">
           <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <Button type="submit" className="w-full" size="lg" loading={loading}>Sign in</Button>
+        <Button type="submit" className="w-full" size="lg" loading={loading}>{tr("Sign in")}</Button>
       </form>
       {unconfirmed && (
         <div className="mt-4 space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          <p><b>Email not verified yet.</b> Check your inbox (and Spam) for the Waterdrop email and tap the link.</p>
+          <p><b>{tr("Email not verified yet.")}</b>{" "}{tr("Check your inbox (and Spam) for the Waterdrop email and tap the link.")}</p>
           <ResendConfirmation email={email} next={params.get("next")} />
         </div>
       )}
       <div className="mt-4 flex justify-between text-sm">
-        <Link to="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
-        <Link to={`/signup${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-primary hover:underline">Create account</Link>
+        <Link to="/forgot-password" className="text-primary hover:underline">{tr("Forgot password?")}</Link>
+        <Link to={`/signup${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-primary hover:underline">{tr("Create account")}</Link>
       </div>
     </AuthShell>
   );
@@ -123,8 +125,8 @@ export function Signup() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (form.password.length < 8) return toast.error("Password must be at least 8 characters");
-    if (!/^\+?[0-9 ]{7,16}$/.test(form.phone.trim())) return toast.error("Enter a valid mobile number");
+    if (form.password.length < 8) return toast.error(tr("Password must be at least 8 characters"));
+    if (!/^\+?[0-9 ]{7,16}$/.test(form.phone.trim())) return toast.error(tr("Enter a valid mobile number"));
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
       email: form.email.trim(),
@@ -142,17 +144,17 @@ export function Signup() {
 
   if (sent) {
     return (
-      <AuthShell title="Check your email" subtitle={`We sent a confirmation link to ${form.email}.`}>
-        <p className="text-sm text-muted-foreground">Open the link to activate your account, then sign in. Not there? Check Spam, or send it again.</p>
+      <AuthShell title={tr("Check your email")} subtitle={`We sent a confirmation link to ${form.email}.`}>
+        <p className="text-sm text-muted-foreground">{tr("Open the link to activate your account, then sign in. Not there? Check Spam, or send it again.")}</p>
         <div className="mt-4"><ResendConfirmation email={form.email} next={next} /></div>
-        <Button asChild variant="outline" className="mt-6 w-full"><Link to="/login">Back to sign in</Link></Button>
+        <Button asChild variant="outline" className="mt-6 w-full"><Link to="/login">{tr("Back to sign in")}</Link></Button>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title="Create your account" subtitle="Takes less than a minute.">
-      <div className="mb-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+    <AuthShell title={tr("Create your account")} subtitle={tr("Takes less than a minute.")}>
+      <div className="mb-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label={tr("Account type")}>
         {([
           ["customer", Home, "I need water", "Home / office"],
           ["supplier", Building2, "I supply water", "Water business"],
@@ -166,21 +168,21 @@ export function Signup() {
         ))}
       </div>
       <form onSubmit={submit} className="space-y-4">
-        <Field label={role === "supplier" ? "Owner name" : "Your name"} htmlFor="name">
+        <Field label={role === "supplier" ? tr("Owner name") : tr("Your name")} htmlFor="name">
           <Input id="name" required autoComplete="name" value={form.full_name} onChange={set("full_name")} />
         </Field>
-        <Field label="Mobile number" htmlFor="phone">
+        <Field label={tr("Mobile number")} htmlFor="phone">
           <Input id="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={form.phone} onChange={set("phone")} />
         </Field>
-        <Field label="Email" htmlFor="email">
+        <Field label={tr("Email")} htmlFor="email">
           <Input id="email" required type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" value={form.email} onChange={set("email")} />
         </Field>
-        <Field label="Password" htmlFor="password" hint="At least 8 characters">
+        <Field label={tr("Password")} htmlFor="password" hint={tr("At least 8 characters")}>
           <PasswordInput id="password" required autoComplete="new-password" minLength={8} value={form.password} onChange={set("password")} />
         </Field>
-        <Button type="submit" size="lg" className="w-full" loading={loading}>Create account</Button>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>{tr("Create account")}</Button>
       </form>
-      <p className="mt-4 text-center text-sm">Already have an account? <Link to="/login" className="text-primary hover:underline">Sign in</Link></p>
+      <p className="mt-4 text-center text-sm">{tr("Already have an account?")}{" "}<Link to="/login" className="text-primary hover:underline">{tr("Sign in")}</Link></p>
     </AuthShell>
   );
 }
@@ -198,14 +200,14 @@ export function ForgotPassword() {
     setSent(true);
   }
   return (
-    <AuthShell title="Reset password" subtitle={sent ? "If that email has an account, a reset link is on its way." : "We'll email you a reset link."}>
+    <AuthShell title={tr("Reset password")} subtitle={sent ? tr("If that email has an account, a reset link is on its way.") : tr("We'll email you a reset link.")}>
       {!sent && (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Email" htmlFor="email"><Input id="email" type="email" autoCapitalize="none" autoCorrect="off" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <Button type="submit" className="w-full" loading={loading}>Send reset link</Button>
+          <Field label={tr("Email")} htmlFor="email"><Input id="email" type="email" autoCapitalize="none" autoCorrect="off" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Button type="submit" className="w-full" loading={loading}>{tr("Send reset link")}</Button>
         </form>
       )}
-      <Link to="/login" className="mt-4 block text-sm text-primary hover:underline">Back to sign in</Link>
+      <Link to="/login" className="mt-4 block text-sm text-primary hover:underline">{tr("Back to sign in")}</Link>
     </AuthShell>
   );
 }
@@ -216,19 +218,19 @@ export function ResetPassword() {
   const [loading, setLoading] = React.useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.length < 8) return toast.error("Password must be at least 8 characters");
+    if (password.length < 8) return toast.error(tr("Password must be at least 8 characters"));
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) return toast.error(errorMessage(error));
-    toast.success("Password updated");
+    toast.success(tr("Password updated"));
     navigate("/home", { replace: true });
   }
   return (
-    <AuthShell title="Choose a new password">
+    <AuthShell title={tr("Choose a new password")}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="New password" htmlFor="pw"><PasswordInput id="pw" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-        <Button type="submit" className="w-full" loading={loading}>Update password</Button>
+        <Field label={tr("New password")} htmlFor="pw"><PasswordInput id="pw" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Button type="submit" className="w-full" loading={loading}>{tr("Update password")}</Button>
       </form>
     </AuthShell>
   );

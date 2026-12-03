@@ -3,6 +3,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
 
 export interface TourStep {
   /** `data-tour` value of the element to point at; leave out for a centred card. */
@@ -110,23 +111,23 @@ export function PageTour({ id, steps, delay = 700 }: { id: string; steps: TourSt
   else cardTop = vh - CARD - 20; // tall section: card sits over its lower part
 
   return createPortal(
-    <div className={cn("wd-tour fixed inset-0 z-[60]", closing ? "wd-tour-out" : "wd-tour-in")} role="dialog" aria-modal="true" aria-label={`Guide: ${step.title}`}>
+    <div className={cn("wd-tour fixed inset-0 z-[60]", closing ? "wd-tour-out" : "wd-tour-in")} role="dialog" aria-modal="true" aria-label={`Guide: ${tr(step.title)}`}>
       <div className={cn("wd-tour-spot pointer-events-none absolute rounded-2xl", rect && "wd-tour-glow")}
         style={{ top: hl.top, left: hl.left, width: hl.width, height: Math.max(hl.bottom - hl.top, 0), boxShadow: "0 0 0 9999px rgba(15,23,42,0.6)" }} />
       <div ref={cardRef} className="wd-tour-card absolute inset-x-4 mx-auto max-w-sm rounded-2xl bg-card p-4 shadow-2xl" style={{ top: Math.max(12, cardTop) }}>
         <div key={i} className="wd-tour-step">
           <div className="flex items-start justify-between gap-3">
-            <p className="font-semibold">{step.title}</p>
-            <button type="button" className="-m-1 rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Skip guide" onClick={finish}><X className="h-4 w-4" /></button>
+            <p className="font-semibold">{tr(step.title)}</p>
+            <button type="button" className="-m-1 rounded p-1 text-muted-foreground hover:bg-secondary" aria-label={tr("Skip guide")} onClick={finish}><X className="h-4 w-4" /></button>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{step.text}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tr(step.text)}</p>
         </div>
         <div className="mt-3 flex items-center gap-2">
           <div className="flex flex-1 gap-1" aria-label={`${i + 1} of ${list.length}`}>
             {list.map((_, k) => <span key={k} className={cn("h-1.5 rounded-full transition-all duration-300", k === i ? "w-5 bg-primary" : "w-1.5 bg-slate-300")} />)}
           </div>
-          {i > 0 && <Button size="sm" variant="ghost" onClick={() => setI(i - 1)}>Back</Button>}
-          <Button size="sm" onClick={() => (last ? finish() : setI(i + 1))}>{last ? "Got it" : "Next"}</Button>
+          {i > 0 && <Button size="sm" variant="ghost" onClick={() => setI(i - 1)}>{tr("Back")}</Button>}
+          <Button size="sm" onClick={() => (last ? finish() : setI(i + 1))}>{last ? tr("Got it") : tr("Next")}</Button>
         </div>
       </div>
     </div>,

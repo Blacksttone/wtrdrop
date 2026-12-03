@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
 import { HeaderProfile } from "./HeaderProfile";
 import { PageErrorBoundary } from "./PageErrorBoundary";
+import { tr } from "@/i18n";
 
 export interface NavItem {
   to: string;
@@ -29,7 +30,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
   React.useEffect(() => setOpen(false), [loc.pathname]);
 
   const links = (
-    <nav className="flex flex-col gap-1 p-3" aria-label="Main">
+    <nav className="flex flex-col gap-1 p-3" aria-label={tr("Main")}>
       {nav.map((item) => (
         <NavLink
           key={item.to}
@@ -57,7 +58,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
         {links}
         <div className="mt-auto border-t p-3">
           <div className="mb-2 truncate px-3 text-sm font-medium">{profile?.full_name || profile?.email}</div>
-          <Button variant="ghost" className="w-full justify-start" onClick={signOut}><LogOut /> Sign out</Button>
+          <Button variant="ghost" className="w-full justify-start" onClick={signOut}><LogOut />{" "}{tr("Sign out")}</Button>
         </div>
       </aside>
 
@@ -67,11 +68,11 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
           <div className="safe-top absolute inset-y-0 left-0 flex w-72 flex-col bg-card shadow-xl">
             <div className="flex h-16 items-center justify-between border-b px-5">
               <Logo size="sm" />
-              <button onClick={() => setOpen(false)} aria-label="Close menu" className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5" /></button>
+              <button onClick={() => setOpen(false)} aria-label={tr("Close menu")} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5" /></button>
             </div>
             {links}
             <div className="mt-auto border-t p-3">
-              <Button variant="ghost" className="w-full justify-start" onClick={signOut}><LogOut /> Sign out</Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={signOut}><LogOut />{" "}{tr("Sign out")}</Button>
             </div>
           </div>
         </div>
@@ -79,7 +80,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
 
       <div className="flex min-w-0 flex-col">
         <header className="safe-top sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b bg-card/90 px-4 backdrop-blur lg:px-8">
-          <button data-tour="menu" className="rounded-lg p-2 hover:bg-secondary lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button data-tour="menu" className="rounded-lg p-2 hover:bg-secondary lg:hidden" onClick={() => setOpen(true)} aria-label={tr("Open menu")}>
             <Menu className="h-5 w-5" />
           </button>
           <div className="lg:hidden"><Logo size="sm" /></div>

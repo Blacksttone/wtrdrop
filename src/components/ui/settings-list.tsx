@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Dialog, DialogContent } from "./dialog";
 import { SheetContext } from "./editable-section";
+import { tr } from "@/i18n";
 
 /** A titled block of settings rows (phone-settings style). */
 export function SettingsGroup({ title, children }: { title?: string; children: React.ReactNode }) {
@@ -67,7 +68,7 @@ export function SettingsSheet({ title, description, children, onOpen, ...p }: Ro
       <button type="button" onClick={() => { onOpen?.(); setOpen(true); }} className={rowClass}><RowInner {...p} /></button>
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (
-          <DialogContent title={title ?? (typeof p.label === "string" ? p.label : "Details")} description={description}>
+          <DialogContent title={title ?? (typeof p.label === "string" ? p.label : tr("Details"))} description={description}>
             <div className="space-y-4 [&>div.border]:border-0 [&>div.border]:bg-transparent [&>div.border]:shadow-none [&>div.border>div]:px-0 [&>div.border>div:first-child]:pt-0">
               <SheetContext.Provider value={{ close }}>
                 {typeof children === "function" ? children(close) : children}
@@ -90,7 +91,7 @@ export function SheetForm({ children, onSave, saving, close }: {
       try { await onSave(); close(); } catch { /* error toast already shown; keep the sheet open */ }
     }}>
       {children}
-      <Button type="submit" className="w-full" loading={saving}>Save</Button>
+      <Button type="submit" className="w-full" loading={saving}>{tr("Save")}</Button>
     </form>
   );
 }

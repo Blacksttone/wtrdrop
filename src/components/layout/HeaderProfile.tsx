@@ -8,6 +8,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { MyQrCard } from "@/components/water/MyQrCard";
 import { siteUrl } from "@/lib/native";
 import { customerQrUrl } from "@/lib/qr";
+import { tr } from "@/i18n";
 
 const ROLE_LABEL: Record<string, string> = { owner: "Owner", manager: "Manager", delivery: "Delivery staff" };
 
@@ -23,21 +24,21 @@ export function HeaderProfile() {
   ) : null;
   return (
     <>
-      <button type="button" data-tour="profile" onClick={() => setOpen(true)} aria-label="My profile and QR" className="rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
+      <button type="button" data-tour="profile" onClick={() => setOpen(true)} aria-label={tr("My profile and QR")} className="rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
         <Avatar name={name} src={profile.avatar_url} className="h-9 w-9 text-xs" />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         {open && (
-          <DialogContent title="My profile">
+          <DialogContent title={tr("My profile")}>
             <div className="space-y-4">
               {supplier ? (
                 <MyQrCard value={`${siteUrl()}/join?code=${supplier.business_code}`} name={name}
                   subtitle={`${ROLE_LABEL[supplierRole ?? ""] ?? "Team"} · ${supplier.business_name}`} code={supplier.business_code}
-                  hint="New customers scan this to connect with your business." shareText={`Order water from ${supplier.business_name} on Waterdrop:`} />
+                  hint={tr("New customers scan this to connect with your business.")} shareText={`Order water from ${supplier.business_name} on Waterdrop:`} />
               ) : activeCustomer ? (
                 <MyQrCard value={customerQrUrl(siteUrl(), activeCustomer.id)} name={name}
-                  subtitle={[activeAccount ? ACCOUNT_TYPES[activeAccount.account_type].label : null, activeCustomer.branch_name].filter(Boolean).join(" · ") || undefined}
-                  hint="Show this to the delivery person, or stick it where your cans are kept." sticker />
+                  subtitle={[activeAccount ? tr(ACCOUNT_TYPES[activeAccount.account_type].label) : null, activeCustomer.branch_name].filter(Boolean).join(" · ") || undefined}
+                  hint={tr("Show this to the delivery person, or stick it where your cans are kept.")} sticker />
               ) : (
                 <div className="flex items-center gap-3"><Avatar name={name} src={profile.avatar_url} /><p className="text-lg font-bold">{name}</p></div>
               )}
@@ -48,7 +49,7 @@ export function HeaderProfile() {
               </div>
               {settingsPath && (
                 <Button variant="outline" className="w-full" asChild onClick={() => setOpen(false)}>
-                  <Link to={settingsPath}><Settings /> Edit profile & photo</Link>
+                  <Link to={settingsPath}><Settings />{" "}{tr("Edit profile & photo")}</Link>
                 </Button>
               )}
             </div>

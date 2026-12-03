@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/input";
 import { getCurrentLocation } from "./location";
 import { rpc } from "./supabase";
 import { errorMessage } from "./errors";
+import { tr } from "@/i18n";
 
 const KEY = "wd-on-duty";
 const EVENT = "wd-duty-change";
@@ -62,13 +63,13 @@ export function DutyToggle() {
       <CardContent className="flex items-center gap-3 p-4">
         <MapPinned className={on ? "h-6 w-6 text-stock-ok" : "h-6 w-6 text-muted-foreground"} />
         <div className="flex-1 text-sm">
-          <p className="font-semibold">{on ? "On duty" : "Off duty"}</p>
+          <p className="font-semibold">{on ? tr("On duty") : tr("Off duty")}</p>
           <p className="text-muted-foreground">
-            {on ? "New orders near you come to you. Your location is shared every 2 minutes while the app is open."
-                : "Turn on to get orders near you. Your location is shared only while you are on duty."}
+            {on ? tr("New orders near you come to you. Your location is shared every 2 minutes while the app is open.")
+                : tr("Turn on to get orders near you. Your location is shared only while you are on duty.")}
           </p>
         </div>
-        <Switch id="duty" label="On duty" checked={on} onChange={setOn} />
+        <Switch id="duty" label={tr("On duty")} checked={on} onChange={setOn} />
       </CardContent>
     </Card>
   );

@@ -7,13 +7,14 @@ import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
 import { HeaderProfile } from "./HeaderProfile";
 import { PageErrorBoundary } from "./PageErrorBoundary";
+import { tr } from "@/i18n";
 
 const baseTabs = (money: boolean) => [
-  { to: "/app", label: "Home", icon: Home, end: true },
-  { to: "/app/orders", label: "Orders", icon: Package },
-  { to: "/app/consumption", label: "Usage", icon: Droplets },
-  money ? { to: "/app/bills", label: "Bills", icon: FileText } : { to: "/app/deliveries", label: "Deliveries", icon: Truck },
-  { to: "/app/settings", label: "Settings", icon: Settings },
+  { to: "/app", label: tr("Home"), icon: Home, end: true },
+  { to: "/app/orders", label: tr("Orders"), icon: Package },
+  { to: "/app/consumption", label: tr("Usage"), icon: Droplets },
+  money ? { to: "/app/bills", label: tr("Bills"), icon: FileText } : { to: "/app/deliveries", label: tr("Deliveries"), icon: Truck },
+  { to: "/app/settings", label: tr("Settings"), icon: Settings },
 ];
 
 /** Simple, thumb-friendly shell for customers (bottom tabs on mobile). */
@@ -21,13 +22,13 @@ export function CustomerLayout() {
   const { customers, activeCustomer, activeAccount, canSeeMoney } = useAuth();
   const tabs = baseTabs(canSeeMoney);
   const extra = [
-    { to: "/app/branches", label: "Branches", icon: MapPin },
-    ...(activeAccount ? [{ to: "/app/team", label: ACCOUNT_TYPES[activeAccount.account_type].teamLabel, icon: Users }] : []),
+    { to: "/app/branches", label: tr("Branches"), icon: MapPin },
+    ...(activeAccount ? [{ to: "/app/team", label: tr(ACCOUNT_TYPES[activeAccount.account_type].teamLabel), icon: Users }] : []),
   ];
   if (activeCustomer?.blocked_at && customers.length === 1) {
     return (
       <BlockedScreen
-        title="Account blocked by your supplier"
+        title={tr("Account blocked by your supplier")}
         message={`Reason: ${activeCustomer.block_reason ?? "not given"}. Please contact your water supplier to unblock your account.`}
       />
     );
@@ -37,7 +38,7 @@ export function CustomerLayout() {
       <header className="safe-top sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <Logo size="sm" />
-          <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label={tr("Main")}>
             {[...tabs, ...extra].map((t) => (
               <NavLink key={t.to} to={t.to} end={"end" in t ? Boolean(t.end) : false}
                 className={({ isActive }) => cn("rounded-lg px-3 py-2 text-sm font-medium", isActive ? "bg-secondary text-primary" : "text-slate-600 hover:bg-secondary")}>
@@ -52,7 +53,7 @@ export function CustomerLayout() {
       <main className="mx-auto w-full max-w-3xl px-4 py-5">
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
       </main>
-      <nav data-tour="tabs" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden" aria-label="Main">
+      <nav data-tour="tabs" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden" aria-label={tr("Main")}>
         <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end={t.end}

@@ -14,6 +14,7 @@ import { useOrderItems, useProducts } from "@/lib/products";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Customer, Delivery, Order } from "@/types/db";
 import { ScanCustomer } from "./Profile";
+import { pl, tr } from "@/i18n";
 
 const OPEN = ["pending", "accepted", "preparing", "out_for_delivery"];
 
@@ -110,7 +111,7 @@ export default function ScanDelivery() {
   if (!c) {
     return (
       <Card className="mx-auto max-w-md"><CardContent className="space-y-3 p-5 text-center">
-        <p className="font-semibold">This QR is not one of your customers.</p>
+        <p className="font-semibold">{tr("This QR is not one of your customers.")}</p>
         <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true, state: { scannedId: cid } })} />
       </CardContent></Card>
     );
@@ -121,12 +122,12 @@ export default function ScanDelivery() {
       <div className="mx-auto max-w-md space-y-4">
         <Card><CardContent className="space-y-3 p-5 text-center">
           <ScanLine className="mx-auto h-12 w-12 text-primary" />
-          <p className="text-lg font-bold">Scan {c.customer_name}'s QR sticker</p>
+          <p className="text-lg font-bold">{tr("Scan")}{" "}{c.customer_name}{tr("'s QR sticker")}</p>
           <p className="flex items-start justify-center gap-1 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{c.address}</p>
-          <p className="text-sm text-muted-foreground">At their place, scan the Waterdrop QR sticker to confirm the delivery. Then enter the full and empty cans.</p>
-          <ScanCustomer label="Scan QR to deliver" size="xl" variant="default" className="w-full"
-            onOpen={(cid) => (cid === c.id ? setVerified(true) : toast.error("This QR belongs to another customer. Scan the sticker at this customer's place."))} />
-          <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>Back</Button>
+          <p className="text-sm text-muted-foreground">{tr("At their place, scan the Waterdrop QR sticker to confirm the delivery. Then enter the full and empty cans.")}</p>
+          <ScanCustomer label={tr("Scan QR to deliver")} size="xl" variant="default" className="w-full"
+            onOpen={(cid) => (cid === c.id ? setVerified(true) : toast.error(tr("This QR belongs to another customer. Scan the sticker at this customer's place.")))} />
+          <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>{tr("Back")}</Button>
         </CardContent></Card>
       </div>
     );
@@ -136,11 +137,11 @@ export default function ScanDelivery() {
     return (
       <div className="mx-auto max-w-md space-y-4 text-center">
         <CheckCircle2 className="mx-auto h-16 w-16 text-stock-ok" />
-        <h1 className="text-2xl font-extrabold">Saved for {c.customer_name}</h1>
-        <p className="text-muted-foreground"><b className="text-foreground">{done.full}</b> full can{done.full === 1 ? "" : "s"} given · <b className="text-foreground">{done.empty}</b> empty taken back.
-          {c.user_id || c.account_id ? " The customer is asked to confirm in their app." : ""}</p>
-        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true, state: { scannedId: cid } })} label="Scan next customer" size="xl" variant="default" className="w-full" />
-        <Button variant="outline" className="w-full" asChild><Link to="/supplier/orders"><ClipboardList /> Back to orders</Link></Button>
+        <h1 className="text-2xl font-extrabold">{tr("Saved for")}{" "}{c.customer_name}</h1>
+        <p className="text-muted-foreground"><b className="text-foreground">{done.full}</b>{" "}{tr("full can")}{pl(done.full)}{" "}{tr("given ·")}{" "}<b className="text-foreground">{done.empty}</b>{" "}{tr("empty taken back.")}
+          {c.user_id || c.account_id ? tr(" The customer is asked to confirm in their app.") : ""}</p>
+        <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true, state: { scannedId: cid } })} label={tr("Scan next customer")} size="xl" variant="default" className="w-full" />
+        <Button variant="outline" className="w-full" asChild><Link to="/supplier/orders"><ClipboardList />{" "}{tr("Back to orders")}</Link></Button>
       </div>
     );
   }
@@ -154,29 +155,29 @@ export default function ScanDelivery() {
             <p className="text-lg font-bold">{c.customer_name}{c.branch_name ? ` · ${c.branch_name}` : ""}</p>
             <p className="flex items-start gap-1 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{c.address}</p>
           </div>
-          <Link to={`/supplier/customers/${c.id}`} className="text-sm font-semibold text-primary underline">Open</Link>
+          <Link to={`/supplier/customers/${c.id}`} className="text-sm font-semibold text-primary underline">{tr("Open")}</Link>
         </div>
         <p className="pt-1 text-sm">
-          {order.data ? <>Order: <b>{order.data.quantity} cans</b>{order.data.status === "pending" ? " (will be accepted now)" : ""}</> : "No open order. This is recorded as a direct delivery."}
-          {cansOut.data != null && <> · <b>{cansOut.data}</b> of your cans are there now</>}
+          {order.data ? <>{tr("Order:")}{" "}<b>{order.data.quantity}{" "}{tr("cans")}</b>{order.data.status === "pending" ? tr(" (will be accepted now)") : ""}</> : tr("No open order. This is recorded as a direct delivery.")}
+          {cansOut.data != null && <> · <b>{cansOut.data}</b>{" "}{tr("of your cans are there now")}</>}
         </p>
-        {c.blocked_at && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">This customer is blocked.</p>}
-        {c.payment_hold_at && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">Bill unpaid: ordering is paused for this customer.</p>}
+        {c.blocked_at && <p className="rounded-lg bg-red-50 p-2 text-sm text-red-800">{tr("This customer is blocked.")}</p>}
+        {c.payment_hold_at && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">{tr("Bill unpaid: ordering is paused for this customer.")}</p>}
       </CardContent></Card>
 
-      <Counter label="Full cans given" hint="Refilled cans you handed over" value={fullN} onChange={(n) => { setFull(n); if (empty == null) setEmpty(null); }} />
-      <Counter label="Empty cans taken back" hint="Empty cans you collected for refilling" value={emptyN} onChange={setEmpty} />
+      <Counter label={tr("Full cans given")} hint={tr("Refilled cans you handed over")} value={fullN} onChange={(n) => { setFull(n); if (empty == null) setEmpty(null); }} />
+      <Counter label={tr("Empty cans taken back")} hint={tr("Empty cans you collected for refilling")} value={emptyN} onChange={setEmpty} />
       {products.data?.map((p) => (
         <div key={p.id} className="flex items-center gap-3 rounded-2xl border p-3">
-          <div className="flex-1 text-sm"><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{formatMoney(p.price)} a case</p></div>
+          <div className="flex-1 text-sm"><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{formatMoney(p.price)}{" "}{tr("a case")}</p></div>
           <Button type="button" variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label={`Fewer ${p.name}`} onClick={() => setCases({ ...cases, [p.id]: Math.max(0, caseN(p.id) - 1) })}><Minus /></Button>
           <span className="w-6 text-center font-bold tabular-nums">{caseN(p.id)}</span>
           <Button type="button" variant="outline" size="icon" className="h-10 w-10 rounded-full" aria-label={`More ${p.name}`} onClick={() => setCases({ ...cases, [p.id]: Math.min(1000, caseN(p.id) + 1) })}><Plus /></Button>
         </div>
       ))}
 
-      <Button size="xl" className="w-full" loading={busy} disabled={fullN === 0 && emptyN === 0} onClick={save}><CheckCircle2 /> Save delivery</Button>
-      <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}><ScanLine /> Cancel</Button>
+      <Button size="xl" className="w-full" loading={busy} disabled={fullN === 0 && emptyN === 0} onClick={save}><CheckCircle2 />{" "}{tr("Save delivery")}</Button>
+      <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}><ScanLine />{" "}{tr("Cancel")}</Button>
     </div>
   );
 }

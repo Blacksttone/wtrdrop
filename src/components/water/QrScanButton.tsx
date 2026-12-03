@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/errors";
 import { isNativeApp } from "@/lib/native";
+import { tr } from "@/i18n";
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
@@ -25,7 +26,7 @@ export function QrScanButton({ onResult, label = "Scan QR code", className, size
       const { BarcodeScanner, BarcodeFormat } = await import("@capacitor-mlkit/barcode-scanning");
       const { available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
       if (!available) {
-        toast("Preparing the scanner… this happens only once.");
+        toast(tr("Preparing the scanner… this happens only once."));
         await BarcodeScanner.installGoogleBarcodeScannerModule();
       }
       const { barcodes } = await BarcodeScanner.scan({ formats: [BarcodeFormat.QrCode] });
@@ -89,7 +90,7 @@ function WebScanner({ onClose, onResult, title, hint }: { onClose: () => void; o
   }, []);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={title ?? "Scan supplier QR code"} description={hint ?? "Point the camera at the QR code your supplier shared."}>
+      <DialogContent title={title ?? tr("Scan supplier QR code")} description={hint ?? tr("Point the camera at the QR code your supplier shared.")}>
         {error ? <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : (
           <div className="relative overflow-hidden rounded-xl bg-black">
             <video ref={videoRef} className="aspect-square w-full object-cover" muted playsInline />
