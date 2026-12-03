@@ -173,6 +173,9 @@ export interface Order {
   created_at: string;
   assigned_to?: string | null;
   assigned_at?: string | null;
+  event_name?: string | null;
+  event_address?: string | null;
+  contact_phone?: string | null;
   customers?: Pick<Customer, "customer_name" | "address" | "phone"> & Partial<Pick<Customer, "latitude" | "longitude">>;
 }
 

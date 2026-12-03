@@ -7,6 +7,7 @@ import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfilePhoto } from "@/components/layout/ProfilePhoto";
+import { SupplierCard, useSupplierContact } from "@/components/water/SupplierContact";
 import { resetTours } from "@/components/tour/PageTour";
 import { toast } from "sonner";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet, SheetForm } from "@/components/ui/settings-list";
@@ -75,6 +76,7 @@ export default function CustomerSettings() {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const suggestion = suggestedDailyCans(Number(f.members) || 0);
 
+  const supplierName = useSupplierContact(customer.supplier_id).data?.business_name;
   const household = HOUSEHOLD_TYPES.find((h) => h.value === customer.household_type)?.label;
   const hasLocation = customer.latitude != null && customer.longitude != null;
   const onCount = (["whatsapp", "email", "noncritical"] as const).filter((k) => savedPrefs[k]).length;
@@ -137,6 +139,7 @@ export default function CustomerSettings() {
       </SettingsGroup>
 
       <SettingsGroup title="Delivery">
+        <SettingsSheet icon={Store} label="My water supplier" value={supplierName} title="My water supplier"><SupplierCard supplierId={customer.supplier_id} flat /></SettingsSheet>
         <SettingsSheet icon={Truck} label="Address" onOpen={reset} value={customer.address}>
           {(close) => (
             <SheetForm close={close} onSave={() => save.mutateAsync(undefined)} saving={save.isPending}>

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { CalendarDays, ClipboardList } from "lucide-react";
+import { CalendarDays, ClipboardList, Phone } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -178,6 +178,17 @@ export default function SupplierOrders() {
                   {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : "Any day"}
                   <span className="ml-auto text-xs">{timeAgo(o.created_at)}</span>
                 </p>
+                {o.event_name && (
+                  <div className="mt-2 space-y-0.5 rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950">
+                    <p className="font-semibold">🎉 {o.event_name}</p>
+                    {o.event_address && <p className="text-xs">Deliver at: {o.event_address}</p>}
+                    {o.contact_phone && (
+                      <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline" onClick={() => openExternal(`tel:${o.contact_phone!.replace(/[^\d+]/g, "")}`)}>
+                        <Phone className="h-3 w-3" /> Call {o.contact_phone}
+                      </button>
+                    )}
+                  </div>
+                )}
                 {o.delivery_instructions && <p className="mt-2 rounded-md bg-muted p-2 text-xs">{o.delivery_instructions}</p>}
                 {tab !== "done" && (
                   <div className="mt-2 flex items-center gap-2 text-sm">

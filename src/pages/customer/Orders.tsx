@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Check, Package, Truck } from "lucide-react";
+import { CalendarDays, Check, Package, PartyPopper, Truck } from "lucide-react";
 import * as React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { branchLabel, useAuth, useCustomer } from "@/auth/AuthProvider";
@@ -7,7 +7,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Customer } from "@/types/db";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
+import { Field, Input, Textarea } from "@/components/ui/input";
+import { CallSupplierButton, SupplierCard } from "@/components/water/SupplierContact";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
 import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
@@ -34,7 +35,8 @@ export function NewOrder() {
   const { customers, accounts } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const bulk = params.get("bulk") === "1";
   // Every branch / home the person may order for (all accounts).
   const branches = React.useMemo(() => {
     const list = customers.filter((c) => c.status === "active" && !c.blocked_at);
@@ -93,10 +95,33 @@ export function NewOrder() {
     );
   }
 
+  const modeSwitch = (
+    <div className="mb-4 grid grid-cols-2 rounded-xl bg-muted p-1" role="tablist" aria-label="Order type">
+      {([[false, "Refill"], [true, "Bulk for a function"]] as const).map(([b, text]) => (
+        <button key={text} type="button" role="tab" aria-selected={bulk === b}
+          onClick={() => { const n = new URLSearchParams(params); if (b) n.set("bulk", "1"); else n.delete("bulk"); setParams(n, { replace: true }); }}
+          className={cn("rounded-lg px-3 py-2 text-sm font-semibold transition-colors", bulk === b ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (bulk) {
+    return (
+      <div>
+        <PageHeader title="Bulk order" description="Many cans for a wedding, function, party or office event." />
+        {modeSwitch}
+        <BulkOrderForm customer={customer} picker={picker} placeName={branches.length > 1 ? label(customer) : null} today={today} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader title="Request water" description="Your supplier will bring your water cans and confirm the delivery." />
       <PageTour id="customer-order" steps={TOURS["customer-order"]} />
+      {modeSwitch}
       <Card>
         <CardContent className="space-y-6 p-5">
           {picker}
@@ -166,6 +191,105 @@ export function NewOrder() {
   );
 }
 
+const OCCASIONS = ["Wedding", "Function / party", "Office event", "Religious event", "Construction work", "Other"];
+const QUICK = [10, 20, 50, 100];
+
+/** Bulk order for an event: number of cans, what it is for, the day, where and whom to call. */
+function BulkOrderForm({ customer, picker, placeName, today }: { customer: Customer; picker: React.ReactNode; placeName: string | null; today: string }) {
+  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [qty, setQty] = React.useState(20);
+  const [occasion, setOccasion] = React.useState(OCCASIONS[0]);
+  const [other, setOther] = React.useState("");
+  const [date, setDate] = React.useState(today);
+  const [address, setAddress] = React.useState<string | null>(null);
+  const [phone, setPhone] = React.useState(profile?.phone ?? customer.phone ?? "");
+  const [notes, setNotes] = React.useState("");
+  const [confirming, setConfirming] = React.useState(false);
+  const where = address ?? customer.address;
+  const eventName = occasion === "Other" ? other.trim() : occasion;
+  const price = customer.can_price ? Number(customer.can_price) : null;
+  const place = useAction(() => rpc("place_bulk_order", {
+    p_customer_id: customer.id, p_quantity: qty, p_date: date, p_event_name: eventName,
+    p_event_address: where.trim(), p_contact_phone: phone.trim() || null, p_instructions: notes.trim() || null,
+  }), { success: "Bulk order sent! Your supplier will call you to confirm.", onSuccess: () => { setConfirming(false); qc.invalidateQueries(); navigate("/app/orders"); } });
+  const valid = qty >= 2 && qty <= 1000 && eventName.length > 0 && where.trim().length >= 5;
+
+  return (
+    <Card>
+      <CardContent className="space-y-6 p-5">
+        {picker}
+        <div className="space-y-3 text-center">
+          <p className="text-sm font-medium">How many cans?</p>
+          <div className="flex items-center justify-center gap-4">
+            <Button type="button" variant="outline" size="icon" className="h-12 w-12 rounded-full" aria-label="Fewer cans" onClick={() => setQty(Math.max(2, qty - 5))}><Minus /></Button>
+            <Input aria-label="Number of cans" type="number" inputMode="numeric" min={2} max={1000} value={qty}
+              onChange={(e) => setQty(Math.max(0, Math.min(1000, Number(e.target.value) || 0)))} className="h-14 w-28 text-center text-3xl font-extrabold" />
+            <Button type="button" variant="outline" size="icon" className="h-12 w-12 rounded-full" aria-label="More cans" onClick={() => setQty(Math.min(1000, qty + 5))}><Plus /></Button>
+          </div>
+          <div className="flex justify-center gap-2">
+            {QUICK.map((n) => (
+              <button key={n} type="button" onClick={() => setQty(n)}
+                className={cn("rounded-full border px-3 py-1 text-sm font-semibold", qty === n ? "border-primary bg-primary text-white" : "hover:border-primary/50")}>{n}</button>
+            ))}
+          </div>
+          {price != null && qty >= 2 && <p className="text-xs text-muted-foreground">About ₹{(qty * price).toLocaleString("en-IN")} at ₹{price} a can. You pay only for cans delivered.</p>}
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm font-medium">What is it for?</p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Occasion">
+            {OCCASIONS.map((o) => (
+              <button key={o} type="button" role="radio" aria-checked={occasion === o} onClick={() => setOccasion(o)}
+                className={cn("rounded-full border-2 px-3 py-1.5 text-sm", occasion === o ? "border-primary bg-primary/5 font-semibold text-primary" : "border-border")}>{o}</button>
+            ))}
+          </div>
+          {occasion === "Other" && <Input aria-label="Occasion name" maxLength={80} placeholder="e.g. Temple festival" value={other} onChange={(e) => setOther(e.target.value)} />}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Delivery day" htmlFor="bdate" hint={date === today ? "Today" : formatDate(date, "EEE, d MMM")}>
+            <Input id="bdate" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value || today)} />
+          </Field>
+          <Field label="Contact number on the day" htmlFor="bphone">
+            <Input id="bphone" type="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Where to deliver" htmlFor="baddr" hint="Change it if the function is at a hall or another place">
+          <Textarea id="baddr" maxLength={300} value={where} onChange={(e) => setAddress(e.target.value)} />
+        </Field>
+        <Field label="Anything else? (optional)" htmlFor="bnotes">
+          <Input id="bnotes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Deliver before 7 am, 2nd floor" />
+        </Field>
+
+        <Button size="xl" className="w-full" disabled={!valid} onClick={() => setConfirming(true)}><Truck /> Send bulk order</Button>
+        <p className="text-center text-xs text-muted-foreground">Your supplier confirms availability and may call you.</p>
+      </CardContent>
+      {confirming && (
+        <Dialog open onOpenChange={(o) => !o && setConfirming(false)}>
+          <DialogContent title="Send this bulk order?" description="Please check the details.">
+            <div className="space-y-3 text-sm">
+              <div className="space-y-1 rounded-xl bg-secondary p-3">
+                <p className="text-2xl font-extrabold">{qty} cans</p>
+                <p><b>{eventName}</b> · {date === today ? "Today" : formatDate(date, "EEE, d MMM")}</p>
+                {placeName && <p className="text-xs text-muted-foreground">For {placeName}</p>}
+                <p>{where}</p>
+                {phone && <p>Contact: {phone}</p>}
+                {notes && <p className="text-muted-foreground">{notes}</p>}
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>Change</Button>
+                <Button className="flex-1" loading={place.isPending} onClick={() => place.mutate(undefined)}><Check /> Yes, send</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </Card>
+  );
+}
+
 function Tracker({ status }: { status: OrderStatus }) {
   if (status === "cancelled" || status === "rejected") return null;
   const idx = ORDER_STEPS.indexOf(status);
@@ -193,7 +317,11 @@ export function OrdersList() {
   return (
     <div>
       <PageHeader title="My orders" actions={<Button asChild><Link to="/app/order"><Truck /> Order Water</Link></Button>} />
-      <div className="mb-4 flex gap-2"><Button variant="outline" size="sm" asChild><Link to="/app/deliveries"><Package /> Delivery history</Link></Button></div>
+      <SupplierCard supplierId={customer.supplier_id} className="mb-4" />
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" asChild><Link to="/app/order?bulk=1"><PartyPopper /> Bulk order for a function</Link></Button>
+        <Button variant="outline" size="sm" asChild><Link to="/app/deliveries"><Package /> Delivery history</Link></Button>
+      </div>
       <div className="mb-4"><AutoRefillCard customerId={customer.id} defaultQty={usualRefill(data?.[0]?.quantity, null)} /></div>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Truck} title="No orders yet" description="Place your first order and track it here." action={<Button asChild><Link to="/app/order">Order Water</Link></Button>} />
@@ -214,13 +342,23 @@ export function OrdersList() {
                     {o.scheduled_date ? `Scheduled for ${formatDate(o.scheduled_date, "EEE, d MMM")}` : `Requested for ${formatDate(o.requested_delivery_date, "EEE, d MMM")}`}
                   </p>
                 )}
+                {o.event_name && (
+                  <div className="mt-2 rounded-lg bg-secondary p-2 text-sm">
+                    <p className="font-semibold">{o.event_name}</p>
+                    {o.event_address && <p className="text-xs text-muted-foreground">{o.event_address}</p>}
+                    {o.contact_phone && <p className="text-xs text-muted-foreground">Contact {o.contact_phone}</p>}
+                  </div>
+                )}
                 {o.status_reason && (o.status === "rejected" || o.status === "cancelled") && <p className="mt-2 text-sm text-muted-foreground">Reason: {o.status_reason}</p>}
                 <Tracker status={o.status} />
                 {o.status === "delivered" && <p className="mt-3 text-sm"><Link to="/app/deliveries" className="font-semibold text-primary">Confirm received cans →</Link></p>}
-                {canCustomerCancel(o.status) && (
-                  <Button variant="outline" size="sm" className="mt-3" loading={cancel.isPending && cancel.variables === o.id}
-                    onClick={() => { if (confirm("Cancel this order?")) cancel.mutate(o.id); }}>Cancel order</Button>
-                )}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {!["delivered", "cancelled", "rejected"].includes(o.status) && <CallSupplierButton supplierId={o.supplier_id} />}
+                  {canCustomerCancel(o.status) && (
+                    <Button variant="outline" size="sm" loading={cancel.isPending && cancel.variables === o.id}
+                      onClick={() => { if (confirm("Cancel this order?")) cancel.mutate(o.id); }}>Cancel order</Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))}

@@ -16,6 +16,7 @@ import { StockCheckCard } from "./StockCheckCard";
 import { BranchesOverview } from "./BranchesOverview";
 import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
 import { WaterQualityCard } from "@/components/water/Quality";
+import { SupplierCard } from "@/components/water/SupplierContact";
 import { updateWidget } from "@/lib/widget";
 import * as React from "react";
 import { useCansWithCustomer } from "@/components/water/CanControls";
@@ -164,6 +165,7 @@ export default function CustomerHome() {
           </Card>
         </Link>}
       </div>
+      <SupplierCard supplierId={customer.supplier_id} />
       <WaterQualityCard customerId={customer.id} />
     </div>
   );
