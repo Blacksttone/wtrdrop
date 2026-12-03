@@ -1,7 +1,8 @@
-import { Pointer, X } from "lucide-react";
+import { X } from "lucide-react";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export interface TourStep {
   /** `data-tour` value of the element to point at; leave out for a centred card. */
@@ -41,6 +42,10 @@ function findTarget(name?: string): HTMLElement | null {
 export function PageTour({ id, steps, delay = 700 }: { id: string; steps: TourStep[]; delay?: number }) {
   const [i, setI] = React.useState<number | null>(null);
   const [list, setList] = React.useState<TourStep[]>([]);
+  const [closing, setClosing] = React.useState(false);
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const [cardH, setCardH] = React.useState(0);
+  React.useLayoutEffect(() => { if (cardRef.current) setCardH(cardRef.current.offsetHeight); }, [i, list]);
   const [rect, setRect] = React.useState<Rect | null>(null);
 
   React.useEffect(() => {
@@ -66,58 +71,60 @@ export function PageTour({ id, steps, delay = 700 }: { id: string; steps: TourSt
     const tall = el.getBoundingClientRect().height > window.innerHeight * 0.45;
     if (tall) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 84, behavior: "smooth" });
     else el.scrollIntoView({ block: "center", behavior: "smooth" });
+    let raf = 0;
     const measure = () => {
-      const r = el.getBoundingClientRect();
-      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+      });
     };
     measure();
-    const t = window.setTimeout(measure, 450);
+    const t = window.setTimeout(measure, 500);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
-    return () => { window.clearTimeout(t); window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure, true); };
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(t); window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure, true); };
   }, [step]);
 
   if (!step || i == null) return null;
-  const finish = () => { markSeen(id); setI(null); };
+  const finish = () => {
+    markSeen(id);
+    setClosing(true);
+    window.setTimeout(() => { setI(null); setClosing(false); }, 260);
+  };
   const last = i === list.length - 1;
-  const pad = 6;
+  const pad = 8;
   const vh = window.innerHeight;
   const vw = window.innerWidth;
-  const CARD = 200; // about the card's height
-  const GAP = 16;
-  // Highlight only the part of the element that is on screen.
-  const hl = rect && {
-    top: Math.max(rect.top - pad, 8),
-    bottom: Math.min(rect.top + rect.height + pad, vh - 8),
-    left: rect.left - pad, width: rect.width + pad * 2,
-  };
+  const CARD = cardH || 190;
+  const GAP = 14;
+  // Highlight only the part of the element that is on screen. With nothing to show, the
+  // spotlight shrinks to a point in the middle, so moving between steps stays one smooth motion.
+  const hl = rect
+    ? { top: Math.max(rect.top - pad, 8), bottom: Math.min(rect.top + rect.height + pad, vh - 8), left: rect.left - pad, width: rect.width + pad * 2 }
+    : { top: vh / 2, bottom: vh / 2, left: vw / 2, width: 0 };
   let cardTop: number;
-  if (!hl) cardTop = vh / 2 - CARD / 2;
-  else if (hl.bottom + GAP + CARD <= vh - 8) cardTop = hl.bottom + 16;
-  else if (hl.top - 16 - CARD >= 8) cardTop = hl.top - 16 - CARD;
-  else cardTop = vh - CARD - 16; // tall section: card sits over its lower part
-  // The hand always points up and "taps" the highlighted thing (its middle, or near the top of a tall one).
-  const handTop = hl ? Math.min((hl.bottom - hl.top) > 160 ? hl.top + 56 : (hl.top + hl.bottom) / 2 - 6, vh - 60) : null;
-  const handLeft = rect ? Math.max(8, Math.min(rect.left + rect.width / 2 - 18, vw - 48)) : 0;
+  if (!rect) cardTop = vh / 2 - CARD / 2;
+  else if (hl.bottom + GAP + CARD <= vh - 12) cardTop = hl.bottom + GAP;
+  else if (hl.top - GAP - CARD >= 12) cardTop = hl.top - GAP - CARD;
+  else cardTop = vh - CARD - 20; // tall section: card sits over its lower part
 
   return createPortal(
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`Guide: ${step.title}`}>
-      {hl ? (
-        <div className="pointer-events-none absolute rounded-xl ring-2 ring-white transition-all duration-300"
-          style={{ top: hl.top, left: hl.left, width: hl.width, height: Math.max(hl.bottom - hl.top, 24), boxShadow: "0 0 0 9999px rgba(15,23,42,0.62)" }} />
-      ) : <div className="absolute inset-0 bg-slate-900/60" />}
-      {handTop != null && (
-        <Pointer aria-hidden className="wd-tour-hand pointer-events-none absolute h-9 w-9 fill-white text-primary drop-shadow-lg"
-          style={{ top: handTop, left: handLeft }} />
-      )}
-      <div className="absolute inset-x-4 mx-auto max-w-sm rounded-2xl bg-card p-4 shadow-2xl" style={{ top: Math.max(8, cardTop) }}>
-        <div className="flex items-start justify-between gap-3">
-          <p className="font-semibold">{step.title}</p>
-          <button type="button" className="-m-1 rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Skip guide" onClick={finish}><X className="h-4 w-4" /></button>
+    <div className={cn("wd-tour fixed inset-0 z-[60]", closing ? "wd-tour-out" : "wd-tour-in")} role="dialog" aria-modal="true" aria-label={`Guide: ${step.title}`}>
+      <div className={cn("wd-tour-spot pointer-events-none absolute rounded-2xl", rect && "wd-tour-glow")}
+        style={{ top: hl.top, left: hl.left, width: hl.width, height: Math.max(hl.bottom - hl.top, 0), boxShadow: "0 0 0 9999px rgba(15,23,42,0.6)" }} />
+      <div ref={cardRef} className="wd-tour-card absolute inset-x-4 mx-auto max-w-sm rounded-2xl bg-card p-4 shadow-2xl" style={{ top: Math.max(12, cardTop) }}>
+        <div key={i} className="wd-tour-step">
+          <div className="flex items-start justify-between gap-3">
+            <p className="font-semibold">{step.title}</p>
+            <button type="button" className="-m-1 rounded p-1 text-muted-foreground hover:bg-secondary" aria-label="Skip guide" onClick={finish}><X className="h-4 w-4" /></button>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">{step.text}</p>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{step.text}</p>
         <div className="mt-3 flex items-center gap-2">
-          <span className="flex-1 text-xs text-muted-foreground">{i + 1} of {list.length}</span>
+          <div className="flex flex-1 gap-1" aria-label={`${i + 1} of ${list.length}`}>
+            {list.map((_, k) => <span key={k} className={cn("h-1.5 rounded-full transition-all duration-300", k === i ? "w-5 bg-primary" : "w-1.5 bg-slate-300")} />)}
+          </div>
           {i > 0 && <Button size="sm" variant="ghost" onClick={() => setI(i - 1)}>Back</Button>}
           <Button size="sm" onClick={() => (last ? finish() : setI(i + 1))}>{last ? "Got it" : "Next"}</Button>
         </div>

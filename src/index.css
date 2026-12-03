@@ -58,7 +58,13 @@
   .wd-water-rise, .wd-wave-back, .wd-wave-front, .wd-bubble, .wd-welcome-pop, .wd-welcome-up { animation: none; }
 }
 
-/* Page guide: the pointing hand taps up and down. */
-@keyframes wd-tour-tap { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
-.wd-tour-hand { animation: wd-tour-tap 1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .wd-tour-hand { animation: none; } }
+/* Page guide: one smooth motion between steps. */
+.wd-tour-spot, .wd-tour-card { transition: top .45s cubic-bezier(.22,1,.36,1), left .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), height .45s cubic-bezier(.22,1,.36,1); }
+.wd-tour-glow { animation: wd-tour-glow 2.4s ease-in-out infinite; }
+@keyframes wd-tour-glow { 0%, 100% { outline: 2px solid rgba(255,255,255,.95); outline-offset: 0; } 50% { outline: 2px solid rgba(255,255,255,.55); outline-offset: 4px; } }
+.wd-tour-step { animation: wd-tour-step .35s cubic-bezier(.22,1,.36,1) both; }
+@keyframes wd-tour-step { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.wd-tour-in { animation: wd-tour-fade .3s ease-out both; }
+.wd-tour-out { animation: wd-tour-fade .25s ease-in reverse both; }
+@keyframes wd-tour-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wd-tour-spot, .wd-tour-card { transition: none; } .wd-tour-glow, .wd-tour-step, .wd-tour-in, .wd-tour-out { animation: none; } }
