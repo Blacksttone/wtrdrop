@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { UserRound, BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
+import { FileBadge, UserRound, BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
 import * as React from "react";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { resetTours } from "@/components/tour/PageTour";
 import { toast } from "sonner";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet, SheetForm } from "@/components/ui/settings-list";
 import { LocationCard } from "@/components/water/LocationControls";
-import { MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
+import { GstinCard, MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { MyQrCard } from "@/components/water/MyQrCard";
 import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { customerQrUrl } from "@/lib/qr";
@@ -38,7 +38,7 @@ const fromCustomer = (c: Customer) => ({
 
 export default function CustomerSettings() {
   const customer = useCustomer();
-  const { profile, refresh, signOut, activeAccount, accountRole, canSeeMoney } = useAuth();
+  const { profile, refresh, signOut, activeAccount, accountRole, canSeeMoney, customers } = useAuth();
   const canAdmin = canSeeMoney;
   const [acc, setAcc] = React.useState({ name: activeAccount?.name ?? "", type: (activeAccount?.account_type ?? "home") as AccountType });
   const saveAccount = useAction(() => rpc("update_customer_account", { p_account_id: activeAccount!.id, p_name: acc.name, p_type: acc.type }), {
@@ -205,6 +205,14 @@ export default function CustomerSettings() {
               )}
             </SettingsSheet>
           )}
+          {canAdmin && (() => {
+            const head = customers.find((x) => x.id === (customer.bill_to_customer_id ?? customer.id)) ?? customer;
+            return (
+              <SettingsSheet icon={FileBadge} label="GST number" value={head.gstin || "Not added"} title="GST number">
+                <GstinCard customerId={head.id} value={head.gstin} onSaved={() => refresh()} />
+              </SettingsSheet>
+            );
+          })()}
           <SettingsLink to="/app/branches" icon={MapPin} label="Branches & homes" />
           <SettingsLink to="/app/team" icon={Users} label={`${ACCOUNT_TYPES[activeAccount.account_type].teamLabel} members`} />
           {canAdmin && <SettingsLink to={`/onboarding/customer?add=1&account=${activeAccount.id}`} icon={Plus} label="Add a branch / supplier" />}

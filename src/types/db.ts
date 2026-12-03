@@ -94,6 +94,7 @@ export interface Customer {
   auto_consumption_time: string;
   timezone: string;
   low_stock_threshold: number;
+  gstin?: string | null;
   critical_threshold: number;
   safety_stock: number;
   opening_balance: number;
@@ -267,7 +268,7 @@ export interface Invoice {
     business_code?: string;
     tax_label?: string;
   };
-  customer_snapshot: { customer_name: string; address: string; phone?: string | null; branch_name?: string | null; branches?: string[] | null };
+  customer_snapshot: { customer_name: string; address: string; phone?: string | null; branch_name?: string | null; branches?: string[] | null; gstin?: string | null };
   superseded_by: string | null;
   platform_fee: number;
   pay_later_at: string | null;

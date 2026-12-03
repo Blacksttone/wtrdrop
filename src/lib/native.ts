@@ -59,7 +59,10 @@ function blobToBase64(blob: Blob): Promise<string> {
 export async function saveOrShareFile(blob: Blob, filename: string, title = filename): Promise<void> {
   if (isNativeApp) {
     const safeName = filename.replace(/[^\w.-]+/g, "_");
-    const written = await Filesystem.writeFile({ path: safeName, data: await blobToBase64(blob), directory: Directory.Cache });
+    const written = await Filesystem.writeFile({ path: safeName, data: await blobToBase64(blob), directory: Directory.Cache, recursive: true });
+    // Make sure the whole file reached the disk before handing it to another app.
+    const info = await Filesystem.stat({ path: safeName, directory: Directory.Cache }).catch(() => null);
+    if (info && Number(info.size) !== blob.size) throw new Error("Could not save the file. Please try again.");
     await Share.share({ title, files: [written.uri], dialogTitle: title });
     return;
   }

@@ -15,7 +15,7 @@ import { StatusBadge } from "@/components/water/StatusBadge";
 import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { LocationCard } from "@/components/water/LocationControls";
-import { MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
+import { GstinCard, MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
 import { SupplierAdvance, SupplierBillHold } from "@/components/water/BillHold";
 import { SellBottlesDialog } from "@/components/water/SellBottles";
 import { StickerButton } from "@/components/water/QrSticker";
@@ -158,6 +158,7 @@ export default function CustomerDetail() {
       {!c.bill_to_customer_id && <SupplierBillHold customerId={c.id} onHold={Boolean(c.payment_hold_at)} canManage={canManage} />}
       <WeeklyCansCard customerId={c.id} value={c.weekly_required_cans} forSupplier />
       <MinimumCansCard customerId={c.id} value={c.low_stock_threshold} forSupplier />
+      {!c.bill_to_customer_id && <GstinCard customerId={c.id} value={c.gstin} forSupplier />}
       <LocationCard customer={c} forSupplier />
       <Card><CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
         <p className="min-w-0 flex-1"><b>QR sticker</b> · print and stick it where this customer keeps the cans. Scan it after each refill.</p>

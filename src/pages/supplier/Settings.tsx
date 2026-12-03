@@ -65,7 +65,7 @@ function BusinessCard({ part }: { part: "profile" | "payment" }) {
         </Field>
       </div> : <div className="grid gap-3 sm:grid-cols-2">
         <Field label="UPI ID" htmlFor="upi"><Input id="upi" value={f.upi_id ?? ""} onChange={set("upi_id")} /></Field>
-        <Field label="GSTIN" htmlFor="gst"><Input id="gst" value={f.gstin ?? ""} onChange={set("gstin")} /></Field>
+        <Field label="GSTIN (printed on bills)" htmlFor="gst" hint="With a GSTIN and a tax rate, bills show as TAX INVOICE with CGST + SGST"><Input id="gst" maxLength={15} className="uppercase" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} /></Field>
         <Field label="Bank name" htmlFor="bk"><Input id="bk" value={f.bank_name ?? ""} onChange={set("bank_name")} /></Field>
         <Field label="Account number" htmlFor="ac"><Input id="ac" value={f.account_number ?? ""} onChange={set("account_number")} /></Field>
         <Field label="IFSC" htmlFor="ifsc"><Input id="ifsc" value={f.ifsc ?? ""} onChange={set("ifsc")} /></Field>
@@ -168,7 +168,7 @@ export default function SupplierSettingsPage() {
       </div>
       <SettingsGroup title="Business">
         <SettingsSheet icon={Store} label="Business profile" value={supplier.owner_name}><BusinessCard part="profile" /></SettingsSheet>
-        <SettingsSheet icon={Landmark} label="Payment details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
+        <SettingsSheet icon={Landmark} label="Payment & GST details" title="Payment & GST details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
         <SettingsSheet icon={QrCode} label="Invitation links"><InvitesCard /></SettingsSheet>
       </SettingsGroup>
       {s.isLoading ? <LoadingState rows={2} /> : s.error || !st ? <ErrorState error={s.error} onRetry={s.refetch} /> : (

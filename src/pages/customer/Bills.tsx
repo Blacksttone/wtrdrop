@@ -32,7 +32,7 @@ export function InvoiceDetail({ invoice, onClose }: { invoice: Invoice; onClose:
   const outstanding = Math.max(Number(invoice.amount_due) - Number(invoice.amount_paid), 0);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`${formatDate(invoice.billing_period_start, "MMMM yyyy")} water bill`} description={`Bill no. ${invoice.invoice_number}`} className="sm:max-w-2xl">
+      <DialogContent title={`${formatDate(invoice.billing_period_start, "MMMM yyyy")} water bill`} description={[`Bill no. ${invoice.invoice_number}`, invoice.supplier_snapshot.billing_info?.gstin && `Supplier GSTIN ${invoice.supplier_snapshot.billing_info.gstin}`, invoice.customer_snapshot.gstin && `Your GSTIN ${invoice.customer_snapshot.gstin}`].filter(Boolean).join(" · ")} className="sm:max-w-2xl">
         {/* 1. What to pay, by when */}
         <div className={cn("rounded-2xl p-4 text-center", outstanding > 0 ? (invoice.status === "overdue" ? "bg-red-50 text-red-900" : "bg-sky-50 text-sky-950") : "bg-emerald-50 text-emerald-900")}>
           <p className="text-sm font-medium">{outstanding > 0 ? "To pay" : "Fully paid"}</p>

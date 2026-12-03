@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarRange, Minus, Plus, ShieldAlert } from "lucide-react";
+import { CalendarRange, FileBadge, Minus, Plus, ShieldAlert } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAction } from "@/lib/hooks";
 import { rpc } from "@/lib/supabase";
 
@@ -88,6 +89,44 @@ export function MinimumCansCard({ customerId, value, forSupplier = false, onSave
               <span className="w-16 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{n}</span>
               <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" aria-label="One more" onClick={() => setN(Math.min(100, n + 1))}><Plus /></Button>
             </div>
+            <div className="flex gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Customer's GSTIN (shops and companies) printed on their bills. Customer admins and the supplier can set it. */
+export function GstinCard({ customerId, value, forSupplier = false, onSaved }: {
+  customerId: string; value: string | null | undefined; forSupplier?: boolean; onSaved?: () => void;
+}) {
+  const qc = useQueryClient();
+  const [editing, setEditing] = React.useState(false);
+  const [v, setV] = React.useState(value ?? "");
+  React.useEffect(() => { if (!editing) setV(value ?? ""); }, [value, editing]);
+  const save = useAction(() => rpc("set_customer_gstin", { p_customer_id: customerId, p_gstin: v.trim() || null }), {
+    success: "GST number saved",
+    onSuccess: () => { qc.invalidateQueries(); setEditing(false); onSaved?.(); },
+  });
+  return (
+    <Card>
+      <CardContent className="space-y-3 p-4">
+        <div className="flex items-start gap-3">
+          <FileBadge className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div className="flex-1 text-sm">
+            <p className="font-semibold">GST number (GSTIN)</p>
+            <p className="text-muted-foreground">{value ? <b className="tracking-wide text-foreground">{value}</b> : forSupplier ? "Not added. Add it if this customer needs GST bills." : "Add it if your shop or company needs GST bills."}</p>
+          </div>
+          {!editing && <Button size="sm" variant="outline" onClick={() => setEditing(true)}>{value ? "Change" : "Add"}</Button>}
+        </div>
+        {editing && (
+          <div className="space-y-2">
+            <Input aria-label="GSTIN" maxLength={15} placeholder="33ABCDE1234F1Z5" className="uppercase tracking-wide" value={v} onChange={(e) => setV(e.target.value.toUpperCase())} />
+            <p className="text-xs text-muted-foreground">15 characters. Leave empty to remove. Shown on bills made from now on.</p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>Cancel</Button>
               <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button>
