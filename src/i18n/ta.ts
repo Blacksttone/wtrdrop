@@ -792,4 +792,7 @@ export const ta: Record<string, string> = {
   "· Supplier recorded": "· சப்ளையர் பதிவு",
   "· due": "· கடைசி நாள்",
   "· valid till": "· செல்லுபடி தேதி",
+  "Has {n} {cans} now": "இப்போது {n} {cans} உள்ளது",
+  "Runs out {date}": "தீரும் நாள் {date}",
+  "{n} of your {cans} with them": "உங்கள் {n} {cans} அவர்களிடம்",
 };

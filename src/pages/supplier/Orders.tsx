@@ -22,13 +22,13 @@ import { useCustomerList } from "./dialogs";
 import { sortByPriority } from "@/lib/domain/priority";
 import { openExternal } from "@/lib/native";
 import { directionsUrl } from "@/lib/location";
-import { AlertTriangle, MapPin, ScanLine } from "lucide-react";
+import { AlertTriangle, Droplet, MapPin, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
 import { itemsText, useOrderItems, useProducts } from "@/lib/products";
 import { UserRound } from "lucide-react";
-import { pl, tr } from "@/i18n";
+import { cansWord, pl, tr } from "@/i18n";
 
 const TABS = [
   { key: "open", label: "Open", statuses: OPEN_STATUSES },
@@ -172,6 +172,25 @@ export default function SupplierOrders() {
                   </div>
                   <StatusBadge status={o.status} />
                 </div>
+                {tab !== "done" && (() => {
+                  const c = customers.data?.find((x) => x.id === o.customer_id);
+                  if (!c) return null;
+                  return (
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm" data-testid="order-stock">
+                      <span className={cn("inline-flex items-center gap-1 font-semibold",
+                        !c.stock_confirmed ? "text-muted-foreground" : c.level === "critical" ? "text-stock-critical" : c.level === "low" ? "text-stock-low" : "text-stock-ok")}>
+                        <Droplet className="h-4 w-4" />
+                        {c.stock_confirmed ? tr("Has {n} {cans} now", { n: c.current_stock, cans: cansWord(c.current_stock) }) : tr("Stock unknown")}
+                      </span>
+                      {c.stock_confirmed && c.predicted_empty_date && (
+                        <span className="text-xs text-muted-foreground">{tr("Runs out {date}", { date: formatDate(c.predicted_empty_date, "EEE d MMM") })}</span>
+                      )}
+                      {c.cans_out > 0 && (
+                        <span className="text-xs text-muted-foreground">{tr("{n} of your {cans} with them", { n: c.cans_out, cans: cansWord(c.cans_out) })}</span>
+                      )}
+                    </div>
+                  );
+                })()}
                 <p className="mt-3 text-2xl font-extrabold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <Badge>{tr("Bulk")}</Badge>}</p>
                 {(() => { const its = items.data?.filter((i) => i.order_id === o.id) ?? []; return its.length ? <p className="text-sm font-semibold text-primary">+ {itemsText(its, products.data)}</p> : null; })()}
                 <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
