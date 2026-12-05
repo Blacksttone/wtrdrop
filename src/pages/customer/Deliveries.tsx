@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Minus, PackageCheck, Plus } from "lucide-react";
+import { CheckCircle2, PackageCheck } from "lucide-react";
 import * as React from "react";
 import { useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -15,33 +15,51 @@ import { rpc } from "@/lib/supabase";
 import type { Delivery } from "@/types/db";
 import { Stars } from "@/components/water/Stars";
 import { useCustomerFeedback } from "@/lib/feedback";
-import { pl, tr } from "@/i18n";
+import { cansWord, tr } from "@/i18n";
 
 function ConfirmDialog({ delivery, onClose }: { delivery: Delivery; onClose: () => void }) {
   const qc = useQueryClient();
-  const [qty, setQty] = React.useState(delivery.actual_quantity);
+  const sent = delivery.actual_quantity;
+  // Most of the time the count is right: one tap. Only if it differs, type the number you got.
+  const [different, setDifferent] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
   const [note, setNote] = React.useState("");
+  const qty = different ? Math.max(0, Math.min(1000, Number(typed) || 0)) : sent;
   const confirm = useAction(
     () => rpc("confirm_delivery", { p_delivery_id: delivery.id, p_received_quantity: qty, p_note: note || null }),
-    { success: `${qty} cans added to your stock`, onSuccess: () => { qc.invalidateQueries(); onClose(); } },
+    { success: tr("{n} {cans} added to your stock", { n: qty, cans: cansWord(qty) }), onSuccess: () => { qc.invalidateQueries(); onClose(); } },
   );
-  const short = qty < delivery.actual_quantity;
+  const changed = different && typed !== "" && qty !== sent;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={tr("How many cans did you receive?")} description={`Your supplier recorded ${delivery.actual_quantity} cans on ${formatDate(delivery.delivery_date)}. Count the full cans and confirm.`}>
-        <div className="flex items-center justify-center gap-4 py-2">
-          <Button variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={() => setQty(Math.max(0, qty - 1))} aria-label={tr("Fewer")}><Minus /></Button>
-          <Input aria-label={tr("Cans received")} type="number" min={0} max={1000} value={qty} onChange={(e) => setQty(Math.max(0, Math.min(1000, Number(e.target.value) || 0)))} className="h-16 w-28 text-center text-3xl font-bold" />
-          <Button variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={() => setQty(Math.min(1000, qty + 1))} aria-label={tr("More")}><Plus /></Button>
+      <DialogContent title={tr("Check your cans once")} description={tr("Your supplier delivered on {date}.", { date: formatDate(delivery.delivery_date) })}>
+        <div className="rounded-2xl bg-primary/5 py-5 text-center">
+          <p className="text-5xl font-extrabold text-primary">{sent}</p>
+          <p className="mt-1 text-sm font-medium">{tr("full {cans} delivered", { cans: cansWord(sent) })}</p>
         </div>
-        {short && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("That's")}{" "}{delivery.actual_quantity - qty}{" "}{tr("fewer than recorded. Your supplier will be notified and you'll only be billed for")}{" "}{qty}.</p>}
-        <Field label={tr("Note (optional)")} htmlFor="note" className="mt-4">
-          <Input id="note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={short ? tr("e.g. 2 cans were missing") : ""} />
-        </Field>
-        <p className="mt-3 text-xs text-muted-foreground">{tr("Confirmation can't be changed later; your supplier can correct mistakes with an adjustment.")}</p>
-        <Button size="lg" className="mt-4 w-full" loading={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
-          <CheckCircle2 />{" "}{tr("Confirm")}{" "}{qty}{" "}{tr("can")}{pl(qty)}{" "}{tr("received")}
-        </Button>
+        <p className="mt-3 text-sm text-muted-foreground">{tr("Please count the full cans at your place once. If the count is right, confirm.")}</p>
+        {!different ? (
+          <>
+            <Button size="lg" className="mt-4 w-full" loading={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
+              <CheckCircle2 />{" "}{tr("Yes, I got {n} {cans}", { n: sent, cans: cansWord(sent) })}
+            </Button>
+            <Button variant="ghost" className="mt-1 w-full" onClick={() => setDifferent(true)}>{tr("The count is different")}</Button>
+          </>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <Field label={tr("How many full cans did you get?")} htmlFor="got">
+              <Input id="got" type="number" inputMode="numeric" min={0} max={1000} autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} className="h-14 text-center text-2xl font-bold" />
+            </Field>
+            {changed && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{tr("Your supplier will be told, and you'll be billed only for {n} {cans}.", { n: qty, cans: cansWord(qty) })}</p>}
+            <Field label={tr("Note (optional)")} htmlFor="note">
+              <Input id="note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            </Field>
+            <Button size="lg" className="w-full" disabled={typed === ""} loading={confirm.isPending} onClick={() => confirm.mutate(undefined)}>
+              <CheckCircle2 />{" "}{tr("Confirm {n} {cans}", { n: qty, cans: cansWord(qty) })}
+            </Button>
+            <Button variant="ghost" className="w-full" onClick={() => { setDifferent(false); setTyped(""); }}>{tr("Back")}</Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

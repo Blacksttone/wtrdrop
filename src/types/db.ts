@@ -331,7 +331,7 @@ export interface PredictionJson {
   stock_confirmed: boolean;
   level: StockLevel;
   avg_daily_consumption: number | null;
-  basis: "history" | "weekly" | "configured" | null;
+  basis: "history" | "deliveries" | "blend" | "weekly" | "configured" | null;
   weekly_required_cans?: number | null;
   days_with_data: number;
   days_remaining: number | null;

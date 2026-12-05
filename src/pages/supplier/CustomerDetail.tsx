@@ -166,7 +166,7 @@ export default function CustomerDetail() {
       </CardContent></Card>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Current stock" value={p?.stock_confirmed ? `${p.current_stock} cans` : "Unconfirmed"} hint={p && <LevelPill level={p.level} />} />
-        <StatCard label="Runs out" value={p?.predicted_empty_date ? formatDate(p.predicted_empty_date, "d MMM") : "—"} hint={p?.avg_daily_consumption ? `${p.avg_daily_consumption} cans/day (${p.basis})` : "No usage data"} />
+        <StatCard label="Runs out" value={p?.predicted_empty_date ? formatDate(p.predicted_empty_date, "d MMM") : "—"} hint={p?.avg_daily_consumption ? `${p.avg_daily_consumption} cans/day (${({ history: "usage log, 2 months", deliveries: "deliveries, 2 months", blend: "usage + deliveries, 2 months", weekly: "weekly cans", configured: "set value" } as Record<string, string>)[p.basis ?? ""] ?? p.basis})` : "No usage data"} />
         <StatCard label="Recommended order" value={p?.order_now ? `${p.recommended_order_quantity} cans` : "Not needed"} tone={p?.order_now ? "low" : "ok"} />
         <CansWithCustomerCard customerId={c.id} canCorrect={canManage} />
         {canManage && <StatCard label="Balance" value={formatMoney(summary.data?.outstanding_balance)} hint={summary.data && `+ ${formatMoney(summary.data.unbilled.amount)} unbilled`} />}

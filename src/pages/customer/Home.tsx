@@ -91,7 +91,9 @@ export default function CustomerHome() {
                   </div>
                   <div className="col-span-2 text-xs text-muted-foreground">
                     {tr("Average use {n} cans/day", { n: p.avg_daily_consumption ?? 0 })}
-                    {p.basis === "configured" ? tr(" (your setting — log daily usage for better accuracy)") : p.basis === "weekly" ? tr(" (from your weekly cans)") : tr(" (last {n} days)", { n: p.days_with_data })}.
+                    {p.basis === "configured" ? tr(" (your setting — log daily usage for better accuracy)") : p.basis === "weekly" ? tr(" (from your weekly cans)")
+                      : p.basis === "deliveries" ? tr(" (from cans delivered in the last 2 months)") : p.basis === "blend" ? tr(" (your usage and cans delivered, last 2 months)")
+                      : tr(" (your usage, last 2 months)")}.
                     {customer.weekly_required_cans ? <>{" "}{tr("Weekly need:")}{" "}<b className="text-foreground">{tr("{n} cans", { n: customer.weekly_required_cans })}</b>.</> : <> <Link to="/app/settings" className="font-semibold text-primary underline">{tr("Set weekly cans")}</Link></>}
                   </div>
                 </div>
