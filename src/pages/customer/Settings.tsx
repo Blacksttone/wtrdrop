@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { FileBadge, UserRound, BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
+import { FileBadge, IndianRupee, UserRound, BookOpen, RotateCcw, ScrollText, Bell, Building2, CalendarRange, Droplets, Home as HomeIcon, LogOut, MapPin, MessageSquareWarning, Plus, QrCode, ShieldAlert, Store, Trash2, Truck, Users } from "lucide-react";
 import * as React from "react";
 import { ACCOUNT_TYPES, useAuth, useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -215,6 +215,7 @@ export default function CustomerSettings() {
               </SettingsSheet>
             );
           })()}
+          <SettingsLink to="/app/waterdrop-fee" icon={IndianRupee} label={tr("Waterdrop fee")} />
           <SettingsLink to="/app/branches" icon={MapPin} label={tr("Branches & homes")} />
           <SettingsLink to="/app/team" icon={Users} label={tr("{team} members", { team: tr(ACCOUNT_TYPES[activeAccount.account_type].teamLabel) })} />
           {canAdmin && <SettingsLink to={`/onboarding/customer?add=1&account=${activeAccount.id}`} icon={Plus} label={tr("Add a branch / supplier")} />}

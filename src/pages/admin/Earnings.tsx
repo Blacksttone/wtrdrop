@@ -12,17 +12,35 @@ import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import type { PlatformInvoiceRow, PlatformPricing } from "@/types/db";
 
-const PRICE_FIELDS: [keyof PlatformPricing, string, string][] = [
-  ["home_fee", "Home (per home)", "per month"],
-  ["store_branch_fee", "Store (per branch)", "per month"],
-  ["company_single_fee", "Company with 1 branch", "per month"],
-  ["company_head_fee", "Company 2+ branches: first branch", "per month"],
-  ["company_extra_branch_fee", "Company 2+ branches: each other branch", "per month"],
-  ["supplier_fee", "Supplier subscription", "per month"],
-  ["coworker_fee", "Per supplier co-worker", "per month"],
+export const PRICE_GROUPS: { title: string; fields: [keyof PlatformPricing, string, string][] }[] = [
+  { title: "Supplier plans", fields: [
+    ["sup_t1_max", "Plan 1: up to (home customers)", "customers"],
+    ["sup_t1_fee", "Plan 1 fee", "₹ a month"],
+    ["sup_t2_max", "Plan 2: up to (home customers)", "customers"],
+    ["sup_t2_fee", "Plan 2 fee", "₹ a month"],
+    ["sup_t3_per_customer", "Plan 3: per home customer", "₹ × all home customers"],
+    ["sup_store_fee", "Per store customer", "₹ a month"],
+    ["sup_company_fee", "Per company customer", "₹ a month"],
+  ] },
+  { title: "Home customers", fields: [
+    ["home_t1_free", "Free cans (supplier on plan 1)", "cans a month"],
+    ["home_t1_fee", "Fee above that (plan 1)", "₹ a month"],
+    ["home_t2_free", "Free cans (plan 2)", "cans a month"],
+    ["home_t2_fee", "Fee above that (plan 2)", "₹ a month"],
+    ["home_t3_free", "Free cans (plan 3)", "cans a month"],
+    ["home_t3_fee", "Fee above that (plan 3)", "₹ a month"],
+  ] },
+  { title: "Stores & companies", fields: [
+    ["store_base_cans", "Store: flat fee up to", "cans a month"],
+    ["store_base_fee", "Store flat fee", "₹ a month"],
+    ["store_per_can", "Store above that: per can", "₹ × all cans"],
+    ["company_per_can", "Company: per can", "₹ × cans"],
+  ] },
 ];
+const PRICE_FIELDS = PRICE_GROUPS.flatMap((g) => g.fields);
 
-function PricingCard() {
+
+export function PricingCard() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["platform-pricing"],
@@ -52,13 +70,18 @@ function PricingCard() {
         <div><p className="text-sm font-semibold">Charge service fees</p><p className="text-xs text-muted-foreground">Switch off to stop all new fees.</p></div>
         <Switch id="fees-on" label="Charge service fees" checked={enabled} onChange={setEnabled} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PRICE_FIELDS.map(([k, label, hint]) => (
-          <Field key={k} label={`${label} (₹)`} htmlFor={`pr-${k}`} hint={hint}>
-            <Input id={`pr-${k}`} type="number" min={0} step="1" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-          </Field>
-        ))}
-      </div>
+      {PRICE_GROUPS.map((g) => (
+        <div key={g.title} className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {g.fields.map(([k, label, hint]) => (
+              <Field key={k} label={label} htmlFor={`pr-${k}`} hint={hint}>
+                <Input id={`pr-${k}`} type="number" min={0} step="1" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+              </Field>
+            ))}
+          </div>
+        </div>
+      ))}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Your UPI ID (suppliers pay you here)" htmlFor="pr-upi"><Input id="pr-upi" placeholder="yourname@okaxis" value={f.owner_upi_id} onChange={(e) => setF({ ...f, owner_upi_id: e.target.value })} /></Field>
         <Field label="Payee name" htmlFor="pr-name"><Input id="pr-name" placeholder="Waterdrop" value={f.owner_payee_name} onChange={(e) => setF({ ...f, owner_payee_name: e.target.value })} /></Field>
@@ -76,9 +99,9 @@ function BillActions({ row }: { row: PlatformInvoiceRow }) {
   return (
     <div className="space-y-4 text-sm">
       <div className="divide-y">
-        {line("Subscription", formatMoney(row.subscription_fee))}
-        {line(`Co-workers (${row.coworkers})`, formatMoney(row.coworker_fee))}
-        {line("Customer fees", formatMoney(row.customer_fees))}
+        {line(row.plan ? `Plan ${row.plan} (${row.home_customers ?? 0} home customers)` : "Plan", formatMoney(row.subscription_fee))}
+        {line(`Stores (${row.stores ?? 0})`, formatMoney(row.store_fee ?? 0))}
+        {line(`Companies (${row.companies ?? 0})`, formatMoney(row.company_fee ?? 0))}
         <div className="flex justify-between py-2 text-base font-bold"><span>Total</span><span>{formatMoney(row.total)}</span></div>
       </div>
       {row.status === "unpaid" ? (
@@ -103,17 +126,23 @@ export default function AdminEarnings() {
   });
   const thisMonth = new Date().toISOString().slice(0, 7);
   const refresh = useAction(() => rpc<number>("admin_generate_platform_invoices", { p_month: `${month || thisMonth}-01` }), {
-    success: (n) => `Bills refreshed for ${n} supplier${n === 1 ? "" : "s"}`, invalidate: [["platform-earnings"]],
+    success: (n) => `Bills refreshed for ${n} supplier${n === 1 ? "" : "s"} and their customers`, invalidate: [["platform-earnings"]],
   });
   const rows = list.data ?? [];
   const sum = (pred: (r: PlatformInvoiceRow) => boolean) => rows.filter(pred).reduce((t, r) => t + Number(r.total), 0);
   const unpaid = sum((r) => r.status === "unpaid");
+  const fees = useQuery({
+    queryKey: ["platform-earnings", "customer-fees", month],
+    queryFn: () => rpc<{ bills: number; billed: number; paid: number; unpaid: number }>("admin_customer_fee_summary", { p_month: month ? `${month}-01` : null }),
+  });
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Earnings" />
       <div className="grid grid-cols-2 gap-3">
         <StatCard label="Collected" value={formatMoney(sum((r) => r.status === "paid"))} icon={Wallet} tone="ok" />
-        <StatCard label="Unpaid" value={formatMoney(unpaid)} hint={`${formatMoney(rows.reduce((t, r) => t + Number(r.customer_fees), 0))} from customer fees`} icon={IndianRupee} tone={unpaid > 0 ? "low" : "default"} />
+        <StatCard label="Unpaid" value={formatMoney(unpaid)} hint="Supplier bills" icon={IndianRupee} tone={unpaid > 0 ? "low" : "default"} />
+        <StatCard label="Customer fees paid" value={formatMoney(fees.data?.paid ?? 0)} hint={`${fees.data?.bills ?? 0} bills · ${formatMoney(fees.data?.billed ?? 0)} billed`} icon={Wallet} tone="ok" />
+        <StatCard label="Customer fees unpaid" value={formatMoney(fees.data?.unpaid ?? 0)} icon={IndianRupee} tone={Number(fees.data?.unpaid ?? 0) > 0 ? "low" : "default"} />
       </div>
       <SettingsGroup>
         <SettingsSheet icon={Tag} label="Prices & your UPI" description="Changes apply to bills created from now on. The month someone joins is always free."><PricingCard /></SettingsSheet>

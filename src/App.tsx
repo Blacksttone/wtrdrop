@@ -40,6 +40,7 @@ const CustomerDeliveries = lazy(() => import("./pages/customer/Deliveries"));
 const Consumption = lazy(() => import("./pages/customer/Consumption"));
 const Bills = lazy(() => import("./pages/customer/Bills"));
 const CustomerSettings = lazy(() => import("./pages/customer/Settings"));
+const WaterdropFee = lazy(() => import("./pages/customer/WaterdropFee"));
 const CustomerBranches = lazy(() => import("./pages/customer/Branches"));
 const CustomerHelp = lazy(() => import("./pages/customer/Help"));
 const SupplierFeedback = lazy(() => import("./pages/supplier/Feedback"));
@@ -245,6 +246,7 @@ export default function App() {
               <Route path="payments" element={<Navigate to="/app/bills" replace />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="settings" element={<CustomerSettings />} />
+              <Route path="waterdrop-fee" element={<WaterdropFee />} />
             </Route>
           </Route>
 

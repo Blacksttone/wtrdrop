@@ -4,7 +4,7 @@ import { Logo } from "@/components/brand/Logo";
 import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/states";
-import { usePublicInfo, type BusinessInfo, type PublicInfo } from "@/lib/business";
+import { usePublicInfo, usePublicPlans, type BusinessInfo } from "@/lib/business";
 import { formatDate, formatMoney } from "@/lib/format";
 
 export const POLICY_LINKS: [string, string][] = [
@@ -97,7 +97,7 @@ function Privacy({ b }: { b: BusinessInfo }) {
   );
 }
 
-function Terms({ b, p }: { b: BusinessInfo; p: PublicInfo["pricing"] }) {
+function Terms({ b }: { b: BusinessInfo }) {
   return (
     <>
       <p>These terms apply when you use Waterdrop, run by {nameOf(b)}. By creating an account you agree to them.</p>
@@ -111,7 +111,7 @@ function Terms({ b, p }: { b: BusinessInfo; p: PublicInfo["pricing"] }) {
         <p>Suppliers bill customers monthly for delivered cans and items. Bills are due by the 10th of the month; ordering is paused from the 13th if the bill is unpaid, and opens again as soon as it is paid (or the supplier allows paying later). A one-time joining advance, if a supplier asks for one, is set by that supplier and is not refundable.</p>
       </Section>
       <Section title="Waterdrop fees">
-        <p>Suppliers pay Waterdrop a monthly fee ({formatMoney(p.supplier)} plus {formatMoney(p.coworker)} per co-worker) and a service fee for each customer account ({formatMoney(p.home)} per home; see <Link className="text-primary underline" to="/pricing">Pricing</Link>). The first calendar month is free. Fees may change with 30 days' notice in the app.</p>
+        <p>Suppliers pay Waterdrop a monthly plan fee based on how many active customers they serve. Customers, stores and companies pay their own small monthly fee online to Waterdrop; homes are free up to a set number of cans (see <Link className="text-primary underline" to="/pricing">Pricing</Link>). The first calendar month is free. Fees may change with 30 days' notice in the app.</p>
       </Section>
       <Section title="Liability">
         <p>We work to keep Waterdrop available and accurate but provide it “as is”. We are not liable for the quality, quantity or timing of water supplied by suppliers, or for indirect losses. Our total liability is limited to the fees you paid Waterdrop in the last 3 months.</p>
@@ -160,22 +160,38 @@ function Contact({ b }: { b: BusinessInfo }) {
   );
 }
 
-function Pricing({ p }: { p: PublicInfo["pricing"] }) {
-  const rows: [string, string][] = [
-    ["Supplier subscription", `${formatMoney(p.supplier)} / month`],
-    ["Each co-worker", `${formatMoney(p.coworker)} / month`],
-    ["Home customer", `${formatMoney(p.home)} / month`],
-    ["Store customer", `${formatMoney(p.store_branch)} / branch / month`],
-    ["Company (1 branch)", `${formatMoney(p.company_single)} / month`],
-    ["Company (2+ branches)", `${formatMoney(p.company_head)} + ${formatMoney(p.company_extra_branch)} per extra branch / month`],
-  ];
-  return (
-    <div className="space-y-3">
-      <p>The first calendar month is free. Customer service fees are added to the customer's monthly water bill and passed on to Waterdrop by the supplier.</p>
+function Pricing() {
+  const q = usePublicPlans();
+  const p = q.data;
+  if (!p) return <p className="text-sm text-muted-foreground">{q.error ? "Prices could not be loaded. Please try again." : "Loading prices…"}</p>;
+  const sp = p.supplier;
+  const table = (title: string, rows: [string, string][]) => (
+    <div key={title}>
+      <h3 className="mb-1 font-semibold">{title}</h3>
       <table className="w-full text-sm"><tbody>
         {rows.map(([k, v]) => <tr key={k} className="border-b"><td className="py-2 pr-3 text-muted-foreground">{k}</td><td className="py-2 font-semibold">{v}</td></tr>)}
       </tbody></table>
-      <p className="text-xs text-muted-foreground">Prices in Indian rupees. GST will be added once registered.</p>
+    </div>
+  );
+  return (
+    <div className="space-y-5">
+      <p>The calendar month you join is free. Bills come on the 1st of each month and are due by the 10th.</p>
+      {table("Water suppliers (by active home customers)", [
+        [`Plan 1: 1–${sp.t1_max} home customers`, `${formatMoney(sp.t1_fee)} / month`],
+        [`Plan 2: ${sp.t1_max + 1}–${sp.t2_max} home customers`, `${formatMoney(sp.t2_fee)} / month`],
+        [`Plan 3: ${sp.t2_max + 1}+ home customers`, `${formatMoney(sp.t3_per_customer)} × every home customer / month`],
+        ["Each store customer", `+ ${formatMoney(sp.store)} / month`],
+        ["Each company customer", `+ ${formatMoney(sp.company)} / month`],
+      ])}
+      {table("Home customers (paid online to Waterdrop)", p.home.map((h, i): [string, string] => [
+        `Supplier on plan ${i + 1}`, `Free up to ${h.free} cans a month, then ${formatMoney(h.fee)} for the month`]))}
+      {table("Stores", [
+        ["No cans in the month", "Free"],
+        [`1–${p.store.base_cans} cans`, `${formatMoney(p.store.base_fee)} / month`],
+        [`Above ${p.store.base_cans} cans`, `${formatMoney(p.store.per_can)} × all cans`],
+      ])}
+      {table("Companies", [["Every can", `${formatMoney(p.company.per_can)} × cans / month`]])}
+      <p className="text-xs text-muted-foreground">Prices in Indian rupees. GST will be added once registered. The water itself is billed by your supplier.</p>
     </div>
   );
 }
@@ -212,8 +228,8 @@ export default function PolicyPage() {
       <main className="mx-auto max-w-3xl space-y-5 p-4 pb-16">
         <h1 className="text-2xl font-extrabold">{TITLES[pathname] ?? "Waterdrop"}</h1>
         {info.isLoading || !p ? <LoadingState rows={4} /> : (
-          pathname === "/privacy" ? <Privacy b={b} /> : pathname === "/terms" ? <Terms b={b} p={p} /> : pathname === "/refund" ? <Refund b={b} />
-            : pathname === "/contact" ? <Contact b={b} /> : pathname === "/pricing" ? <Pricing p={p} /> : pathname === "/guidelines" ? <Guidelines b={b} /> : <DeleteAccountPage />
+          pathname === "/privacy" ? <Privacy b={b} /> : pathname === "/terms" ? <Terms b={b} /> : pathname === "/refund" ? <Refund b={b} />
+            : pathname === "/contact" ? <Contact b={b} /> : pathname === "/pricing" ? <Pricing /> : pathname === "/guidelines" ? <Guidelines b={b} /> : <DeleteAccountPage />
         )}
         {info.data && pathname !== "/contact" && pathname !== "/delete-account" && <p className="text-xs text-muted-foreground">Last updated {formatDate(info.data.updated_at)}.</p>}
       </main>

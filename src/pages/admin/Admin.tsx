@@ -4,7 +4,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, Select, Switch, Textarea } from "@/components/ui/input";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/components/ui/states";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Avatar } from "@/components/ui/avatar";
@@ -18,6 +18,8 @@ import Reports from "../supplier/Reports";
 import { MonthBars } from "@/components/ui/month-bars";
 import { usePublicInfo, type BusinessInfo } from "@/lib/business";
 import { POLICY_LINKS } from "../public/Policies";
+import { PricingCard } from "./Earnings";
+import type { PlatformPricing } from "@/types/db";
 
 interface Stats { suppliers: number; active_suppliers: number; suspended_suppliers: number; customers: number; users: number; orders_30d: number; cans_delivered_30d: number; billed_30d: number; collected_30d: number; failed_jobs_7d: number; failed_notifications_7d: number }
 interface SupplierRow { id: string; business_name: string; business_code: string; owner_name: string; phone: string; email: string | null; status: "active" | "suspended"; plan_name: string | null; customers: number; created_at: string; verified_at: string | null }
@@ -236,47 +238,44 @@ export function AdminCustomers() {
 }
 
 export function AdminPlans() {
-  const plans = useQuery({ queryKey: ["plans"], queryFn: async () => {
-    const { data, error } = await supabase.from("subscription_plans").select("*").order("price_monthly");
+  const q = useQuery({ queryKey: ["platform-pricing"], queryFn: async () => {
+    const { data, error } = await supabase.from("platform_pricing").select("*").single();
     if (error) throw error;
-    return data as Plan[];
+    return data as PlatformPricing;
   } });
-  const [editing, setEditing] = React.useState<Partial<Plan> | null>(null);
-  const save = useAction(async (p: Partial<Plan>) => {
-    const row = { name: p.name, price_monthly: Number(p.price_monthly ?? 0), max_customers: p.max_customers ? Number(p.max_customers) : null, features: p.features ?? [], is_active: p.is_active ?? true };
-    const { error } = p.id ? await supabase.from("subscription_plans").update(row).eq("id", p.id) : await supabase.from("subscription_plans").insert(row);
-    if (error) throw error;
-  }, { success: "Plan saved", invalidate: [["plans"]], onSuccess: () => setEditing(null) });
+  const p = q.data;
+  const box = (title: string, who: string, lines: React.ReactNode[]) => (
+    <Card key={title}>
+      <CardHeader><CardTitle>{title}</CardTitle><p className="text-xs text-muted-foreground">{who}</p></CardHeader>
+      <CardContent><ul className="space-y-1.5 text-sm">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul></CardContent>
+    </Card>
+  );
   return (
-    <div>
-      <PageHeader title="Subscription plans" actions={<Button onClick={() => setEditing({ is_active: true, features: [] })}>New plan</Button>} />
-      {plans.isLoading ? <LoadingState /> : plans.error ? <ErrorState error={plans.error} onRetry={plans.refetch} /> : (
-        <div className="grid gap-4 md:grid-cols-3">
-          {plans.data?.map((p) => (
-            <Card key={p.id} className={!p.is_active ? "opacity-60" : ""}>
-              <CardHeader><CardTitle>{p.name}</CardTitle><p className="text-2xl font-bold">{formatMoney(p.price_monthly)}<span className="text-sm font-normal text-muted-foreground">/month</span></p></CardHeader>
-              <CardContent>
-                <p className="text-sm">{p.max_customers ? `Up to ${p.max_customers} customers` : "Unlimited customers"}</p>
-                <ul className="mt-2 list-inside list-disc text-sm text-muted-foreground">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
-                <Button variant="outline" size="sm" className="mt-4" onClick={() => setEditing(p)}>Edit</Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-      {editing && (
-        <Dialog open onOpenChange={(o) => !o && setEditing(null)}>
-          <DialogContent title={editing.id ? "Edit plan" : "New plan"}>
-            <div className="space-y-3">
-              <Field label="Name" htmlFor="pn"><Input id="pn" value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
-              <Field label="Monthly price (₹)" htmlFor="pp"><Input id="pp" type="number" min={0} value={editing.price_monthly ?? 0} onChange={(e) => setEditing({ ...editing, price_monthly: Number(e.target.value) })} /></Field>
-              <Field label="Max customers (blank = unlimited)" htmlFor="pm"><Input id="pm" type="number" min={1} value={editing.max_customers ?? ""} onChange={(e) => setEditing({ ...editing, max_customers: e.target.value ? Number(e.target.value) : null })} /></Field>
-              <Field label="Features (one per line)" htmlFor="pf"><Textarea id="pf" value={(editing.features ?? []).join("\n")} onChange={(e) => setEditing({ ...editing, features: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) })} /></Field>
-              <div className="flex items-center justify-between"><span className="text-sm">Available for new suppliers</span><Switch id="pa" label="Active" checked={editing.is_active ?? true} onChange={(v) => setEditing({ ...editing, is_active: v })} /></div>
-              <Button className="w-full" disabled={!editing.name?.trim()} loading={save.isPending} onClick={() => save.mutate(editing)}>Save plan</Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+    <div className="mx-auto max-w-4xl space-y-5">
+      <PageHeader title="Subscription plans" description="Suppliers pay by home customers. Customers, stores and companies pay their own small fee online. The month someone joins is free." />
+      {q.isLoading ? <LoadingState /> : q.error || !p ? <ErrorState error={q.error} onRetry={q.refetch} /> : (
+        <>
+          <div className="grid gap-4 md:grid-cols-2">
+            {box("Supplier", "Plan by number of active home customers", [
+              <><b>Plan 1</b> · 1–{p.sup_t1_max} home customers · <b>{formatMoney(p.sup_t1_fee)}</b>/month</>,
+              <><b>Plan 2</b> · {p.sup_t1_max + 1}–{p.sup_t2_max} · <b>{formatMoney(p.sup_t2_fee)}</b>/month</>,
+              <><b>Plan 3</b> · {p.sup_t2_max + 1}+ · <b>{formatMoney(p.sup_t3_per_customer)}</b> × all home customers</>,
+              <>+ {formatMoney(p.sup_store_fee)} per store, {formatMoney(p.sup_company_fee)} per company</>,
+            ])}
+            {box("Home customer", "Free cans each month depend on the supplier's plan", [
+              <>Plan 1 supplier: free up to <b>{p.home_t1_free}</b> cans, then <b>{formatMoney(p.home_t1_fee)}</b>/month</>,
+              <>Plan 2 supplier: free up to <b>{p.home_t2_free}</b> cans, then <b>{formatMoney(p.home_t2_fee)}</b>/month</>,
+              <>Plan 3 supplier: free up to <b>{p.home_t3_free}</b> cans, then <b>{formatMoney(p.home_t3_fee)}</b>/month</>,
+            ])}
+            {box("Store", "Per month, by cans delivered", [
+              <>No cans: free</>,
+              <>1–{p.store_base_cans} cans: <b>{formatMoney(p.store_base_fee)}</b></>,
+              <>Above {p.store_base_cans}: <b>{formatMoney(p.store_per_can)}</b> × all cans</>,
+            ])}
+            {box("Company", "Per month, by cans delivered", [<><b>{formatMoney(p.company_per_can)}</b> × cans</>])}
+          </div>
+          <Card><CardHeader><CardTitle>Edit prices</CardTitle></CardHeader><CardContent><PricingCard /></CardContent></Card>
+        </>
       )}
     </div>
   );

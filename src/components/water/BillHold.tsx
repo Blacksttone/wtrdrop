@@ -117,3 +117,19 @@ export function SupplierAdvance({ customerId, amount, canManage }: { customerId:
     </div>
   );
 }
+
+/** Home-page nudge when the customer's own Waterdrop fee is unpaid. */
+export function WaterdropFeeBanner() {
+  const q = useQuery({ queryKey: ["waterdrop-fee"], queryFn: () => rpc<{ unpaid_total: number }>("my_waterdrop_fee"), staleTime: 5 * 60_000 });
+  const amount = Number(q.data?.unpaid_total ?? 0);
+  if (amount <= 0) return null;
+  return (
+    <Link to="/app/waterdrop-fee" data-testid="fee-banner" className="flex items-start gap-3 rounded-2xl bg-sky-50 p-4 text-sky-900 ring-1 ring-sky-200">
+      <Clock className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" />
+      <div className="text-sm">
+        <p className="font-semibold">{tr("Waterdrop fee due:")}{" "}{formatMoney(amount)}</p>
+        <p>{tr("Pay online by the 10th. Tap to pay.")}</p>
+      </div>
+    </Link>
+  );
+}

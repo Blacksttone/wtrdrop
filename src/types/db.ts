@@ -467,16 +467,26 @@ export interface ConnectionRequest {
 }
 
 export interface PlatformPricing {
-  home_fee: number;
-  store_branch_fee: number;
-  company_single_fee: number;
-  company_head_fee: number;
-  company_extra_branch_fee: number;
-  supplier_fee: number;
-  coworker_fee: number;
   fees_enabled: boolean;
   owner_upi_id: string | null;
   owner_payee_name: string | null;
+  sup_t1_max: number;
+  sup_t1_fee: number;
+  sup_t2_max: number;
+  sup_t2_fee: number;
+  sup_t3_per_customer: number;
+  sup_store_fee: number;
+  sup_company_fee: number;
+  home_t1_free: number;
+  home_t1_fee: number;
+  home_t2_free: number;
+  home_t2_fee: number;
+  home_t3_free: number;
+  home_t3_fee: number;
+  store_base_cans: number;
+  store_base_fee: number;
+  store_per_can: number;
+  company_per_can: number;
 }
 
 export interface PlatformInvoice {
@@ -492,6 +502,12 @@ export interface PlatformInvoice {
   status: "unpaid" | "paid" | "waived";
   due_date: string;
   paid_at: string | null;
+  plan: number | null;
+  home_customers: number | null;
+  stores: number | null;
+  store_fee: number | null;
+  companies: number | null;
+  company_fee: number | null;
 }
 
 export interface PlatformInvoiceRow extends Omit<PlatformInvoice, "id" | "invoice_number"> {
@@ -500,15 +516,74 @@ export interface PlatformInvoiceRow extends Omit<PlatformInvoice, "id" | "invoic
   payment_reference: string | null;
 }
 
+export interface SupplierPlanPrices { t1_max: number; t1_fee: number; t2_max: number; t2_fee: number; t3_per_customer: number; store: number; company: number }
+
 export interface PlatformSummary {
   month: string;
+  plan: number;
+  home_customers: number;
+  stores: number;
+  companies: number;
   free_month: boolean;
-  subscription_fee: number;
-  coworkers: number;
-  coworker_fee: number;
-  customer_fees_so_far: number;
+  base_fee: number;
+  store_fee: number;
+  company_fee: number;
+  total: number;
   estimate: number;
   unpaid_total: number;
-  prices: { supplier: number; coworker: number; home: number; store_branch: number; company_single: number; company_head: number; company_extra_branch: number };
+  prices: SupplierPlanPrices;
   pay_to: { upi_id: string | null; name: string | null };
+}
+
+export interface FeePlace {
+  customer_id: string;
+  name: string;
+  account_type: AccountType;
+  supplier_plan: number;
+  month: string;
+  cans: number;
+  free_cans: number | null;
+  free_month: boolean;
+  amount: number;
+}
+
+export interface CustomerFeePrices {
+  home: { free: number; fee: number }[];
+  store_base_cans: number;
+  store_base_fee: number;
+  store_per_can: number;
+  company_per_can: number;
+}
+
+export interface WaterdropFee {
+  month: string;
+  places: FeePlace[];
+  unpaid_total: number;
+  prices: CustomerFeePrices;
+}
+
+export interface CustomerFeeBill {
+  id: string;
+  customer_id: string;
+  account_id: string | null;
+  supplier_id: string;
+  bill_number: string;
+  month: string;
+  account_type: AccountType;
+  supplier_plan: number;
+  cans: number;
+  free_cans: number | null;
+  amount: number;
+  status: "unpaid" | "paid" | "waived";
+  due_date: string;
+  paid_at: string | null;
+  payment_reference: string | null;
+  generated_at: string;
+}
+
+export interface PublicPlans {
+  supplier: SupplierPlanPrices;
+  home: { free: number; fee: number }[];
+  store: { base_cans: number; base_fee: number; per_can: number };
+  company: { per_can: number };
 }

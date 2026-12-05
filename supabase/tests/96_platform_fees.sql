@@ -1,8 +1,9 @@
--- Platform service fees: customer fee lines, first month free, supplier Waterdrop bill, admin controls
+-- Plans (Dec 2026): supplier plan by home customers, customer fee by cans, paid online, admin controls
 insert into tests.ctx values
   ('sup', tests.create_user('s@fee.in', 'supplier', 'Ravi')),
   ('drv', tests.create_user('d@fee.in', 'supplier', 'Dinesh')),
   ('home', tests.create_user('h@fee.in', 'customer', 'Meena')),
+  ('home2', tests.create_user('h2@fee.in', 'customer', 'Kumar')),
   ('store', tests.create_user('st@fee.in', 'customer', 'Raja Stores')),
   ('co1', tests.create_user('c1@fee.in', 'customer', 'Small Co')),
   ('co', tests.create_user('c@fee.in', 'customer', 'Big Co')),
@@ -19,9 +20,11 @@ select tests.login((select v from tests.ctx where k = 'drv')); set role authenti
 select public.join_supplier_as_staff((select code from _inv));
 reset role;
 
--- Customers (all connect by supplier code)
 select tests.login((select v from tests.ctx where k = 'home')); set role authenticated;
 insert into tests.ctx select 'h', (public.connect_to_supplier('Meena', '9400000010', '1 Lake View', null, tests.supplier_code(1), null, 5, 2)).id;
+reset role;
+select tests.login((select v from tests.ctx where k = 'home2')); set role authenticated;
+insert into tests.ctx select 'h2', (public.connect_to_supplier('Kumar', '9400000017', '8 Lake View', null, tests.supplier_code(1), null, 5, 2)).id;
 reset role;
 select tests.login((select v from tests.ctx where k = 'store')); set role authenticated;
 insert into tests.ctx select 'sacc', (public.create_customer_account('Raja Stores', 'store')).id;
@@ -37,10 +40,6 @@ select tests.login((select v from tests.ctx where k = 'co')); set role authentic
 insert into tests.ctx select 'cacc', (public.create_customer_account('Big Co', 'company')).id;
 insert into tests.ctx select 'b1', (public.connect_to_supplier('Big', '9400000013', '4 Head Office', null, tests.supplier_code(1), null, 5, 2,
   'office', 50, (select v from tests.ctx where k = 'cacc'), 'Head office')).id;
-insert into tests.ctx select 'b2', (public.connect_to_supplier('Big', '9400000014', '5 Branch Two', null, tests.supplier_code(1), null, 5, 2,
-  'office', 20, (select v from tests.ctx where k = 'cacc'), 'Branch 2')).id;
-insert into tests.ctx select 'b3', (public.connect_to_supplier('Big', '9400000015', '6 Branch Three', null, tests.supplier_code(1), null, 5, 2,
-  'office', 20, (select v from tests.ctx where k = 'cacc'), 'Branch 3')).id;
 reset role;
 select tests.login((select v from tests.ctx where k = 'newbie')); set role authenticated;
 insert into tests.ctx select 'n', (public.connect_to_supplier('New', '9400000016', '7 New St', null, tests.supplier_code(1), null, 5, 2)).id;
@@ -55,64 +54,100 @@ update public.suppliers set created_at = now() - interval '62 days';
 create temp table _m as select (date_trunc('month', current_date) - interval '1 month')::date as lm, date_trunc('month', current_date)::date as tm;
 grant select on _m to authenticated;
 
--- Fee per branch
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'h'), (select lm from _m)), 59::numeric, 'home ₹59');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 's1'), (select lm from _m)), 99::numeric, 'store branch ₹99');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'c1'), (select lm from _m)), 99::numeric, 'single-branch company ₹99');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'b1'), (select lm from _m)), 149::numeric, 'company head branch ₹149');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'b2'), (select lm from _m)), 99::numeric, 'company extra branch ₹99');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'n'), (select tm from _m)), 0::numeric, 'first calendar month free');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'h'), (select lm from _m) - 31), 0::numeric, 'month of joining is free');
-
--- Bills for last month: deliveries + service fee lines
+-- Last month's deliveries: home 12 cans, home2 6 cans, store 60 cans, small company 7 cans.
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
-insert into tests.ctx select 'd', (public.record_delivery((select v from tests.ctx where k = 'h'), 3, 3, (select lm from _m) + 5)).id;
+insert into tests.ctx select 'dh', (public.record_delivery((select v from tests.ctx where k = 'h'), 12, 12, (select lm from _m) + 5)).id;
+insert into tests.ctx select 'dh2', (public.record_delivery((select v from tests.ctx where k = 'h2'), 6, 6, (select lm from _m) + 5)).id;
+insert into tests.ctx select 'ds', (public.record_delivery((select v from tests.ctx where k = 's1'), 60, 60, (select lm from _m) + 6)).id;
+insert into tests.ctx select 'dc', (public.record_delivery((select v from tests.ctx where k = 'c1'), 7, 7, (select lm from _m) + 7)).id;
 reset role;
 select tests.login((select v from tests.ctx where k = 'home')); set role authenticated;
-select public.confirm_delivery((select v from tests.ctx where k = 'd'), 3);
+select public.confirm_delivery((select v from tests.ctx where k = 'dh'), 12);
 reset role;
-select public.generate_invoice_for_customer(c.id, (select lm from _m),
-  ((select tm from _m) - 1), current_date) from public.customers c;
-select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 59::numeric, 'home bill carries ₹59 fee');
-select tests.eq((select current_charges from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 179::numeric, 'home bill = 3×₹40 + ₹59');
-select tests.eq((select total_quantity from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 3, 'fee line does not count as cans');
-select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'b1')), 347::numeric, 'company 3 branches: 149 + 99 + 99 on the combined bill');
-select tests.eq((select count(*)::int from public.invoice_items ii join public.invoices i on i.id = ii.invoice_id
-                  where i.customer_id = (select v from tests.ctx where k = 'b1') and ii.fee_month is not null), 3, 'one fee line per branch');
-select tests.eq((select count(*)::int from public.invoices where customer_id = (select v from tests.ctx where k = 'n')), 0, 'new customer: nothing billed');
-select tests.eq((select public.customer_balance((select v from tests.ctx where k = 'h'))), 179::numeric, 'fee is part of what the customer owes');
--- Re-running billing for the same month never charges the fee twice
-select public.generate_invoice_for_customer((select v from tests.ctx where k = 'h'), (select lm from _m) + 1,
-  ((select tm from _m) - 1), current_date);
-select tests.eq((select count(*)::int from public.invoice_items where fee_customer_id = (select v from tests.ctx where k = 'h')), 1, 'fee billed once per month');
+select tests.login((select v from tests.ctx where k = 'home2')); set role authenticated;
+select public.confirm_delivery((select v from tests.ctx where k = 'dh2'), 6);
+reset role;
+select tests.login((select v from tests.ctx where k = 'store')); set role authenticated;
+select public.confirm_delivery((select v from tests.ctx where k = 'ds'), 60);
+reset role;
+select tests.login((select v from tests.ctx where k = 'co1')); set role authenticated;
+select public.confirm_delivery((select v from tests.ctx where k = 'dc'), 7);
+reset role;
 
--- Supplier Waterdrop bill (bills issued this month count toward this month's bill)
-select tests.eq((select total from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))),
-  (359 + 29 + 59 + 99 + 99 + 347)::numeric, 'supplier bill = ₹359 + 1 co-worker ₹29 + customer fees');
+-- Supplier plan: 2 home customers last month -> plan 1 ₹29, + 1 store ₹10 + 2 companies ₹29 each
+select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select lm from _m)) ->> 'plan')::int, 1, 'up to 10 home customers: plan 1');
+select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select lm from _m)) ->> 'total')::numeric, (29 + 10 + 58)::numeric,
+  'supplier pays ₹29 + ₹10 per store + ₹29 per company');
+
+-- Customer fees for last month
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h'), (select lm from _m)) ->> 'amount')::numeric, 10::numeric, 'home 12 cans (> 10 free) on plan 1: ₹10');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h2'), (select lm from _m)) ->> 'amount')::numeric, 0::numeric, 'home 6 cans: free');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 's1'), (select lm from _m)) ->> 'amount')::numeric, 60::numeric, 'store 60 cans (> 50): ₹1 × 60');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'c1'), (select lm from _m)) ->> 'amount')::numeric, 14::numeric, 'company 7 cans × ₹2');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'b1'), (select lm from _m)) ->> 'amount')::numeric, 0::numeric, 'company with no cans: nothing');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'n'), (select tm from _m)) ->> 'free_month')::boolean, true, 'month of joining is free');
+
+-- Water bills no longer carry the service fee
+select public.generate_invoice_for_customer((select v from tests.ctx where k = 'h'), (select lm from _m), ((select tm from _m) - 1), current_date);
+select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 0::numeric, 'no fee on the water bill');
+select tests.eq((select current_charges from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 480::numeric, 'water bill = 12 × ₹40 only');
+
+-- Monthly job makes the bills
+select public.run_platform_billing(current_date);
+select tests.eq((select count(*)::int from public.customer_fee_bills), 3, 'fee bills only where something is owed (home, store, small company)');
+select tests.eq((select total from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid')), 97::numeric, 'supplier Waterdrop bill ₹97');
+select tests.eq((select plan from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid')), 1::smallint, 'bill shows the plan');
+select tests.eq((select count(*)::int from public.notifications n join public.customers c on c.user_id = n.user_id
+                  where c.id = (select v from tests.ctx where k = 'h') and n.link = '/app/waterdrop-fee'), 1, 'customer told about the fee');
+select public.run_platform_billing(current_date);
+select tests.eq((select count(*)::int from public.customer_fee_bills), 3, 'running again does not double bill');
+
+-- Who sees what
+select tests.login((select v from tests.ctx where k = 'home')); set role authenticated;
+select tests.eq((select count(*)::int from public.customer_fee_bills), 1, 'customer sees only their own fee bill');
+select tests.eq(jsonb_array_length(public.my_waterdrop_fee() -> 'places'), 1, 'customer sees their place this month');
+select tests.eq((public.my_waterdrop_fee() ->> 'unpaid_total')::numeric, 10::numeric, 'unpaid fee total');
+select tests.eq((select count(*)::int from public.platform_invoices), 0, 'customers cannot see supplier bills');
+select tests.throws($q$select public.admin_update_pricing('{"home_t1_fee": 1}')$q$, 'admin', 'customers cannot change prices');
+insert into tests.ctx select 'fb', (public.start_customer_fee_payment((select id from public.customer_fee_bills)) ->> 'bill_id')::uuid;
+select tests.throws('select public.finalize_platform_payment(''wdf_x123456'', 1)', 'permission denied', 'clients cannot mark payments paid');
+reset role;
+select tests.login((select v from tests.ctx where k = 'store')); set role authenticated;
+select tests.throws(format('select public.start_customer_fee_payment(%L)', (select v from tests.ctx where k = 'fb')), 'not found', 'another customer cannot pay it');
+reset role;
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
-select tests.eq((select coworkers from public.platform_invoices), 1, 'owner sees own Waterdrop bill');
-select tests.eq((select (public.my_platform_summary() ->> 'coworkers')::int), 1, 'summary counts co-workers');
-select tests.throws($q$select public.admin_set_platform_invoice_status((select id from public.platform_invoices limit 1), 'paid')$q$, 'admin', 'supplier cannot mark own bill paid');
+select tests.eq((select count(*)::int from public.customer_fee_bills), 0, 'supplier does not see customer fee bills');
+select tests.eq((public.my_platform_summary() ->> 'plan')::int, 1, 'supplier sees their plan');
 reset role;
 select tests.login((select v from tests.ctx where k = 'drv')); set role authenticated;
 select tests.eq((select count(*)::int from public.platform_invoices), 0, 'delivery staff cannot see the Waterdrop bill');
 reset role;
-select tests.login((select v from tests.ctx where k = 'home')); set role authenticated;
-select tests.eq((select count(*)::int from public.platform_invoices), 0, 'customers cannot see supplier bills');
-select tests.throws($q$select public.admin_update_pricing('{"home_fee": 1}')$q$, 'admin', 'customers cannot change prices');
-reset role;
 
--- Admin
-select tests.login((select v from tests.ctx where k = 'admin')); set role authenticated;
-select tests.eq((select count(*)::int from public.admin_platform_earnings(null)), 1, 'admin sees supplier bills');
-select public.admin_update_pricing('{"home_fee": 69, "owner_upi_id": "owner@okaxis", "owner_payee_name": "Waterdrop"}');
-select tests.eq((select home_fee from public.platform_pricing), 69::numeric, 'admin changed the home price');
-select public.admin_set_platform_invoice_status((select invoice_id from public.admin_platform_earnings(null) limit 1), 'paid', 'UPI 1234');
-select tests.eq((select status from public.platform_invoices limit 1), 'paid', 'admin marked the bill paid');
+-- Customer pays online (Edge Function as service role)
+set role service_role;
+select public.record_customer_fee_order((select v from tests.ctx where k = 'fb'), 'wdf_test_0001', 10, (select v from tests.ctx where k = 'home'));
+select tests.throws('select public.finalize_platform_payment(''wdf_test_0001'', 5)', 'less than the bill', 'short payment rejected');
+select public.finalize_platform_payment('wdf_test_0001', 10, 'cf_1122');
+select public.finalize_platform_payment('wdf_test_0001', 10, 'cf_1122');
 reset role;
-select tests.eq((select total from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))),
-  (359 + 29 + 59 + 99 + 99 + 347)::numeric, 'a paid bill is never recalculated');
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'h'), (select tm from _m)), 69::numeric, 'new price applies from now on');
+select tests.eq((select status from public.customer_fee_bills where id = (select v from tests.ctx where k = 'fb')), 'paid', 'fee bill paid by the gateway');
+select tests.eq((select count(*)::int from public.notifications where title = 'Waterdrop fee paid'), 1, 'customer thanked once');
+select tests.eq((select amount from public.generate_customer_fee_bill((select v from tests.ctx where k = 'h'), (select lm from _m))), 10::numeric, 'paid bill is not recalculated');
+
+-- Admin: prices and plans
+select tests.login((select v from tests.ctx where k = 'admin')); set role authenticated;
+select tests.eq((public.admin_customer_fee_summary((select lm from _m)) ->> 'paid')::numeric, 10::numeric, 'admin sees fees collected');
+select public.admin_update_pricing('{"sup_t1_max": 1, "sup_t2_max": 2, "owner_upi_id": "owner@okaxis"}');
+select tests.throws($q$select public.admin_update_pricing('{"sup_t1_max": 5}')$q$, 'above plan 1', 'plan 2 must start above plan 1');
+reset role;
+-- This month 3 home customers (h, h2, newbie): with plan 2 ending at 2 they are on plan 3 = ₹5 × 3
+select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select tm from _m)) ->> 'plan')::int, 3, 'more customers: plan 3');
+select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select tm from _m)) ->> 'base_fee')::numeric, 15::numeric, 'plan 3: ₹5 × every customer');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h'), (select tm from _m)) ->> 'free_cans')::int, 20, 'plan 3 homes get 20 free cans');
+-- Store fee rules
+update public.platform_pricing set store_base_cans = 100;
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 's1'), (select lm from _m)) ->> 'amount')::numeric, 10::numeric, 'store within the base cans: ₹10');
 -- Kill switch
 update public.platform_pricing set fees_enabled = false;
-select tests.eq(public.branch_platform_fee((select v from tests.ctx where k = 'h'), (select tm from _m)), 0::numeric, 'fees can be switched off');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'c1'), (select lm from _m)) ->> 'amount')::numeric, 0::numeric, 'fees can be switched off');
+select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select lm from _m)) ->> 'total')::numeric, 0::numeric, 'supplier fee off too');

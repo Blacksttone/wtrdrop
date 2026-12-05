@@ -1,5 +1,6 @@
-// Suppliers pay their monthly Waterdrop bill through Cashfree.
-//   POST /cashfree-platform/create   (signed-in owner/manager) { invoice_id } -> { payment_session_id, mode }
+// Suppliers pay their monthly Waterdrop bill, and customers their monthly Waterdrop fee, through Cashfree.
+//   POST /cashfree-platform/create   (signed in) { invoice_id } (supplier owner/manager) or { fee_bill_id } (customer)
+//                                     -> { payment_session_id, mode }
 //   POST /cashfree-platform/verify   { order_id } -> re-checks the order with Cashfree and settles it
 //   POST /cashfree-platform/webhook  (Cashfree; signature checked) -> settles the order
 // A bill is marked paid only after Cashfree itself reports the order PAID.
@@ -56,7 +57,24 @@ Deno.serve(async (req) => {
       if (!cf) return json({ error: "Online payment is not set up yet. Please pay with UPI." }, 503);
       const auth = req.headers.get("Authorization");
       if (!auth) return json({ error: "unauthorized" }, 401);
-      const { invoice_id } = await req.json().catch(() => ({}));
+      const { invoice_id, fee_bill_id } = await req.json().catch(() => ({}));
+      if (typeof fee_bill_id === "string") {
+        // Customer's Waterdrop fee: checked as the signed-in user (their own unpaid bill).
+        const { data: info, error } = await userClient(auth).rpc("start_customer_fee_payment", { p_bill_id: fee_bill_id });
+        if (error) return json({ error: error.message }, 400);
+        const orderId = `wdf_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`;
+        const { error: recErr } = await adminClient().rpc("record_customer_fee_order", {
+          p_bill_id: fee_bill_id, p_order_id: orderId, p_amount: info.amount, p_user: info.user_id,
+        });
+        if (recErr) return json({ error: recErr.message }, 400);
+        const order = await createOrder(cf, {
+          orderId, amount: Number(info.amount), customerId: `cus_${String(info.customer_id).replace(/-/g, "")}`.slice(0, 50),
+          phone: info.phone, email: info.email, name: info.name,
+          returnUrl: `${siteUrl()}/pay/done?order_id=${orderId}`, notifyUrl: `${fnUrl()}/webhook`,
+          note: `Waterdrop fee ${info.bill_number}`,
+        });
+        return json({ order_id: orderId, payment_session_id: order.payment_session_id, mode: cf.env });
+      }
       if (typeof invoice_id !== "string") return json({ error: "invalid bill" }, 400);
       // As the signed-in user: checks owner/manager + unpaid bill.
       const { data: info, error } = await userClient(auth).rpc("start_platform_payment", { p_invoice_id: invoice_id });
