@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
 import { BranchesOverview } from "./BranchesOverview";
-import { AdvanceBanner, CustomerBillBanner, WaterdropFeeBanner } from "@/components/water/BillHold";
+import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
 import { WaterQualityCard } from "@/components/water/Quality";
 import { SupplierCard } from "@/components/water/SupplierContact";
 import { updateWidget } from "@/lib/widget";
@@ -54,7 +54,6 @@ export default function CustomerHome() {
       )}
 
       {advancePending && <AdvanceBanner amount={Number(customer.advance_due)} />}
-      <WaterdropFeeBanner />
       {s.can_see_money !== false && <CustomerBillPopup invoiceId={s.latest_invoice?.id} />}
       <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}
         dueDate={s.latest_invoice?.due_date} status={s.latest_invoice?.status} />

@@ -847,4 +847,6 @@ export const ta: Record<string, string> = {
   "Already paid": "ஏற்கனவே செலுத்தியது",
   "Overdue since {date}": "{date} முதல் நிலுவை",
   "Pay by {date}": "{date}-க்குள் செலுத்துங்கள்",
+  "A small monthly fee for using the Waterdrop app. It comes on the same water bill, so you make only one payment to your supplier.": "Waterdrop ஆப் பயன்படுத்த சிறிய மாதக் கட்டணம். இது அதே தண்ணீர் பில்லில் வரும், சப்ளையருக்கு ஒரே முறை செலுத்தினால் போதும்.",
+  "See your water bill": "உங்கள் தண்ணீர் பில்லைப் பார்க்கவும்",
 };
