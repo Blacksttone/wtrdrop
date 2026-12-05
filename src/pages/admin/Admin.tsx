@@ -252,7 +252,7 @@ export function AdminPlans() {
   );
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader title="Subscription plans" description="Suppliers pay by home customers. Customers, stores and companies pay their own small fee online. The month someone joins is free." />
+      <PageHeader title="Subscription plans" description="Suppliers pay by home customers. The customer app fee is added to the customer's monthly water bill and passed on by the supplier. The month someone joins is free." />
       {q.isLoading ? <LoadingState /> : q.error || !p ? <ErrorState error={q.error} onRetry={q.refetch} /> : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
@@ -262,7 +262,7 @@ export function AdminPlans() {
               <><b>Plan 3</b> · {p.sup_t2_max + 1}+ · <b>{formatMoney(p.sup_t3_per_customer)}</b> × all home customers</>,
               <>+ {formatMoney(p.sup_store_fee)} per store, {formatMoney(p.sup_company_fee)} per company</>,
             ])}
-            {box("Home customer", "Free cans each month depend on the supplier's plan", [
+            {box("Home customer", "Added to the water bill. Free cans depend on the supplier's plan", [
               <>Plan 1 supplier: free up to <b>{p.home_t1_free}</b> cans, then <b>{formatMoney(p.home_t1_fee)}</b>/month</>,
               <>Plan 2 supplier: free up to <b>{p.home_t2_free}</b> cans, then <b>{formatMoney(p.home_t2_fee)}</b>/month</>,
               <>Plan 3 supplier: free up to <b>{p.home_t3_free}</b> cans, then <b>{formatMoney(p.home_t3_fee)}</b>/month</>,

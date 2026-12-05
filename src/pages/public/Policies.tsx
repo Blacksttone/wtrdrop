@@ -111,7 +111,7 @@ function Terms({ b }: { b: BusinessInfo }) {
         <p>Suppliers bill customers monthly for delivered cans and items. Bills are due by the 10th of the month; ordering is paused from the 13th if the bill is unpaid, and opens again as soon as it is paid (or the supplier allows paying later). A one-time joining advance, if a supplier asks for one, is set by that supplier and is not refundable.</p>
       </Section>
       <Section title="Waterdrop fees">
-        <p>Suppliers pay Waterdrop a monthly plan fee based on how many active customers they serve. Customers, stores and companies pay their own small monthly fee online to Waterdrop; homes are free up to a set number of cans (see <Link className="text-primary underline" to="/pricing">Pricing</Link>). The first calendar month is free. Fees may change with 30 days' notice in the app.</p>
+        <p>Suppliers pay Waterdrop a monthly plan fee based on how many active customers they serve. Customers, stores and companies pay a small monthly app fee, added to their water bill from the supplier; homes are free up to a set number of cans (see <Link className="text-primary underline" to="/pricing">Pricing</Link>). The first calendar month is free. Fees may change with 30 days' notice in the app.</p>
       </Section>
       <Section title="Liability">
         <p>We work to keep Waterdrop available and accurate but provide it “as is”. We are not liable for the quality, quantity or timing of water supplied by suppliers, or for indirect losses. Our total liability is limited to the fees you paid Waterdrop in the last 3 months.</p>
@@ -183,7 +183,7 @@ function Pricing() {
         ["Each store customer", `+ ${formatMoney(sp.store)} / month`],
         ["Each company customer", `+ ${formatMoney(sp.company)} / month`],
       ])}
-      {table("Home customers (paid online to Waterdrop)", p.home.map((h, i): [string, string] => [
+      {table("Home customers (added to the monthly water bill)", p.home.map((h, i): [string, string] => [
         `Supplier on plan ${i + 1}`, `Free up to ${h.free} cans a month, then ${formatMoney(h.fee)} for the month`]))}
       {table("Stores", [
         ["No cans in the month", "Free"],

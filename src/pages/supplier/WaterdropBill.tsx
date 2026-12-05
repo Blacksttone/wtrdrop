@@ -77,7 +77,7 @@ export default function WaterdropBill() {
         <StatCard label="Unpaid" value={formatMoney(s.unpaid_total)} icon={IndianRupee} tone={Number(s.unpaid_total) > 0 ? "low" : "ok"} />
         <StatCard label={`This month (${formatDate(s.month, "MMM")}) so far`} value={formatMoney(s.estimate)} hint={s.free_month ? "Free this month (joining month)" : undefined} />
         <StatCard label="Your plan" value={s.home_customers > 0 ? `Plan ${s.plan}` : "—"} hint={`${s.home_customers} home customer${s.home_customers === 1 ? "" : "s"}`} />
-        <StatCard label="Stores · Companies" value={`${s.stores} · ${s.companies}`} hint={`${formatMoney(s.store_fee + s.company_fee)} this month`} />
+        <StatCard label="App fees collected" value={formatMoney(s.customer_fees_so_far)} hint="On customer bills this month" />
       </div>
       <Card>
         <CardHeader><CardTitle>How it works</CardTitle><CardDescription>Your plan depends on how many active home customers you serve.</CardDescription></CardHeader>
@@ -93,7 +93,7 @@ export default function WaterdropBill() {
           </div>
           <p>• Plus <b>{formatMoney(s.prices.store)}</b> for each store and <b>{formatMoney(s.prices.company)}</b> for each company customer.</p>
           <p>• Every active customer in your list counts. The month you joined is free.</p>
-          <p>• Your customers pay their own small Waterdrop fee online. Nothing is added to your water bills and you don't collect it.</p>
+          <p>• Your customers' small Waterdrop app fee is added to their monthly water bill, so they pay you once. You pass it on here as a separate line.</p>
           <p>• Your bill for each month is ready on the 1st of the next month and is due by the 10th.</p>
         </CardContent>
       </Card>
@@ -104,14 +104,14 @@ export default function WaterdropBill() {
             <EmptyState icon={IndianRupee} title="No bills yet" description="Your first bill appears on the 1st of next month." />
           ) : (
             <Table>
-              <THead><TR><TH>Month</TH><TH>Plan</TH><TH>Stores</TH><TH>Companies</TH><TH className="text-right">Total</TH><TH>Status</TH><TH /></TR></THead>
+              <THead><TR><TH>Month</TH><TH>Your plan</TH><TH>Stores · Companies</TH><TH>App fees collected</TH><TH className="text-right">Total</TH><TH>Status</TH><TH /></TR></THead>
               <TBody>
                 {bills.data.map((b) => (
                   <TR key={b.id}>
                     <TD>{formatDate(b.month, "MMM yyyy")}<div className="text-xs text-muted-foreground">{b.invoice_number}</div></TD>
                     <TD>{b.plan ? `Plan ${b.plan} · ${b.home_customers ?? 0} homes` : "—"}<div className="text-xs text-muted-foreground">{formatMoney(b.subscription_fee)}</div></TD>
-                    <TD>{b.stores ?? 0} · {formatMoney(b.store_fee ?? 0)}</TD>
-                    <TD>{b.companies ?? 0} · {formatMoney(b.company_fee ?? 0)}</TD>
+                    <TD>{b.stores ?? 0} · {b.companies ?? 0}<div className="text-xs text-muted-foreground">{formatMoney(Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0))}</div></TD>
+                    <TD>{formatMoney(b.customer_fees)}</TD>
                     <TD className="text-right font-semibold">{formatMoney(b.total)}</TD>
                     <TD>{b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : <Badge variant="danger">due {formatDate(b.due_date, "d MMM")}</Badge>}</TD>
                     <TD>{b.status === "unpaid" && (isPlayBuild && isNativeApp ? (

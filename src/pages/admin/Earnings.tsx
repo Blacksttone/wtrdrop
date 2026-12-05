@@ -102,6 +102,7 @@ function BillActions({ row }: { row: PlatformInvoiceRow }) {
         {line(row.plan ? `Plan ${row.plan} (${row.home_customers ?? 0} home customers)` : "Plan", formatMoney(row.subscription_fee))}
         {line(`Stores (${row.stores ?? 0})`, formatMoney(row.store_fee ?? 0))}
         {line(`Companies (${row.companies ?? 0})`, formatMoney(row.company_fee ?? 0))}
+        {line("Customer app fees collected", formatMoney(row.customer_fees))}
         <div className="flex justify-between py-2 text-base font-bold"><span>Total</span><span>{formatMoney(row.total)}</span></div>
       </div>
       {row.status === "unpaid" ? (

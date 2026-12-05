@@ -81,10 +81,10 @@ export default function WaterdropFee() {
   const home = f.prices.home;
   return (
     <div className="space-y-5">
-      <PageHeader title={tr("Waterdrop fee")} description={tr("A small monthly fee for using the Waterdrop app. You pay it online to Waterdrop, not to your supplier.")} />
+      <PageHeader title={tr("Waterdrop fee")} description={tr("A small monthly fee for using the Waterdrop app. It is added to your monthly water bill, so you pay everything at once.")} />
       <div className="grid grid-cols-2 gap-3">
         <StatCard label={tr("Unpaid")} value={formatMoney(f.unpaid_total)} icon={IndianRupee} tone={Number(f.unpaid_total) > 0 ? "low" : "ok"} />
-        <StatCard label={tr("{month} so far", { month: formatDate(f.month, "MMM") })} value={formatMoney(monthTotal)} hint={tr("Bill comes on the 1st, pay by the 10th")} />
+        <StatCard label={tr("{month} so far", { month: formatDate(f.month, "MMM") })} value={formatMoney(monthTotal)} hint={tr("Added to your water bill on the 1st")} />
       </div>
 
       {f.places.length > 0 && (
@@ -104,8 +104,8 @@ export default function WaterdropFee() {
         </Card>
       )}
 
-      <Card>
-        <CardHeader><CardTitle>{tr("Bills")}</CardTitle><CardDescription>{tr("Pay with UPI, card or net banking. The bill is marked paid right away.")}</CardDescription></CardHeader>
+      {Boolean(bills.data?.length) && <Card>
+        <CardHeader><CardTitle>{tr("Older fee bills")}</CardTitle><CardDescription>{tr("Pay with UPI, card or net banking. The bill is marked paid right away.")}</CardDescription></CardHeader>
         <CardContent>
           {bills.isLoading ? <LoadingState /> : !bills.data?.length ? (
             <EmptyState icon={IndianRupee} title={tr("No bills")} description={tr("If you stay within the free cans, there is nothing to pay.")} />
@@ -130,7 +130,7 @@ export default function WaterdropFee() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Info className="h-4 w-4" /> {tr("How it works")}</CardTitle></CardHeader>
@@ -140,7 +140,7 @@ export default function WaterdropFee() {
           <p>• {tr("Store: no cans, free. Up to {n} cans, {fee}. Above that, {per} for every can.", {
             n: f.prices.store_base_cans, fee: formatMoney(f.prices.store_base_fee), per: formatMoney(f.prices.store_per_can) })}</p>
           <p>• {tr("Company: {per} for every can.", { per: formatMoney(f.prices.company_per_can) })}</p>
-          <p>• {tr("The month you join is free. The bill comes on the 1st and is due by the 10th.")}</p>
+          <p>• {tr("The month you join is free. The fee comes with your water bill on the 1st.")}</p>
         </CardContent>
       </Card>
     </div>

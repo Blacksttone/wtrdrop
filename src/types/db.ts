@@ -530,6 +530,7 @@ export interface PlatformSummary {
   company_fee: number;
   total: number;
   estimate: number;
+  customer_fees_so_far: number;
   unpaid_total: number;
   prices: SupplierPlanPrices;
   pay_to: { upi_id: string | null; name: string | null };

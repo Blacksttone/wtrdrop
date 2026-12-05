@@ -87,20 +87,21 @@ select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'c1'
 select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'b1'), (select lm from _m)) ->> 'amount')::numeric, 0::numeric, 'company with no cans: nothing');
 select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'n'), (select tm from _m)) ->> 'free_month')::boolean, true, 'month of joining is free');
 
--- Water bills no longer carry the service fee
+-- The water bill carries the app fee (one bill, one payment)
 select public.generate_invoice_for_customer((select v from tests.ctx where k = 'h'), (select lm from _m), ((select tm from _m) - 1), current_date);
-select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 0::numeric, 'no fee on the water bill');
-select tests.eq((select current_charges from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 480::numeric, 'water bill = 12 × ₹40 only');
+select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 10::numeric, 'app fee ₹10 on the water bill');
+select tests.eq((select count(*)::int from public.invoice_items ii join public.invoices i on i.id = ii.invoice_id
+                  where i.customer_id = (select v from tests.ctx where k = 'h') and ii.fee_month is not null), 1, 'one fee line');
 
--- Monthly job makes the bills
+-- Monthly job: supplier bill only; no separate customer fee bills
 select public.run_platform_billing(current_date);
-select tests.eq((select count(*)::int from public.customer_fee_bills), 3, 'fee bills only where something is owed (home, store, small company)');
-select tests.eq((select total from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid')), 97::numeric, 'supplier Waterdrop bill ₹97');
-select tests.eq((select plan from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid')), 1::smallint, 'bill shows the plan');
-select tests.eq((select count(*)::int from public.notifications n join public.customers c on c.user_id = n.user_id
-                  where c.id = (select v from tests.ctx where k = 'h') and n.link = '/app/waterdrop-fee'), 1, 'customer told about the fee');
-select public.run_platform_billing(current_date);
-select tests.eq((select count(*)::int from public.customer_fee_bills), 3, 'running again does not double bill');
+select tests.eq((select count(*)::int from public.customer_fee_bills), 0, 'no separate customer fee bills');
+select tests.eq((select total from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid') and month = (select lm from _m)), 97::numeric, 'supplier Waterdrop bill ₹97');
+select tests.eq((select plan from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid') and month = (select lm from _m)), 1::smallint, 'bill shows the plan');
+select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))), 10::numeric,
+                'app fees collected this month are on the supplier bill');
+-- Older fee bills (if any) can still be paid online
+select public.generate_customer_fee_bill((select v from tests.ctx where k = 'h'), (select lm from _m));
 
 -- Who sees what
 select tests.login((select v from tests.ctx where k = 'home')); set role authenticated;
