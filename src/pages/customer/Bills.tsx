@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
@@ -155,7 +156,8 @@ export default function BillsPage() {
   const group = useBillingGroup(customer);
   const { data, isLoading, error, refetch } = useInvoices({ customerIds: group.loaded ? group.ids : [] });
   const [open, setOpen] = React.useState<Invoice | null>(null);
-  const [paying, setPaying] = React.useState(false);
+  const [params] = useSearchParams();
+  const [paying, setPaying] = React.useState(params.get("pay") === "1");
   const outstanding = Math.max(Number(summary.data?.outstanding_balance ?? 0), 0);
   return (
     <div className="space-y-4">

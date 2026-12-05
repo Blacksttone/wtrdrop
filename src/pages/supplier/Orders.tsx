@@ -1,3 +1,4 @@
+import { SupplierBillPopup } from "@/components/water/BillPopup";
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
@@ -113,6 +114,7 @@ export default function SupplierOrders() {
 
   return (
     <div>
+      <SupplierBillPopup />
       <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
       <PageTour id="supplier-orders" steps={TOURS["supplier-orders"]} />
       <div className="mb-4" data-tour="duty"><DutyToggle /></div>

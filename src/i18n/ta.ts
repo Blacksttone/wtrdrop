@@ -839,4 +839,12 @@ export const ta: Record<string, string> = {
   "{month} so far": "{month} இதுவரை",
   "{n} of {free} free {cans} used": "{free} இலவச {cans}-இல் {n} பயன்படுத்தப்பட்டது",
   "{n} {cans} × {fee}": "{n} {cans} × {fee}",
+  "Your bill is ready": "உங்கள் பில் தயார்",
+  "{month} bill · {no}": "{month} பில் · {no}",
+  "Water ({n} cans)": "தண்ணீர் ({n} கேன்கள்)",
+  "Waterdrop app fee": "Waterdrop ஆப் கட்டணம்",
+  "Earlier balance": "முந்தைய நிலுவை",
+  "Already paid": "ஏற்கனவே செலுத்தியது",
+  "Overdue since {date}": "{date} முதல் நிலுவை",
+  "Pay by {date}": "{date}-க்குள் செலுத்துங்கள்",
 };

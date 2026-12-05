@@ -21,6 +21,7 @@ import { updateWidget } from "@/lib/widget";
 import * as React from "react";
 import { useCansWithCustomer } from "@/components/water/CanControls";
 import { tr } from "@/i18n";
+import { CustomerBillPopup } from "@/components/water/BillPopup";
 
 export default function CustomerHome() {
   const customer = useCustomer();
@@ -54,6 +55,7 @@ export default function CustomerHome() {
 
       {advancePending && <AdvanceBanner amount={Number(customer.advance_due)} />}
       <WaterdropFeeBanner />
+      {s.can_see_money !== false && <CustomerBillPopup invoiceId={s.latest_invoice?.id} />}
       <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}
         dueDate={s.latest_invoice?.due_date} status={s.latest_invoice?.status} />
 
