@@ -1,12 +1,12 @@
 -- Waterdrop — the plan above the last tier has its own flat fee (₹359 for 51+ customers),
--- with an optional extra per customer (now 0). Plan 5 (41–50) is ₹299.
+-- plus ₹1 for every customer above 50. Plan 5 (41–50) is ₹299.
 alter table public.platform_pricing add column sup_top_fee numeric(10,2) not null default 359 check (sup_top_fee >= 0);
 update public.platform_pricing
 set sup_tiers = '[{"max":10,"fee":0},{"max":20,"fee":99},{"max":30,"fee":199},{"max":40,"fee":249},{"max":50,"fee":299}]'::jsonb,
-    sup_top_fee = 359, sup_extra_per_customer = 0, updated_at = now();
+    sup_top_fee = 359, sup_extra_per_customer = 1, updated_at = now();
 alter table public.platform_pricing
   alter column sup_tiers set default '[{"max":10,"fee":0},{"max":20,"fee":99},{"max":30,"fee":199},{"max":40,"fee":249},{"max":50,"fee":299}]'::jsonb,
-  alter column sup_extra_per_customer set default 0;
+  alter column sup_extra_per_customer set default 1;
 
 create or replace function public.supplier_plan_for(p_supplier_id uuid, p_month date) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
