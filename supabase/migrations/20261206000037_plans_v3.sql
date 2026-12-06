@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Waterdrop — plans v3 (Dec 2026, from the owner's plan sheet).
 --  Supplier, by active customers (all kinds):
---    1–10 free · 11–20 ₹99 · 21–30 ₹199 · 31–40 ₹299 · 41–50 ₹359
+--    1–10 free · 11–20 ₹99 · 21–30 ₹199 · 31–40 ₹249 · 41–50 ₹359
 --    above 50: ₹359 + ₹5 for every customer over 50.
 --  Customer app fee (on the monthly water bill), by cans that month:
 --    Home:    first 10 cans free, then ₹1 for each extra can.
@@ -13,7 +13,7 @@
 
 alter table public.platform_pricing
   add column sup_tiers jsonb not null default
-    '[{"max":10,"fee":0},{"max":20,"fee":99},{"max":30,"fee":199},{"max":40,"fee":299},{"max":50,"fee":359}]'::jsonb,
+    '[{"max":10,"fee":0},{"max":20,"fee":99},{"max":30,"fee":199},{"max":40,"fee":249},{"max":50,"fee":359}]'::jsonb,
   add column sup_extra_per_customer numeric(10,2) not null default 5 check (sup_extra_per_customer >= 0),
   add column home_free_cans integer not null default 10 check (home_free_cans >= 0),
   add column home_per_extra_can numeric(10,2) not null default 1 check (home_per_extra_can >= 0),
