@@ -474,6 +474,7 @@ export interface PlatformPricing {
   owner_upi_id: string | null;
   owner_payee_name: string | null;
   sup_tiers: SupplierTier[];
+  sup_top_fee: number;
   sup_extra_per_customer: number;
   home_free_cans: number;
   home_per_extra_can: number;
@@ -509,7 +510,7 @@ export interface PlatformInvoiceRow extends Omit<PlatformInvoice, "id" | "invoic
   payment_reference: string | null;
 }
 
-export interface SupplierPlanPrices { tiers: SupplierTier[]; extra_per_customer: number }
+export interface SupplierPlanPrices { tiers: SupplierTier[]; top_fee: number; extra_per_customer: number }
 
 export interface PlatformSummary {
   month: string;

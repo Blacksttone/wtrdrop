@@ -14,12 +14,12 @@ import type { PlatformInvoiceRow, PlatformPricing } from "@/types/db";
 
 type Row = Record<string, string>;
 interface PriceForm {
-  tiers: Row[]; extra: string; homeFree: string; homeRate: string; store: Row[]; company: Row[]; upi: string; payee: string;
+  tiers: Row[]; top: string; extra: string; homeFree: string; homeRate: string; store: Row[]; company: Row[]; upi: string; payee: string;
 }
 const str = (v: unknown) => (v == null ? "" : String(v));
 const toForm = (p?: PlatformPricing): PriceForm => ({
   tiers: (p?.sup_tiers ?? []).map((t) => ({ max: str(t.max), fee: str(t.fee) })),
-  extra: str(p?.sup_extra_per_customer), homeFree: str(p?.home_free_cans), homeRate: str(p?.home_per_extra_can),
+  top: str(p?.sup_top_fee), extra: str(p?.sup_extra_per_customer), homeFree: str(p?.home_free_cans), homeRate: str(p?.home_per_extra_can),
   store: (p?.store_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
   company: (p?.company_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
   upi: p?.owner_upi_id ?? "", payee: p?.owner_payee_name ?? "",
@@ -68,7 +68,7 @@ export function PricingCard() {
   const save = useAction(() => rpc("admin_update_pricing", {
     p: {
       sup_tiers: f.tiers.map((t) => ({ max: Number(t.max), fee: Number(t.fee) })),
-      sup_extra_per_customer: Number(f.extra), home_free_cans: Number(f.homeFree), home_per_extra_can: Number(f.homeRate),
+      sup_top_fee: Number(f.top), sup_extra_per_customer: Number(f.extra), home_free_cans: Number(f.homeFree), home_per_extra_can: Number(f.homeRate),
       store_slabs: toSlabs(f.store), company_slabs: toSlabs(f.company),
       fees_enabled: enabled, owner_upi_id: f.upi, owner_payee_name: f.payee,
     },
@@ -88,7 +88,10 @@ export function PricingCard() {
       <div className="space-y-2">
         {head("Supplier plans", "By number of active customers. Fee 0 = free.")}
         <RowsEditor id="tier" rows={f.tiers} cols={[["max", "Up to customers"], ["fee", "Fee ₹/month"]]} onChange={(tiers) => setF({ ...f, tiers })} />
-        <Field label="Above the last plan: extra ₹ per customer" htmlFor="pr-extra"><Input id="pr-extra" type="number" min={0} step="0.01" value={f.extra} onChange={(e) => setF({ ...f, extra: e.target.value })} /></Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Top plan (above the last limit): fee ₹/month" htmlFor="pr-top"><Input id="pr-top" type="number" min={0} step="1" value={f.top} onChange={(e) => setF({ ...f, top: e.target.value })} /></Field>
+          <Field label="Top plan: extra ₹ per customer (0 = none)" htmlFor="pr-extra"><Input id="pr-extra" type="number" min={0} step="0.01" value={f.extra} onChange={(e) => setF({ ...f, extra: e.target.value })} /></Field>
+        </div>
       </div>
       <div className="space-y-2">
         {head("Home customers")}

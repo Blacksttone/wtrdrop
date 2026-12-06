@@ -144,14 +144,14 @@ select tests.eq((select amount from public.generate_customer_fee_bill((select v 
 -- Admin: prices and plans
 select tests.login((select v from tests.ctx where k = 'admin')); set role authenticated;
 select tests.eq((public.admin_customer_fee_summary((select lm from _m)) ->> 'paid')::numeric, 10::numeric, 'admin sees fees collected');
-select public.admin_update_pricing('{"sup_tiers": [{"max": 2, "fee": 99}, {"max": 4, "fee": 199}], "sup_extra_per_customer": 5, "owner_upi_id": "owner@okaxis"}');
+select public.admin_update_pricing('{"sup_tiers": [{"max": 2, "fee": 99}, {"max": 4, "fee": 199}], "sup_top_fee": 300, "sup_extra_per_customer": 0, "owner_upi_id": "owner@okaxis"}');
 select tests.throws($q$select public.admin_update_pricing('{"sup_tiers": [{"max": 5, "fee": 99}, {"max": 4, "fee": 199}]}')$q$, 'more customers', 'plans must go up');
 select tests.throws($q$select public.admin_update_pricing('{"store_slabs": [{"upto": null, "rate": 1}, {"upto": 10, "rate": 2}]}')$q$, 'Slabs', 'open slab must be last');
 select public.admin_update_pricing('{"store_slabs": [{"upto": 100, "rate": 0.5}, {"upto": null, "rate": 1}]}');
 reset role;
--- This month 6 customers; last plan ends at 4 → ₹199 + 2 × ₹5
+-- This month 6 customers; last plan ends at 4 → top plan, flat ₹300
 select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select tm from _m)) ->> 'plan')::int, 3, 'above the last plan');
-select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select tm from _m)) ->> 'base_fee')::numeric, 209::numeric, '₹199 + ₹5 per extra customer');
+select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select tm from _m)) ->> 'base_fee')::numeric, 300::numeric, 'top plan: flat fee');
 select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 's1'), (select lm from _m)) ->> 'amount')::numeric, 30::numeric, 'store slabs editable: 60 × ₹0.5');
 -- Kill switch
 update public.platform_pricing set fees_enabled = false;

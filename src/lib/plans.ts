@@ -9,7 +9,8 @@ export function supplierPlanLines(p: SupplierPlanPrices) {
   });
   const last = p.tiers[p.tiers.length - 1];
   if (last) {
-    lines.push({ plan: p.tiers.length + 1, who: `${last.max + 1}+ customers`, price: `${formatMoney(last.fee)} + ${formatMoney(p.extra_per_customer)} per customer above ${last.max}` });
+    lines.push({ plan: p.tiers.length + 1, who: `${last.max + 1}+ customers`, price: Number(p.extra_per_customer) > 0
+      ? `${formatMoney(p.top_fee)} + ${formatMoney(p.extra_per_customer)} per customer above ${last.max}` : `${formatMoney(p.top_fee)} a month` });
   }
   return lines;
 }

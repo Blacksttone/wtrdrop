@@ -258,7 +258,7 @@ export function AdminPlans() {
         <>
           <div className="grid gap-4 md:grid-cols-2">
             {box("Supplier", "By number of active customers (homes, shops, companies)",
-              supplierPlanLines({ tiers: p.sup_tiers, extra_per_customer: p.sup_extra_per_customer }).map((l) => <><b>Plan {l.plan}</b> · {l.who} · <b>{l.price}</b></>))}
+              supplierPlanLines({ tiers: p.sup_tiers, top_fee: p.sup_top_fee, extra_per_customer: p.sup_extra_per_customer }).map((l) => <><b>Plan {l.plan}</b> · {l.who} · <b>{l.price}</b></>))}
             {box("Home customer", "Added to the water bill", [
               <>Up to <b>{p.home_free_cans}</b> cans a month: free</>,
               <>Each extra can: <b>{formatMoney(p.home_per_extra_can)}</b></>,
