@@ -849,4 +849,9 @@ export const ta: Record<string, string> = {
   "Pay by {date}": "{date}-க்குள் செலுத்துங்கள்",
   "A small monthly fee for using the Waterdrop app. It comes on the same water bill, so you make only one payment to your supplier.": "Waterdrop ஆப் பயன்படுத்த சிறிய மாதக் கட்டணம். இது அதே தண்ணீர் பில்லில் வரும், சப்ளையருக்கு ஒரே முறை செலுத்தினால் போதும்.",
   "See your water bill": "உங்கள் தண்ணீர் பில்லைப் பார்க்கவும்",
+  "{n} extra {cans} × {fee}": "{n} கூடுதல் {cans} × {fee}",
+  "{n} {cans} this month": "இந்த மாதம் {n} {cans}",
+  "Home: first {n} cans a month free, then {fee} for each extra can.": "வீடு: மாதம் முதல் {n} கேன்கள் இலவசம், பிறகு ஒவ்வொரு கூடுதல் கேனுக்கும் {fee}.",
+  "Shop": "கடை",
+  "Each rate applies only to the cans in its slab, so more cans never costs less.": "ஒவ்வொரு விலையும் அந்த அடுக்கில் உள்ள கேன்களுக்கு மட்டுமே; அதிக கேன்களுக்கு குறைவான கட்டணம் வராது.",
 };

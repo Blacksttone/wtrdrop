@@ -94,7 +94,7 @@ export function SupplierBillPopup() {
     <Dialog open onOpenChange={(o) => !o && close()}>
       <DialogContent title="Your Waterdrop bill is ready" description={`${formatDate(b.month, "MMM yyyy")} · ${b.invoice_number}`}>
         <div data-testid="platform-bill-popup" className="divide-y">
-          <Row k={b.plan ? `Your plan (Plan ${b.plan}, ${b.home_customers ?? 0} homes)` : "Your plan"} v={formatMoney(b.subscription_fee)} />
+          <Row k={b.plan ? `Your plan (Plan ${b.plan}, ${b.customers ?? 0} customers)` : "Your plan"} v={formatMoney(b.subscription_fee)} />
           {Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0) > 0 && <Row k={`Stores & companies (${(b.stores ?? 0) + (b.companies ?? 0)})`} v={formatMoney(Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0))} />}
           {Number(b.customer_fees) > 0 && <Row k="Customer app fees collected" v={formatMoney(b.customer_fees)} />}
           <Row k="To pay" v={formatMoney(b.total)} bold />

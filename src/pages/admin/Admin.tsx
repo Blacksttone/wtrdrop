@@ -19,6 +19,7 @@ import { MonthBars } from "@/components/ui/month-bars";
 import { usePublicInfo, type BusinessInfo } from "@/lib/business";
 import { POLICY_LINKS } from "../public/Policies";
 import { PricingCard } from "./Earnings";
+import { slabLines, supplierPlanLines } from "@/lib/plans";
 import type { PlatformPricing } from "@/types/db";
 
 interface Stats { suppliers: number; active_suppliers: number; suspended_suppliers: number; customers: number; users: number; orders_30d: number; cans_delivered_30d: number; billed_30d: number; collected_30d: number; failed_jobs_7d: number; failed_notifications_7d: number }
@@ -252,27 +253,18 @@ export function AdminPlans() {
   );
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader title="Subscription plans" description="Suppliers pay by home customers. The customer app fee is added to the customer's monthly water bill and passed on by the supplier. The month someone joins is free." />
+      <PageHeader title="Subscription plans" description="Suppliers pay by number of customers. The customer app fee is added to the customer's monthly water bill. The month someone joins is free." />
       {q.isLoading ? <LoadingState /> : q.error || !p ? <ErrorState error={q.error} onRetry={q.refetch} /> : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            {box("Supplier", "Plan by number of active home customers", [
-              <><b>Plan 1</b> · 1–{p.sup_t1_max} home customers · <b>{formatMoney(p.sup_t1_fee)}</b>/month</>,
-              <><b>Plan 2</b> · {p.sup_t1_max + 1}–{p.sup_t2_max} · <b>{formatMoney(p.sup_t2_fee)}</b>/month</>,
-              <><b>Plan 3</b> · {p.sup_t2_max + 1}+ · <b>{formatMoney(p.sup_t3_per_customer)}</b> × all home customers</>,
-              <>+ {formatMoney(p.sup_store_fee)} per store, {formatMoney(p.sup_company_fee)} per company</>,
+            {box("Supplier", "By number of active customers (homes, shops, companies)",
+              supplierPlanLines({ tiers: p.sup_tiers, extra_per_customer: p.sup_extra_per_customer }).map((l) => <><b>Plan {l.plan}</b> · {l.who} · <b>{l.price}</b></>))}
+            {box("Home customer", "Added to the water bill", [
+              <>Up to <b>{p.home_free_cans}</b> cans a month: free</>,
+              <>Each extra can: <b>{formatMoney(p.home_per_extra_can)}</b></>,
             ])}
-            {box("Home customer", "Added to the water bill. Free cans depend on the supplier's plan", [
-              <>Plan 1 supplier: free up to <b>{p.home_t1_free}</b> cans, then <b>{formatMoney(p.home_t1_fee)}</b>/month</>,
-              <>Plan 2 supplier: free up to <b>{p.home_t2_free}</b> cans, then <b>{formatMoney(p.home_t2_fee)}</b>/month</>,
-              <>Plan 3 supplier: free up to <b>{p.home_t3_free}</b> cans, then <b>{formatMoney(p.home_t3_fee)}</b>/month</>,
-            ])}
-            {box("Store", "Per month, by cans delivered", [
-              <>No cans: free</>,
-              <>1–{p.store_base_cans} cans: <b>{formatMoney(p.store_base_fee)}</b></>,
-              <>Above {p.store_base_cans}: <b>{formatMoney(p.store_per_can)}</b> × all cans</>,
-            ])}
-            {box("Company", "Per month, by cans delivered", [<><b>{formatMoney(p.company_per_can)}</b> × cans</>])}
+            {box("Shop", "Slabs: each rate applies only to the cans in it", slabLines(p.store_slabs).map((l) => <>{l.range}: <b>{l.rate}</b></>))}
+            {box("Company", "Slabs: each rate applies only to the cans in it", slabLines(p.company_slabs).map((l) => <>{l.range}: <b>{l.rate}</b></>))}
           </div>
           <Card><CardHeader><CardTitle>Edit prices</CardTitle></CardHeader><CardContent><PricingCard /></CardContent></Card>
         </>

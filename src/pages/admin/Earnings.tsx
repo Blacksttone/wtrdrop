@@ -12,33 +12,45 @@ import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import type { PlatformInvoiceRow, PlatformPricing } from "@/types/db";
 
-export const PRICE_GROUPS: { title: string; fields: [keyof PlatformPricing, string, string][] }[] = [
-  { title: "Supplier plans", fields: [
-    ["sup_t1_max", "Plan 1: up to (home customers)", "customers"],
-    ["sup_t1_fee", "Plan 1 fee", "₹ a month"],
-    ["sup_t2_max", "Plan 2: up to (home customers)", "customers"],
-    ["sup_t2_fee", "Plan 2 fee", "₹ a month"],
-    ["sup_t3_per_customer", "Plan 3: per home customer", "₹ × all home customers"],
-    ["sup_store_fee", "Per store customer", "₹ a month"],
-    ["sup_company_fee", "Per company customer", "₹ a month"],
-  ] },
-  { title: "Home customers", fields: [
-    ["home_t1_free", "Free cans (supplier on plan 1)", "cans a month"],
-    ["home_t1_fee", "Fee above that (plan 1)", "₹ a month"],
-    ["home_t2_free", "Free cans (plan 2)", "cans a month"],
-    ["home_t2_fee", "Fee above that (plan 2)", "₹ a month"],
-    ["home_t3_free", "Free cans (plan 3)", "cans a month"],
-    ["home_t3_fee", "Fee above that (plan 3)", "₹ a month"],
-  ] },
-  { title: "Stores & companies", fields: [
-    ["store_base_cans", "Store: flat fee up to", "cans a month"],
-    ["store_base_fee", "Store flat fee", "₹ a month"],
-    ["store_per_can", "Store above that: per can", "₹ × all cans"],
-    ["company_per_can", "Company: per can", "₹ × cans"],
-  ] },
-];
-const PRICE_FIELDS = PRICE_GROUPS.flatMap((g) => g.fields);
+type Row = Record<string, string>;
+interface PriceForm {
+  tiers: Row[]; extra: string; homeFree: string; homeRate: string; store: Row[]; company: Row[]; upi: string; payee: string;
+}
+const str = (v: unknown) => (v == null ? "" : String(v));
+const toForm = (p?: PlatformPricing): PriceForm => ({
+  tiers: (p?.sup_tiers ?? []).map((t) => ({ max: str(t.max), fee: str(t.fee) })),
+  extra: str(p?.sup_extra_per_customer), homeFree: str(p?.home_free_cans), homeRate: str(p?.home_per_extra_can),
+  store: (p?.store_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
+  company: (p?.company_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
+  upi: p?.owner_upi_id ?? "", payee: p?.owner_payee_name ?? "",
+});
+const toSlabs = (rows: Row[]) => rows.map((r, i) => ({ upto: i === rows.length - 1 || r.upto === "" ? null : Number(r.upto), rate: Number(r.rate) }));
 
+/** Editable list of rows (supplier plans or can slabs). */
+function RowsEditor({ id, rows, cols, onChange, lastOpen }: {
+  id: string; rows: Row[]; cols: [string, string][]; onChange: (rows: Row[]) => void; lastOpen?: boolean;
+}) {
+  const set = (i: number, k: string, v: string) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  return (
+    <div className="space-y-2">
+      {rows.map((r, i) => (
+        <div key={i} className="flex items-end gap-2">
+          {cols.map(([k, label]) => {
+            const open = lastOpen && k === "upto" && i === rows.length - 1;
+            return (
+              <Field key={k} label={`${label}${cols[0][0] === k ? ` (${i + 1})` : ""}`} htmlFor={`${id}-${k}-${i}`}>
+                <Input id={`${id}-${k}-${i}`} type="number" min={0} step="0.01" disabled={open} placeholder={open ? "no limit" : undefined}
+                  value={open ? "" : r[k]} onChange={(e) => set(i, k, e.target.value)} />
+              </Field>
+            );
+          })}
+          <Button type="button" size="sm" variant="ghost" aria-label="Remove" disabled={rows.length <= 1} onClick={() => onChange(rows.filter((_, j) => j !== i))}>✕</Button>
+        </div>
+      ))}
+      <Button type="button" size="sm" variant="outline" onClick={() => onChange(lastOpen ? [...rows.slice(0, -1), { upto: "", rate: "" }, rows[rows.length - 1]] : [...rows, Object.fromEntries(cols.map(([k]) => [k, ""]))])}>+ Add</Button>
+    </div>
+  );
+}
 
 export function PricingCard() {
   const qc = useQueryClient();
@@ -50,19 +62,22 @@ export function PricingCard() {
       return data as PlatformPricing;
     },
   });
-  const toForm = (p?: PlatformPricing) => Object.fromEntries([
-    ...PRICE_FIELDS.map(([k]) => [k, String(p?.[k] ?? "")]),
-    ["owner_upi_id", p?.owner_upi_id ?? ""], ["owner_payee_name", p?.owner_payee_name ?? ""],
-  ]) as Record<string, string>;
-  const [f, setF] = React.useState<Record<string, string>>(toForm());
+  const [f, setF] = React.useState<PriceForm>(toForm());
   const [enabled, setEnabled] = React.useState(true);
   React.useEffect(() => { if (q.data) { setF(toForm(q.data)); setEnabled(q.data.fees_enabled); } }, [q.data]);
   const save = useAction(() => rpc("admin_update_pricing", {
-    p: { ...Object.fromEntries(PRICE_FIELDS.map(([k]) => [k, Number(f[k])])), fees_enabled: enabled,
-         owner_upi_id: f.owner_upi_id, owner_payee_name: f.owner_payee_name },
+    p: {
+      sup_tiers: f.tiers.map((t) => ({ max: Number(t.max), fee: Number(t.fee) })),
+      sup_extra_per_customer: Number(f.extra), home_free_cans: Number(f.homeFree), home_per_extra_can: Number(f.homeRate),
+      store_slabs: toSlabs(f.store), company_slabs: toSlabs(f.company),
+      fees_enabled: enabled, owner_upi_id: f.upi, owner_payee_name: f.payee,
+    },
   }), { success: "Prices saved", onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-pricing"] }) });
   if (q.isLoading) return <LoadingState rows={2} />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
+  const head = (t: string, d?: string) => (
+    <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t}</p>{d && <p className="text-xs text-muted-foreground">{d}</p>}</div>
+  );
   return (
     <EditableSection title="Prices" description="Changes apply to bills created from now on. The month someone joins is always free."
       onSave={() => save.mutateAsync(undefined)} onCancel={() => { setF(toForm(q.data)); setEnabled(q.data!.fees_enabled); }} saving={save.isPending}>
@@ -70,21 +85,29 @@ export function PricingCard() {
         <div><p className="text-sm font-semibold">Charge service fees</p><p className="text-xs text-muted-foreground">Switch off to stop all new fees.</p></div>
         <Switch id="fees-on" label="Charge service fees" checked={enabled} onChange={setEnabled} />
       </div>
-      {PRICE_GROUPS.map((g) => (
-        <div key={g.title} className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {g.fields.map(([k, label, hint]) => (
-              <Field key={k} label={label} htmlFor={`pr-${k}`} hint={hint}>
-                <Input id={`pr-${k}`} type="number" min={0} step="1" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-              </Field>
-            ))}
-          </div>
+      <div className="space-y-2">
+        {head("Supplier plans", "By number of active customers. Fee 0 = free.")}
+        <RowsEditor id="tier" rows={f.tiers} cols={[["max", "Up to customers"], ["fee", "Fee ₹/month"]]} onChange={(tiers) => setF({ ...f, tiers })} />
+        <Field label="Above the last plan: extra ₹ per customer" htmlFor="pr-extra"><Input id="pr-extra" type="number" min={0} step="0.01" value={f.extra} onChange={(e) => setF({ ...f, extra: e.target.value })} /></Field>
+      </div>
+      <div className="space-y-2">
+        {head("Home customers")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Free cans a month" htmlFor="pr-hf"><Input id="pr-hf" type="number" min={0} value={f.homeFree} onChange={(e) => setF({ ...f, homeFree: e.target.value })} /></Field>
+          <Field label="₹ for each extra can" htmlFor="pr-hr"><Input id="pr-hr" type="number" min={0} step="0.01" value={f.homeRate} onChange={(e) => setF({ ...f, homeRate: e.target.value })} /></Field>
         </div>
-      ))}
+      </div>
+      <div className="space-y-2">
+        {head("Shop slabs", "Each rate applies only to the cans inside its slab.")}
+        <RowsEditor id="store" rows={f.store} lastOpen cols={[["upto", "Up to cans"], ["rate", "₹ per can"]]} onChange={(store) => setF({ ...f, store })} />
+      </div>
+      <div className="space-y-2">
+        {head("Company slabs")}
+        <RowsEditor id="company" rows={f.company} lastOpen cols={[["upto", "Up to cans"], ["rate", "₹ per can"]]} onChange={(company) => setF({ ...f, company })} />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Your UPI ID (suppliers pay you here)" htmlFor="pr-upi"><Input id="pr-upi" placeholder="yourname@okaxis" value={f.owner_upi_id} onChange={(e) => setF({ ...f, owner_upi_id: e.target.value })} /></Field>
-        <Field label="Payee name" htmlFor="pr-name"><Input id="pr-name" placeholder="Waterdrop" value={f.owner_payee_name} onChange={(e) => setF({ ...f, owner_payee_name: e.target.value })} /></Field>
+        <Field label="Your UPI ID (suppliers pay you here)" htmlFor="pr-upi"><Input id="pr-upi" placeholder="yourname@okaxis" value={f.upi} onChange={(e) => setF({ ...f, upi: e.target.value })} /></Field>
+        <Field label="Payee name" htmlFor="pr-name"><Input id="pr-name" placeholder="Waterdrop" value={f.payee} onChange={(e) => setF({ ...f, payee: e.target.value })} /></Field>
       </div>
     </EditableSection>
   );
@@ -99,9 +122,7 @@ function BillActions({ row }: { row: PlatformInvoiceRow }) {
   return (
     <div className="space-y-4 text-sm">
       <div className="divide-y">
-        {line(row.plan ? `Plan ${row.plan} (${row.home_customers ?? 0} home customers)` : "Plan", formatMoney(row.subscription_fee))}
-        {line(`Stores (${row.stores ?? 0})`, formatMoney(row.store_fee ?? 0))}
-        {line(`Companies (${row.companies ?? 0})`, formatMoney(row.company_fee ?? 0))}
+        {line(row.plan ? `Plan ${row.plan} (${row.customers ?? 0} customers)` : "Plan", formatMoney(row.subscription_fee))}
         {line("Customer app fees collected", formatMoney(row.customer_fees))}
         <div className="flex justify-between py-2 text-base font-bold"><span>Total</span><span>{formatMoney(row.total)}</span></div>
       </div>

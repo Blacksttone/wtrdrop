@@ -4,6 +4,7 @@ import { Logo } from "@/components/brand/Logo";
 import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/states";
+import { slabLines, supplierPlanLines } from "@/lib/plans";
 import { usePublicInfo, usePublicPlans, type BusinessInfo } from "@/lib/business";
 import { formatDate, formatMoney } from "@/lib/format";
 
@@ -176,21 +177,13 @@ function Pricing() {
   return (
     <div className="space-y-5">
       <p>The calendar month you join is free. Bills come on the 1st of each month and are due by the 10th.</p>
-      {table("Water suppliers (by active home customers)", [
-        [`Plan 1: 1–${sp.t1_max} home customers`, `${formatMoney(sp.t1_fee)} / month`],
-        [`Plan 2: ${sp.t1_max + 1}–${sp.t2_max} home customers`, `${formatMoney(sp.t2_fee)} / month`],
-        [`Plan 3: ${sp.t2_max + 1}+ home customers`, `${formatMoney(sp.t3_per_customer)} × every home customer / month`],
-        ["Each store customer", `+ ${formatMoney(sp.store)} / month`],
-        ["Each company customer", `+ ${formatMoney(sp.company)} / month`],
+      {table("Water suppliers (by active customers)", supplierPlanLines(sp).map((l): [string, string] => [`Plan ${l.plan}: ${l.who}`, l.price]))}
+      {table("Home customers (added to the monthly water bill)", [
+        [`Up to ${p.home.free_cans} cans a month`, "Free"],
+        ["Each extra can", formatMoney(p.home.per_extra_can)],
       ])}
-      {table("Home customers (added to the monthly water bill)", p.home.map((h, i): [string, string] => [
-        `Supplier on plan ${i + 1}`, `Free up to ${h.free} cans a month, then ${formatMoney(h.fee)} for the month`]))}
-      {table("Stores", [
-        ["No cans in the month", "Free"],
-        [`1–${p.store.base_cans} cans`, `${formatMoney(p.store.base_fee)} / month`],
-        [`Above ${p.store.base_cans} cans`, `${formatMoney(p.store.per_can)} × all cans`],
-      ])}
-      {table("Companies", [["Every can", `${formatMoney(p.company.per_can)} × cans / month`]])}
+      {table("Shops (each rate applies only to the cans in its slab)", slabLines(p.store_slabs).map((l): [string, string] => [l.range, l.rate]))}
+      {table("Companies (each rate applies only to the cans in its slab)", slabLines(p.company_slabs).map((l): [string, string] => [l.range, l.rate]))}
       <p className="text-xs text-muted-foreground">Prices in Indian rupees. GST will be added once registered. The water itself is billed by your supplier.</p>
     </div>
   );

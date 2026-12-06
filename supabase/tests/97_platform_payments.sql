@@ -21,8 +21,9 @@ select tests.login((select v from tests.ctx where k = 'cust')); set role authent
 select public.connect_to_supplier('Meena', '9400000010', '1 Lake View', null, tests.supplier_code(1), null, 5, 2);
 reset role;
 update public.suppliers set created_at = now() - interval '70 days';
+update public.platform_pricing set sup_tiers = '[{"max":10,"fee":29}]';  -- a paid first plan for this test
 insert into tests.ctx select 'pi', (public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), date_trunc('month', current_date)::date)).id;
-select tests.eq((select total from public.platform_invoices where id = (select v from tests.ctx where k = 'pi')), 29::numeric, 'plan 1 bill ₹29');
+select tests.eq((select total from public.platform_invoices where id = (select v from tests.ctx where k = 'pi')), 29::numeric, 'plan bill ₹29');
 
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
 select tests.eq((public.start_platform_payment((select v from tests.ctx where k = 'pi')) ->> 'amount')::numeric, 29::numeric, 'owner can start paying');

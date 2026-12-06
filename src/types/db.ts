@@ -466,27 +466,19 @@ export interface ConnectionRequest {
   customer_accounts?: { name: string; account_type: AccountType } | null;
 }
 
+export interface SupplierTier { max: number; fee: number }
+export interface FeeSlab { upto: number | null; rate: number }
+
 export interface PlatformPricing {
   fees_enabled: boolean;
   owner_upi_id: string | null;
   owner_payee_name: string | null;
-  sup_t1_max: number;
-  sup_t1_fee: number;
-  sup_t2_max: number;
-  sup_t2_fee: number;
-  sup_t3_per_customer: number;
-  sup_store_fee: number;
-  sup_company_fee: number;
-  home_t1_free: number;
-  home_t1_fee: number;
-  home_t2_free: number;
-  home_t2_fee: number;
-  home_t3_free: number;
-  home_t3_fee: number;
-  store_base_cans: number;
-  store_base_fee: number;
-  store_per_can: number;
-  company_per_can: number;
+  sup_tiers: SupplierTier[];
+  sup_extra_per_customer: number;
+  home_free_cans: number;
+  home_per_extra_can: number;
+  store_slabs: FeeSlab[];
+  company_slabs: FeeSlab[];
 }
 
 export interface PlatformInvoice {
@@ -503,6 +495,7 @@ export interface PlatformInvoice {
   due_date: string;
   paid_at: string | null;
   plan: number | null;
+  customers: number | null;
   home_customers: number | null;
   stores: number | null;
   store_fee: number | null;
@@ -516,11 +509,12 @@ export interface PlatformInvoiceRow extends Omit<PlatformInvoice, "id" | "invoic
   payment_reference: string | null;
 }
 
-export interface SupplierPlanPrices { t1_max: number; t1_fee: number; t2_max: number; t2_fee: number; t3_per_customer: number; store: number; company: number }
+export interface SupplierPlanPrices { tiers: SupplierTier[]; extra_per_customer: number }
 
 export interface PlatformSummary {
   month: string;
   plan: number;
+  customers: number;
   home_customers: number;
   stores: number;
   companies: number;
@@ -549,11 +543,10 @@ export interface FeePlace {
 }
 
 export interface CustomerFeePrices {
-  home: { free: number; fee: number }[];
-  store_base_cans: number;
-  store_base_fee: number;
-  store_per_can: number;
-  company_per_can: number;
+  home_free_cans: number;
+  home_per_extra_can: number;
+  store_slabs: FeeSlab[];
+  company_slabs: FeeSlab[];
 }
 
 export interface WaterdropFee {
@@ -584,7 +577,7 @@ export interface CustomerFeeBill {
 
 export interface PublicPlans {
   supplier: SupplierPlanPrices;
-  home: { free: number; fee: number }[];
-  store: { base_cans: number; base_fee: number; per_can: number };
-  company: { per_can: number };
+  home: { free_cans: number; per_extra_can: number };
+  store_slabs: FeeSlab[];
+  company_slabs: FeeSlab[];
 }
