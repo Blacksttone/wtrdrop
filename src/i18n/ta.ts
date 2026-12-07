@@ -876,4 +876,9 @@ export const ta: Record<string, string> = {
   "Your supplier accepted. Welcome!": "உங்கள் சப்ளையர் ஏற்றுக்கொண்டார். வரவேற்கிறோம்!",
   "No account with this email. Create one first.": "இந்த மின்னஞ்சலுடன் கணக்கு இல்லை. முதலில் உருவாக்கவும்.",
   "That code is wrong or expired. Check the latest email or send a new one.": "குறியீடு தவறு அல்லது காலாவதியானது. சமீபத்திய மின்னஞ்சலைப் பார்க்கவும் அல்லது புதியதை அனுப்பவும்.",
+  "Install Waterdrop on your iPhone": "உங்கள் iPhone-இல் Waterdrop-ஐ நிறுவுங்கள்",
+  "Tap": "தட்டவும்",
+  "Share at the bottom of Safari, then": "Safari-யின் கீழே உள்ள Share, பிறகு",
+  "Add to Home Screen": "Add to Home Screen",
+  "Close": "மூடு",
 };

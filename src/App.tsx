@@ -17,6 +17,7 @@ import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayo
 import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
 import { listenForAuthLinks } from "./lib/authFlow";
+import { IosInstallHint } from "./components/layout/IosInstallHint";
 import { toast } from "sonner";
 import { enablePush } from "./lib/push";
 import { useLang } from "@/i18n";
@@ -216,6 +217,7 @@ export default function App() {
     <Suspense key={lang} fallback={<FullPageLoader />}>
       {isNativeApp && !isPlayBuild && <UpdatePrompt />}
       <WelcomeSplash />
+      <IosInstallHint />
       <Routes>
         <Route path="/" element={isNativeApp ? <Navigate to="/home" replace /> : <HomeOrLanding />} />
         <Route path="/login" element={<Login />} />
