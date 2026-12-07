@@ -29,6 +29,9 @@ select tests.eq((select count(*)::int from public.orders where customer_id = (se
 -- Turned off: nothing happens.
 select tests.login((select v from tests.ctx where k = 'cu2')); set role authenticated;
 insert into tests.ctx select 'c2', (public.connect_to_supplier('Arun', '9400000011', '2 Lake View', null, tests.supplier_code(1), null, 3, 1)).id;
+reset role;
+update public.customers set weekly_required_cans = 7 where id = (select v from tests.ctx where k = 'c2');
+select tests.login((select v from tests.ctx where k = 'cu2')); set role authenticated;
 select public.set_auto_order_level((select v from tests.ctx where k = 'c2'), null);
 select public.record_consumption((select v from tests.ctx where k = 'c2'), 3);
 reset role;
@@ -42,3 +45,4 @@ select tests.login((select v from tests.ctx where k = 'cu2')); set role authenti
 select public.set_auto_order_level((select v from tests.ctx where k = 'c2'), 1);
 reset role;
 select tests.eq((select count(*)::int from public.orders where customer_id = (select v from tests.ctx where k = 'c2')), 1, 'switching on while low orders now');
+select tests.eq((select quantity from public.orders where customer_id = (select v from tests.ctx where k = 'c2')), 7, 'auto order = weekly required cans');

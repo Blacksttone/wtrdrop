@@ -261,7 +261,7 @@ function AutoOrderPicker({ customerId, value, onSaved }: { customerId: string; v
   const save = useAction(() => rpc("set_auto_order_level", { p_customer_id: customerId, p_level: v }), { success: tr("Saved"), onSuccess: onSaved });
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{tr("When your full cans drop to this number, we order your usual quantity from your supplier automatically. You can cancel it in Orders.")}</p>
+      <p className="text-sm text-muted-foreground">{tr("When your full cans drop to this number, we order your weekly cans from your supplier automatically. You can cancel it in Orders.")}</p>
       <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={tr("Auto order when cans are low")}>
         {([null, 1, 2, 3] as const).map((n) => (
           <button key={String(n)} type="button" role="radio" aria-checked={v === n} onClick={() => setV(n)}
