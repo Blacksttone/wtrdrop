@@ -105,6 +105,20 @@ export function CustomerOnboarding() {
   const [submitting, setSubmitting] = React.useState(false);
   const [loc, setLoc] = React.useState<GeoPoint | null>(null);
   const [sent, setSent] = React.useState(false);
+  // While waiting for the supplier: check every few seconds and open the app once they accept.
+  const startCount = React.useRef(customers.length);
+  React.useEffect(() => {
+    if (!sent) return;
+    startCount.current = customers.length;
+    const t = setInterval(() => { refresh().catch(() => {}); }, 8000);
+    return () => clearInterval(t);
+  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (sent && customers.length > startCount.current) {
+      toast.success(tr("Your supplier accepted. Welcome!"));
+      navigate("/app", { replace: true });
+    }
+  }, [sent, customers.length, navigate]);
 
   const search = useQuery({
     queryKey: ["supplier-search", query],

@@ -46,3 +46,11 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
   if (error) throw error;
   return data as T;
 }
+
+/** Public auth settings (which sign-in providers are switched on). */
+export async function authProviders(): Promise<Record<string, boolean>> {
+  if (!url || !anonKey) return {};
+  const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: anonKey } });
+  if (!r.ok) return {};
+  return ((await r.json()) as { external?: Record<string, boolean> }).external ?? {};
+}

@@ -13,13 +13,23 @@ major_version = 17
 
 [auth]
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173", "https://*.workers.dev", "https://*.pages.dev"]
+additional_redirect_urls = ["http://localhost:5173", "https://*.workers.dev", "https://*.pages.dev", "com.waterdrop.app://auth-callback"]
 enable_signup = true
 minimum_password_length = 8
 
 [auth.email]
 enable_signup = true
 enable_confirmations = true
+otp_length = 6
+
+# The emails show a 6-digit code as well as the link (same text is set in the hosted dashboard).
+[auth.email.template.confirmation]
+subject = "Your Waterdrop code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your Waterdrop sign-in code"
+content_path = "./supabase/templates/magic_link.html"
 
 [storage]
 file_size_limit = "1MiB"

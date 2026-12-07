@@ -71,5 +71,7 @@ export function RoleHome() {
   const { session, ready, profile, supplier, customers, loadingProfile } = useAuth();
   if (!ready || (session && (loadingProfile || !profile))) return <FullPageLoader />;
   if (!session) return <Navigate to="/" replace />;
+  // Signed in with Google and nothing set up yet: pick a role and add a mobile number once.
+  if (profile && !profile.phone && profile.role !== "admin" && !supplier && customers.length === 0) return <Navigate to="/welcome" replace />;
   return <Navigate to={homeFor(profile?.role, !!supplier, customers.length > 0)} replace />;
 }

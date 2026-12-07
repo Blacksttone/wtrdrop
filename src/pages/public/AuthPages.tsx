@@ -8,10 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, PasswordInput } from "@/components/ui/input";
 import { errorMessage } from "@/lib/errors";
 import { siteUrl } from "@/lib/native";
-import { supabase } from "@/lib/supabase";
+import { authProviders, rpc, supabase } from "@/lib/supabase";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
 import { LanguageToggle } from "@/components/layout/LanguagePicker";
+import { authRedirect, signInWithGoogle } from "@/lib/authFlow";
+import { isNativeApp } from "@/lib/native";
+import { App as CapApp } from "@capacitor/app";
 
 /** Sends the signup confirmation email again (Supabase limits how often). */
 export function ResendConfirmation({ email, next }: { email: string; next?: string | null }) {
@@ -25,7 +29,7 @@ export function ResendConfirmation({ email, next }: { email: string; next?: stri
   const resend = async () => {
     setBusy(true);
     const { error } = await supabase.auth.resend({
-      type: "signup", email: email.trim(), options: { emailRedirectTo: `${siteUrl()}${next ?? "/home"}` },
+      type: "signup", email: email.trim(), options: { emailRedirectTo: authRedirect(next ?? "/home") },
     });
     setBusy(false);
     if (error) return toast.error(errorMessage(error));
@@ -36,6 +40,63 @@ export function ResendConfirmation({ email, next }: { email: string; next?: stri
     <Button type="button" variant="outline" className="w-full" loading={busy} disabled={wait > 0 || !email.trim()} onClick={resend}>
       {wait > 0 ? `Resend email (${wait}s)` : tr("Resend confirmation email")}
     </Button>
+  );
+}
+
+const GoogleIcon = () => (
+  <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
+    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+    <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+  </svg>
+);
+
+/** One tap: Google account picker, then back in the app signed in. */
+export function GoogleButton({ next }: { next?: string | null }) {
+  const [busy, setBusy] = React.useState(false);
+  const providers = useQuery({ queryKey: ["auth-providers"], queryFn: authProviders, staleTime: 10 * 60_000 });
+  if (!providers.data?.google) return null;
+  return (
+    <Button type="button" variant="outline" size="lg" className="w-full gap-2" loading={busy} data-testid="google-signin"
+      onClick={async () => {
+        setBusy(true);
+        try { await signInWithGoogle(next ?? "/home"); } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(false); }
+      }}>
+      <GoogleIcon />{" "}{tr("Continue with Google")}
+    </Button>
+  );
+}
+
+/** "or" divider, shown only when Google sign-in is on. */
+const OrLine = () => {
+  const providers = useQuery({ queryKey: ["auth-providers"], queryFn: authProviders, staleTime: 10 * 60_000 });
+  return providers.data?.google ? <OrLineView /> : null;
+};
+const OrLineView = () => (
+  <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{tr("or")}<span className="h-px flex-1 bg-border" /></div>
+);
+
+/** 6-digit code from the email: finish signing in without leaving the app. */
+function CodeForm({ email, type, onDone }: { email: string; type: "signup" | "email"; onDone: () => void }) {
+  const [code, setCode] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type });
+    setBusy(false);
+    if (error) return toast.error(/expired|invalid/i.test(error.message) ? tr("That code is wrong or expired. Check the latest email or send a new one.") : errorMessage(error));
+    onDone();
+  };
+  return (
+    <form onSubmit={verify} className="space-y-3">
+      <Field label={tr("6-digit code from the email")} htmlFor="otp">
+        <Input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder="123456" className="text-center text-2xl tracking-[0.4em]"
+          value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+      </Field>
+      <Button type="submit" size="lg" className="w-full" loading={busy} disabled={code.length < 6}>{tr("Continue")}</Button>
+    </form>
   );
 }
 
@@ -70,41 +131,65 @@ export function Login() {
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [unconfirmed, setUnconfirmed] = React.useState(false);
+  const [mode, setMode] = React.useState<"password" | "code" | "code-sent">("password");
   const next = params.get("next") || "/home";
   if (session) return <Navigate to={next} replace />;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    if (mode === "code") {
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: authRedirect(next) } });
+      setLoading(false);
+      if (error) return toast.error(/signups not allowed|not found/i.test(error.message) ? tr("No account with this email. Create one first.") : errorMessage(error));
+      return setMode("code-sent");
+    }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) {
       const notConfirmed = /email not confirmed/i.test(error.message) || (error as { code?: string }).code === "email_not_confirmed";
       setUnconfirmed(notConfirmed);
-      return toast.error(notConfirmed ? "Please verify your email first. Open the link we sent you." : errorMessage(error));
+      return toast.error(notConfirmed ? tr("Please verify your email first. Enter the code we sent you.") : errorMessage(error));
     }
     navigate(next, { replace: true });
   }
 
+  if (mode === "code-sent") {
+    return (
+      <AuthShell title={tr("Check your email")} subtitle={`${tr("We sent a 6-digit code to")} ${email.trim()}`}>
+        <CodeForm email={email} type="email" onDone={() => navigate(next, { replace: true })} />
+        <button type="button" className="mt-4 text-sm text-primary hover:underline" onClick={() => setMode("code")}>{tr("Use a different email")}</button>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell title={tr("Welcome back")} subtitle={tr("Sign in to your Waterdrop account")}>
+      <GoogleButton next={next} />
+      <OrLine />
       <form onSubmit={submit} className="space-y-4">
         <Field label={tr("Email")} htmlFor="email">
           <Input id="email" type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label={tr("Password")} htmlFor="password">
-          <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
-        <Button type="submit" className="w-full" size="lg" loading={loading}>{tr("Sign in")}</Button>
+        {mode === "password" && (
+          <Field label={tr("Password")} htmlFor="password">
+            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+        )}
+        <Button type="submit" className="w-full" size="lg" loading={loading}>{mode === "code" ? tr("Email me a code") : tr("Sign in")}</Button>
       </form>
+      <button type="button" className="mt-3 w-full text-center text-sm font-medium text-primary hover:underline" onClick={() => setMode(mode === "code" ? "password" : "code")}>
+        {mode === "code" ? tr("Sign in with password instead") : tr("Sign in with an email code instead")}
+      </button>
       {unconfirmed && (
-        <div className="mt-4 space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          <p><b>{tr("Email not verified yet.")}</b>{" "}{tr("Check your inbox (and Spam) for the Waterdrop email and tap the link.")}</p>
+        <div className="mt-4 space-y-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p><b>{tr("Email not verified yet.")}</b>{" "}{tr("Enter the code from the Waterdrop email (check Spam too).")}</p>
+          <CodeForm email={email} type="signup" onDone={() => navigate(next, { replace: true })} />
           <ResendConfirmation email={email} next={params.get("next")} />
         </div>
       )}
       <div className="mt-4 flex justify-between text-sm">
-        <Link to="/forgot-password" className="text-primary hover:underline">{tr("Forgot password?")}</Link>
+        <Link to="/forgot-password" className="text-primary hover:underline">{tr("Reset password")}</Link>
         <Link to={`/signup${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-primary hover:underline">{tr("Create account")}</Link>
       </div>
     </AuthShell>
@@ -133,7 +218,7 @@ export function Signup() {
       password: form.password,
       options: {
         data: { full_name: form.full_name.trim(), phone: form.phone.trim(), role },
-        emailRedirectTo: `${siteUrl()}${next ?? "/home"}`,
+        emailRedirectTo: authRedirect(next ?? "/home"),
       },
     });
     setLoading(false);
@@ -142,18 +227,12 @@ export function Signup() {
     else setSent(true);
   }
 
-  if (sent) {
-    return (
-      <AuthShell title={tr("Check your email")} subtitle={`We sent a confirmation link to ${form.email}.`}>
-        <p className="text-sm text-muted-foreground">{tr("Open the link to activate your account, then sign in. Not there? Check Spam, or send it again.")}</p>
-        <div className="mt-4"><ResendConfirmation email={form.email} next={next} /></div>
-        <Button asChild variant="outline" className="mt-6 w-full"><Link to="/login">{tr("Back to sign in")}</Link></Button>
-      </AuthShell>
-    );
-  }
+  if (sent) return <SignupSent email={form.email} password={form.password} next={next} />;
 
   return (
     <AuthShell title={tr("Create your account")} subtitle={tr("Takes less than a minute.")}>
+      <GoogleButton next={next} />
+      <OrLine />
       <div className="mb-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label={tr("Account type")}>
         {([
           ["customer", Home, "I need water", "Home / office"],
@@ -183,6 +262,85 @@ export function Signup() {
         <Button type="submit" size="lg" className="w-full" loading={loading}>{tr("Create account")}</Button>
       </form>
       <p className="mt-4 text-center text-sm">{tr("Already have an account?")}{" "}<Link to="/login" className="text-primary hover:underline">{tr("Sign in")}</Link></p>
+    </AuthShell>
+  );
+}
+
+/**
+ * After sign-up: type the 6-digit code from the email. If they tap the email link instead,
+ * the app opens signed in; and when they come back to the app we try to sign in for them.
+ */
+function SignupSent({ email, password, next }: { email: string; password: string; next: string | null }) {
+  const navigate = useNavigate();
+  const [checking, setChecking] = React.useState(false);
+  const go = React.useCallback(() => navigate(next ?? "/home", { replace: true }), [navigate, next]);
+  const tryPassword = React.useCallback(async (quiet: boolean) => {
+    setChecking(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setChecking(false);
+    if (!error) return go();
+    if (!quiet) toast.error(tr("Not verified yet. Enter the code from the email, or tap the link in it."));
+  }, [email, password, go]);
+  React.useEffect(() => {
+    const onFocus = () => { if (document.visibilityState === "visible") tryPassword(true); };
+    document.addEventListener("visibilitychange", onFocus);
+    const sub = isNativeApp ? CapApp.addListener("appStateChange", ({ isActive }) => { if (isActive) tryPassword(true); }) : null;
+    return () => { document.removeEventListener("visibilitychange", onFocus); sub?.then((h) => h.remove()); };
+  }, [tryPassword]);
+  return (
+    <AuthShell title={tr("Check your email")} subtitle={`${tr("We sent a 6-digit code to")} ${email.trim()}`}>
+      <CodeForm email={email} type="signup" onDone={go} />
+      <p className="mt-3 text-xs text-muted-foreground">{tr("You can also tap the link in the email. Not there? Check Spam, or send it again.")}</p>
+      <div className="mt-4 space-y-2">
+        <Button type="button" variant="ghost" className="w-full" loading={checking} onClick={() => tryPassword(false)}>{tr("I tapped the link, continue")}</Button>
+        <ResendConfirmation email={email} next={next} />
+        <Button asChild variant="outline" className="w-full"><Link to="/login">{tr("Back to sign in")}</Link></Button>
+      </div>
+    </AuthShell>
+  );
+}
+
+/** Google sign-ups: choose "I need water" / "I supply water" and add a mobile number, once. */
+export function FirstTimeSetup() {
+  const navigate = useNavigate();
+  const { profile, refresh, session } = useAuth();
+  const [role, setRole] = React.useState<"customer" | "supplier">("customer");
+  const [name, setName] = React.useState(profile?.full_name ?? "");
+  const [phone, setPhone] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => { if (profile?.full_name && !name) setName(profile.full_name); }, [profile?.full_name, name]);
+  if (!session) return <Navigate to="/login" replace />;
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\+?[0-9 ]{7,16}$/.test(phone.trim())) return toast.error(tr("Enter a valid mobile number"));
+    setBusy(true);
+    try {
+      await rpc("complete_first_time_setup", { p_role: role, p_full_name: name.trim(), p_phone: phone.trim() });
+      await refresh();
+      navigate("/home", { replace: true });
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <AuthShell title={tr("Welcome to Waterdrop")} subtitle={tr("Two quick things and you're in.")}>
+      <form onSubmit={save} className="space-y-4">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tr("Account type")}>
+          {([["customer", Home, "I need water", "Home / office"], ["supplier", Building2, "I supply water", "Water business"]] as const).map(([value, Icon, label, sub]) => (
+            <button key={value} type="button" role="radio" aria-checked={role === value} onClick={() => setRole(value)}
+              className={cn("rounded-xl border-2 p-3 text-left transition-colors", role === value ? "border-primary bg-secondary" : "border-border hover:border-primary/40")}>
+              <Icon className="h-5 w-5 text-primary" />
+              <p className="mt-1 text-sm font-semibold">{tr(label)}</p>
+              <p className="text-xs text-muted-foreground">{tr(sub)}</p>
+            </button>
+          ))}
+        </div>
+        <Field label={role === "supplier" ? tr("Owner name") : tr("Your name")} htmlFor="fts-name"><Input id="fts-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label={tr("Mobile number")} htmlFor="fts-phone"><Input id="fts-phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Button type="submit" size="lg" className="w-full" loading={busy}>{tr("Continue")}</Button>
+      </form>
     </AuthShell>
   );
 }

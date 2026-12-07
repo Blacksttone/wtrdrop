@@ -20,6 +20,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Sign-in links (Google, email confirm) come back here: com.waterdrop.app://auth-callback -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.waterdrop.app" android:host="auth-callback" />
+            </intent-filter>
         </activity>
 
         <receiver android:name=".WaterWidgetProvider" android:exported="false" android:label="Waterdrop cans">

@@ -1,4 +1,4 @@
-import { AlertTriangle, Building2, Droplets, Truck } from "lucide-react";
+import { AlertTriangle, Building2, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -9,12 +9,11 @@ import { formatDate } from "@/lib/format";
 import { useCustomerSummary } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Customer } from "@/types/db";
-import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
 import { pl, tr } from "@/i18n";
 
-/** One place with its own water: drop, days left, today's usage and refill. */
-function PlaceCard({ c, accountName, isStore }: { c: Customer; accountName?: string; isStore: boolean }) {
+/** One place with its own water: drop, days left and an order button. Usage logging is on the Usage tab. */
+function PlaceCard({ c, accountName }: { c: Customer; accountName?: string }) {
   const s = useCustomerSummary(c.id);
   const p = s.data?.prediction;
   const name = c.branch_name || c.address.split(",")[0] || c.customer_name;
@@ -32,37 +31,32 @@ function PlaceCard({ c, accountName, isStore }: { c: Customer; accountName?: str
           </div>
           <LevelPill level={p.level} />
         </div>
-        <StockCheckCard customer={c} current={p.stock_confirmed ? p.current_stock : 0} />
-        <div className="grid grid-cols-[auto_1fr] items-center gap-4">
+        <div className="flex items-center gap-4">
           <StockGauge small stock={p.current_stock} level={p.level} capacity={capacity} />
-          <div className="space-y-2 text-sm">
+          <div className="min-w-0 flex-1 text-sm">
             {!p.stock_confirmed ? (
-              <p className="rounded-lg bg-slate-100 p-2 text-xs text-slate-700">{tr("Stock not confirmed yet. Confirm a delivery to start.")}</p>
+              <p className="text-muted-foreground">{tr("Confirm a delivery or set your cans to start.")}</p>
             ) : p.days_remaining == null ? (
-              <p className="rounded-lg bg-slate-100 p-2 text-xs text-slate-700">{tr("Record usage to see when water runs out.")}</p>
+              <p className="text-muted-foreground">{tr("We'll show when water runs out after a few days of use.")}</p>
             ) : (
               <>
-                <div className="rounded-xl bg-secondary p-2.5"><p className="text-xs text-muted-foreground">{tr("Water lasts")}</p><p className="font-bold">{p.days_remaining}{" "}{tr("day")}{pl(p.days_remaining)}</p></div>
-                <div className="rounded-xl bg-secondary p-2.5"><p className="text-xs text-muted-foreground">{tr("Runs out on")}</p><p className="font-bold">{formatDate(p.predicted_empty_date, "EEE, d MMM")}</p></div>
+                <p className="text-xl font-bold">{p.days_remaining}{" "}{tr("day")}{pl(p.days_remaining)}</p>
+                <p className="text-muted-foreground">{tr("Runs out on")}{" "}<b className="text-foreground">{formatDate(p.predicted_empty_date, "EEE, d MMM")}</b></p>
               </>
             )}
           </div>
         </div>
-        {!held && (p.order_now ? (
+        {!held && p.order_now && (
           <p className={cn("flex items-center gap-2 rounded-xl p-2.5 text-sm font-semibold", urgent ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900")}>
             <AlertTriangle className="h-4 w-4 shrink-0" /> {p.current_stock === 0 ? tr("Out of water.") : `Only ${p.current_stock} can${pl(p.current_stock)} left.`}{" "}{tr("Time to refill.")}
           </p>
-        ) : p.stock_confirmed && (
-          <p className="flex items-center gap-2 text-xs text-emerald-800"><Droplets className="h-4 w-4 shrink-0" />{" "}{tr("Enough water. Reminder at")}{" "}{c.low_stock_threshold}{" "}{tr("cans.")}</p>
-        ))}
-        <div className="-mx-4 border-t px-4 pt-3 [&>div]:border-0 [&>div]:shadow-none [&>div>div]:px-0 [&>div>div:first-child]:pt-0">
-          <QuickConsumption customerId={c.id} today={p.today} isStore={isStore} />
-        </div>
+        )}
         {!held && (
           <Button variant={p.order_now ? "default" : "outline"} className="w-full" asChild>
-            <Link to={`/app/order?branch=${c.id}`}><Truck />{" "}{tr("Request refill for")}{" "}{name}</Link>
+            <Link to={`/app/order?branch=${c.id}`}><Truck />{" "}{tr("Order water")}</Link>
           </Button>
         )}
+        <StockCheckCard customer={c} current={p.stock_confirmed ? p.current_stock : 0} />
       </CardContent>
     </Card>
   );
@@ -78,7 +72,7 @@ export function BranchesOverview() {
     <section data-tour="places" className="space-y-3" aria-label={tr("Your places")}>
       <p className="flex items-center gap-2 font-semibold"><Building2 className="h-4 w-4 text-primary" />{" "}{tr("Your places ·")}{" "}{places.length}</p>
       {places.map((c) => (
-        <PlaceCard key={c.id} c={c} accountName={accounts.length > 1 ? account(c)?.name : undefined} isStore={account(c)?.account_type === "store"} />
+        <PlaceCard key={c.id} c={c} accountName={accounts.length > 1 ? account(c)?.name : undefined} />
       ))}
     </section>
   );

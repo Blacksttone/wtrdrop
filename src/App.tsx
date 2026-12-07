@@ -2,7 +2,7 @@ import {
   Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon, MessageSquareWarning, Lightbulb,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import { FullPageLoader, RequireAuth, RequireRole, RequireSupplierRole, RoleHome } from "./auth/guards";
@@ -16,6 +16,8 @@ import { isPlayBuild } from "./lib/distribution";
 import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayout";
 import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
+import { listenForAuthLinks } from "./lib/authFlow";
+import { toast } from "sonner";
 import { enablePush } from "./lib/push";
 import { useLang } from "@/i18n";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -26,6 +28,7 @@ const Login = lazy(() => AuthPages.then((m) => ({ default: m.Login })));
 const Signup = lazy(() => AuthPages.then((m) => ({ default: m.Signup })));
 const ForgotPassword = lazy(() => AuthPages.then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => AuthPages.then((m) => ({ default: m.ResetPassword })));
+const FirstTimeSetup = lazy(() => AuthPages.then((m) => ({ default: m.FirstTimeSetup })));
 const Onb = () => import("./pages/public/Onboarding");
 const SupplierOnboarding = lazy(() => Onb().then((m) => ({ default: m.SupplierOnboarding })));
 const CustomerOnboarding = lazy(() => import("./pages/public/CustomerOnboarding").then((m) => ({ default: m.CustomerOnboarding })));
@@ -174,6 +177,9 @@ function ConfigMissing() {
 export default function App() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { refresh: refreshAuth } = useAuth();
+  const refreshRef = useRef(refreshAuth);
+  refreshRef.current = refreshAuth;
   useEffect(
     () =>
       initNativeApp(
@@ -181,6 +187,9 @@ export default function App() {
         (active) => {
           if (active) {
             supabase.auth.startAutoRefresh();
+            // Coming back to the app: show fresh data (e.g. a supplier accepted the request meanwhile).
+            refreshRef.current().catch(() => {});
+            qc.invalidateQueries();
             // Coming back to the app: look for a newer version again.
             qc.invalidateQueries({ queryKey: ["app-update-check"] });
             // Back from the payment page in the browser: refresh bills.
@@ -193,6 +202,7 @@ export default function App() {
       ),
     [navigate, qc],
   );
+  useEffect(() => listenForAuthLinks((next) => navigate(next, { replace: true }), (msg) => toast.error(msg)), [navigate]);
   const { session } = useAuth();
   const userId = session?.user.id;
   useEffect(() => {
@@ -229,6 +239,7 @@ export default function App() {
 
         <Route element={<RequireAuth />}>
           <Route path="/home" element={<RoleHome />} />
+          <Route path="/welcome" element={<FirstTimeSetup />} />
           <Route path="/onboarding/supplier" element={<SupplierOnboarding />} />
           <Route path="/onboarding/customer" element={<CustomerOnboarding />} />
 
