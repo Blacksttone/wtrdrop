@@ -94,6 +94,7 @@ export interface Customer {
   auto_consumption_time: string;
   timezone: string;
   low_stock_threshold: number;
+  auto_order_at?: number | null;
   gstin?: string | null;
   critical_threshold: number;
   safety_stock: number;

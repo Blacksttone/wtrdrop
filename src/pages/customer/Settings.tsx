@@ -116,6 +116,10 @@ export default function CustomerSettings() {
         <SettingsSheet icon={CalendarRange} label={tr("Cans needed per week")} value={customer.weekly_required_cans ? tr("{n} cans", { n: customer.weekly_required_cans }) : tr("Not set")}>
           <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />
         </SettingsSheet>
+        <SettingsSheet icon={Truck} label={tr("Auto order when cans are low")} title={tr("Auto order when cans are low")}
+          value={customer.auto_order_at == null ? tr("Off") : tr("At {n} {cans}", { n: customer.auto_order_at, cans: customer.auto_order_at === 1 ? tr("can") : tr("cans") })}>
+          {(close) => <AutoOrderPicker customerId={customer.id} value={customer.auto_order_at ?? null} onSaved={() => { refresh(); close(); }} />}
+        </SettingsSheet>
         <SettingsSheet icon={ShieldAlert} tone="warn" label={tr("Minimum cans")} value={tr("{n} cans", { n: customer.low_stock_threshold })}>
           <MinimumCansCard customerId={customer.id} value={customer.low_stock_threshold} onSaved={() => refresh()} />
         </SettingsSheet>
@@ -247,6 +251,26 @@ export default function CustomerSettings() {
       <SettingsGroup>
         <SettingsSheet icon={Trash2} tone="danger" label={tr("Delete account")}><DeleteAccountCard /></SettingsSheet>
       </SettingsGroup>
+    </div>
+  );
+}
+
+/** Off / 1 / 2 / 3 cans: when full cans drop to this, an order goes to the supplier by itself. */
+function AutoOrderPicker({ customerId, value, onSaved }: { customerId: string; value: number | null; onSaved: () => void }) {
+  const [v, setV] = React.useState<number | null>(value);
+  const save = useAction(() => rpc("set_auto_order_level", { p_customer_id: customerId, p_level: v }), { success: tr("Saved"), onSuccess: onSaved });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{tr("When your full cans drop to this number, we order your usual quantity from your supplier automatically. You can cancel it in Orders.")}</p>
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={tr("Auto order when cans are low")}>
+        {([null, 1, 2, 3] as const).map((n) => (
+          <button key={String(n)} type="button" role="radio" aria-checked={v === n} onClick={() => setV(n)}
+            className={`rounded-xl border-2 p-3 text-center text-sm font-semibold ${v === n ? "border-primary bg-secondary" : "border-border"}`}>
+            {n == null ? tr("Off") : n}
+          </button>
+        ))}
+      </div>
+      <Button className="w-full" loading={save.isPending} onClick={() => save.mutate(undefined)}>{tr("Save")}</Button>
     </div>
   );
 }

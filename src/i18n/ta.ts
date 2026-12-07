@@ -887,4 +887,8 @@ export const ta: Record<string, string> = {
   "Your cans there (full + empty)": "அங்குள்ள உங்கள் கேன்கள் (நிரம்பிய + காலி)",
   "The customer's stock isn't confirmed yet, so full cans start from this delivery.": "வாடிக்கையாளரின் இருப்பு இன்னும் உறுதிசெய்யப்படவில்லை, எனவே நிரம்பிய கேன்கள் இந்த டெலிவரியிலிருந்து தொடங்கும்.",
   "At {n} cans a day this lasts about {d} days.": "நாளுக்கு {n} கேன்கள் என்றால் இது சுமார் {d} நாட்கள் வரும்.",
+  "Auto order when cans are low": "கேன்கள் குறைந்தால் தானாக ஆர்டர்",
+  "Off": "ஆஃப்",
+  "At {n} {cans}": "{n} {cans}-இல்",
+  "When your full cans drop to this number, we order your usual quantity from your supplier automatically. You can cancel it in Orders.": "நிரம்பிய கேன்கள் இந்த எண்ணிக்கைக்கு குறைந்ததும், உங்கள் வழக்கமான அளவை சப்ளையரிடம் தானாக ஆர்டர் செய்வோம். Orders-இல் ரத்து செய்யலாம்.",
 };
