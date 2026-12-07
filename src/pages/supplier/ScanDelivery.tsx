@@ -1,3 +1,6 @@
+import { avgFromPrediction, DeliveryCanSummary } from "@/components/water/DeliveryCanSummary";
+import { useCustomerList } from "./dialogs";
+import type { CustomerListRow } from "@/types/db";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ClipboardList, MapPin, Minus, Plus, ScanLine, UserRound } from "lucide-react";
 import * as React from "react";
@@ -67,6 +70,7 @@ export default function ScanDelivery() {
     },
   });
   const cansOut = useCansWithCustomer(id);
+  const list = useCustomerList();
   const products = useProducts(supplier.id);
   const asked = useOrderItems(order.data ? [order.data.id] : []);
   const [full, setFull] = React.useState<number | null>(null);
@@ -167,6 +171,13 @@ export default function ScanDelivery() {
 
       <Counter label={tr("Full cans given")} hint={tr("Refilled cans you handed over")} value={fullN} onChange={(n) => { setFull(n); if (empty == null) setEmpty(null); }} />
       <Counter label={tr("Empty cans taken back")} hint={tr("Empty cans you collected for refilling")} value={emptyN} onChange={setEmpty} />
+      {(() => {
+        const row = list.data?.find((x: CustomerListRow) => x.id === c.id);
+        return row ? (
+          <DeliveryCanSummary fullNow={row.current_stock} stockConfirmed={row.stock_confirmed} cansOut={cansOut.data ?? row.cans_out}
+            given={fullN} takenBack={emptyN} avgDaily={avgFromPrediction(row.current_stock, row.predicted_empty_date)} />
+        ) : null;
+      })()}
       {products.data?.map((p) => (
         <div key={p.id} className="flex items-center gap-3 rounded-2xl border p-3">
           <div className="flex-1 text-sm"><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{formatMoney(p.price)}{" "}{tr("a case")}</p></div>

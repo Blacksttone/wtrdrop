@@ -881,4 +881,10 @@ export const ta: Record<string, string> = {
   "Share at the bottom of Safari, then": "Safari-யின் கீழே உள்ள Share, பிறகு",
   "Add to Home Screen": "Add to Home Screen",
   "Close": "மூடு",
+  "After this delivery": "இந்த டெலிவரிக்குப் பிறகு",
+  "Full cans with customer": "வாடிக்கையாளரிடம் நிரம்பிய கேன்கள்",
+  "Empty cans with customer": "வாடிக்கையாளரிடம் காலி கேன்கள்",
+  "Your cans there (full + empty)": "அங்குள்ள உங்கள் கேன்கள் (நிரம்பிய + காலி)",
+  "The customer's stock isn't confirmed yet, so full cans start from this delivery.": "வாடிக்கையாளரின் இருப்பு இன்னும் உறுதிசெய்யப்படவில்லை, எனவே நிரம்பிய கேன்கள் இந்த டெலிவரியிலிருந்து தொடங்கும்.",
+  "At {n} cans a day this lasts about {d} days.": "நாளுக்கு {n} கேன்கள் என்றால் இது சுமார் {d} நாட்கள் வரும்.",
 };

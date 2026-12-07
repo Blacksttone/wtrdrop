@@ -1,3 +1,4 @@
+import { avgFromPrediction, DeliveryCanSummary } from "@/components/water/DeliveryCanSummary";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,10 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
           <Field label="Empty cans taken back" htmlFor="emp" hint={selected ? `${selected.cans_out} of your cans are with this customer now` : "Empty cans collected for refilling"}>
             <Input id="emp" type="number" inputMode="numeric" min={0} max={1000} value={emptyValue} onChange={(e) => setEmpty(e.target.value)} />
           </Field>
+          {selected && Number(actual) >= 0 && (
+            <DeliveryCanSummary fullNow={selected.current_stock} stockConfirmed={selected.stock_confirmed} cansOut={selected.cans_out}
+              given={Number(actual) || 0} takenBack={Number(emptyValue) || 0} avgDaily={avgFromPrediction(selected.current_stock, selected.predicted_empty_date)} />
+          )}
           {!!products.data?.length && (
             <div className="grid grid-cols-2 gap-3">
               {products.data.map((p) => (
