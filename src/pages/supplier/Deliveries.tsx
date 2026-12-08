@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, Truck, XCircle } from "lucide-react";
+import { Clock, Pencil, Truck, XCircle } from "lucide-react";
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/components/ui/states";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { EditEmptyCans } from "@/components/water/CanControls";
 import { StatusBadge } from "@/components/water/StatusBadge";
 import { formatDate } from "@/lib/format";
@@ -56,32 +55,53 @@ export default function SupplierDeliveries() {
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Truck} title="No deliveries" description="Record a delivery after dropping off cans." />
       ) : (
-        <Card>
-          <Table>
-            <THead><TR><TH>Date</TH><TH>Customer</TH><TH>Expected</TH><TH>Delivered</TH><TH>Empty back</TH><TH>Confirmed</TH><TH>Difference</TH><TH>Status</TH><TH /></TR></THead>
-            <TBody>
-              {data.map((d) => (
-                <TR key={d.id}>
-                  <TD>{formatDate(d.delivery_date, "d MMM")}</TD>
-                  <TD className="font-medium">{d.customers?.customer_name}{d.order_id && <Badge variant="muted" className="ml-1">order</Badge>}</TD>
-                  <TD>{d.expected_quantity}</TD>
-                  <TD>{d.actual_quantity}</TD>
-                  <TD><EditEmptyCans delivery={d} /></TD>
-                  <TD>{d.confirmed_quantity ?? "—"}{d.adjusted_quantity ? <span className="text-xs text-muted-foreground"> ({d.adjusted_quantity > 0 ? "+" : ""}{d.adjusted_quantity})</span> : null}{d.confirmed_by_supplier && <Badge variant="muted" className="ml-1">by you</Badge>}</TD>
-                  <TD>{d.discrepancy == null ? "—" : d.discrepancy === 0 ? <span className="text-stock-ok">exact</span> : <span className={d.discrepancy < 0 ? "font-semibold text-stock-critical" : "text-primary"}>{d.discrepancy > 0 ? "+" : ""}{d.discrepancy}</span>}</TD>
-                  <TD><StatusBadge status={d.status} /></TD>
-                  <TD>
-                    {canManage && d.status === "confirmed" && <Button variant="ghost" size="icon" aria-label="Adjust" onClick={() => setAdjusting(d)}><Pencil /></Button>}
-                    {d.status === "awaiting_confirmation" && <Button variant="ghost" size="icon" aria-label="Cancel delivery" onClick={() => { if (confirm("Cancel this unconfirmed delivery?")) cancel.mutate(d.id); }}><XCircle /></Button>}
-                  </TD>
-                </TR>
-              ))}
-            </TBody>
-          </Table>
-        </Card>
+        <div className="space-y-3">
+          {data.map((d) => (
+            <Card key={d.id} className="p-4" data-testid="delivery-card">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{d.customers?.customer_name}{d.order_id && <Badge variant="muted" className="ml-1">order</Badge>}</p>
+                  <p className="text-xs text-muted-foreground">{formatDate(d.delivery_date, "EEE, d MMM")}</p>
+                </div>
+                <StatusBadge status={d.status} />
+              </div>
+              {d.status === "awaiting_confirmation" && <WaitingTime since={d.created_at} />}
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+                <div className="rounded-lg bg-secondary p-2"><p className="text-xs text-muted-foreground">Delivered</p><p className="font-bold">{d.actual_quantity}</p><p className="text-[11px] text-muted-foreground">expected {d.expected_quantity}</p></div>
+                <div className="rounded-lg bg-secondary p-2"><p className="text-xs text-muted-foreground">Empty back</p><div className="font-bold"><EditEmptyCans delivery={d} /></div></div>
+                <div className="rounded-lg bg-secondary p-2">
+                  <p className="text-xs text-muted-foreground">Confirmed</p>
+                  <p className="font-bold">{d.confirmed_quantity ?? "—"}{d.adjusted_quantity ? <span className="text-xs font-normal text-muted-foreground"> ({d.adjusted_quantity > 0 ? "+" : ""}{d.adjusted_quantity})</span> : null}</p>
+                  <p className="text-[11px]">{d.discrepancy == null ? <span className="text-muted-foreground">waiting</span> : d.discrepancy === 0 ? <span className="text-stock-ok">exact</span> : <span className={d.discrepancy < 0 ? "font-semibold text-stock-critical" : "text-primary"}>{d.discrepancy > 0 ? "+" : ""}{d.discrepancy}</span>}{d.confirmed_by_supplier && <span className="text-muted-foreground"> · by you</span>}</p>
+                </div>
+              </div>
+              {(canManage && d.status === "confirmed") || d.status === "awaiting_confirmation" ? (
+                <div className="mt-3 grid gap-2">
+                  {canManage && d.status === "confirmed" && <Button variant="outline" className="w-full" onClick={() => setAdjusting(d)}><Pencil /> Adjust</Button>}
+                  {d.status === "awaiting_confirmation" && <Button variant="outline" className="w-full text-destructive" onClick={() => { if (confirm("Cancel this unconfirmed delivery?")) cancel.mutate(d.id); }}><XCircle /> Cancel delivery</Button>}
+                </div>
+              ) : null}
+            </Card>
+          ))}
+        </div>
       )}
       {creating && <RecordDeliveryDialog onClose={() => setParams({})} />}
       {adjusting && <AdjustDeliveryDialog delivery={adjusting} onClose={() => setAdjusting(null)} />}
     </div>
+  );
+}
+
+/** "Waiting 2 h 15 min for the customer to confirm" — updates every minute, turns red after 6 hours. */
+function WaitingTime({ since }: { since: string }) {
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const mins = Math.max(0, Math.floor((now - new Date(since).getTime()) / 60_000));
+  const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+  const text = d > 0 ? `${d} day${d === 1 ? "" : "s"} ${h} h` : h > 0 ? `${h} h ${m} min` : `${m} min`;
+  const late = mins >= 360;
+  return (
+    <p className={`mt-2 flex items-center gap-1.5 text-sm ${late ? "font-semibold text-red-700" : "text-amber-800"}`} data-testid="waiting-time">
+      <Clock className="h-4 w-4" /> Waiting {text} for the customer to confirm
+    </p>
   );
 }

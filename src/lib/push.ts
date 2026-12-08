@@ -16,7 +16,7 @@ export async function enablePush(onOpen: (link: string) => void): Promise<"on" |
   if (!pushAvailable) return "off";
   if (!listenersReady) {
     listenersReady = true;
-    await PushNotifications.createChannel({ id: "orders", name: "Orders & requests", description: "New orders and customer requests", importance: 5, sound: "default", vibration: true, visibility: 1 });
+    await PushNotifications.createChannel({ id: "orders", name: "Orders & confirmations", description: "New orders, requests and deliveries to confirm", importance: 5, sound: "default", vibration: true, visibility: 1 });
     await PushNotifications.createChannel({ id: "general", name: "Updates", description: "Deliveries, bills and reminders", importance: 3, vibration: true, visibility: 1 });
     await PushNotifications.addListener("registration", async ({ value }) => {
       try { localStorage.setItem(TOKEN_KEY, value); } catch { /* ignore */ }

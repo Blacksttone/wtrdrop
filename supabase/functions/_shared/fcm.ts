@@ -48,9 +48,12 @@ export async function accessToken(sa: ServiceAccount): Promise<string> {
   return cached.token;
 }
 
-/** Android channel: orders/requests ring loudly; everything else is normal. */
+/** Things that need the person to act now: loud channel, pops up on screen and shows on the lock screen. */
+export const URGENT_TYPES = ["new_order", "account", "payment_submitted", "critical_stock", "delivery_confirmation_required"];
+
+/** Android channel: orders/requests/delivery confirmations ring loudly; everything else is normal. */
 export function channelFor(type: string, severity: string) {
-  if (["new_order", "account", "payment_submitted", "critical_stock"].includes(type) || severity === "critical") return "orders";
+  if (URGENT_TYPES.includes(type) || severity === "critical") return "orders";
   return "general";
 }
 
@@ -62,7 +65,12 @@ export function buildMessage(token: string, n: { title: string; message: string;
       data: { link: n.link ?? "", type: n.notification_type },
       android: {
         priority: "HIGH",
-        notification: { channel_id: channelFor(n.notification_type, n.severity), sound: "default", default_vibrate_timings: true },
+        notification: {
+          channel_id: channelFor(n.notification_type, n.severity), sound: "default", default_vibrate_timings: true,
+          // Show on the lock screen; urgent ones pop up over other apps (heads-up).
+          visibility: "PUBLIC",
+          notification_priority: channelFor(n.notification_type, n.severity) === "orders" ? "PRIORITY_MAX" : "PRIORITY_DEFAULT",
+        },
       },
     },
   };

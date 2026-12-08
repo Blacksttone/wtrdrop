@@ -11,6 +11,7 @@ describe("fcm", () => {
   it("routes orders to the loud channel", () => {
     expect(channelFor("new_order", "info")).toBe("orders");
     expect(channelFor("bill_generated", "info")).toBe("general");
+    expect(channelFor("delivery_confirmation_required", "info")).toBe("orders");
     expect(channelFor("low_stock", "critical")).toBe("orders");
   });
   it("builds an FCM v1 message", () => {
