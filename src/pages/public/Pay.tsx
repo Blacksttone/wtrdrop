@@ -53,9 +53,12 @@ export function PayCheckout() {
 }
 
 /** Asks the server to re-check an order with Cashfree (it marks the bill paid only if Cashfree says PAID). */
+/** Water-bill payments (wdc_…) are checked by cashfree-customer; Waterdrop bills by cashfree-platform. */
+export const verifyFunctionFor = (orderId: string) => (orderId.startsWith("wdc_") ? "cashfree-customer/verify" : "cashfree-platform/verify");
+
 export async function confirmPlatformOrder(orderId: string): Promise<"paid" | "failed" | "pending"> {
   for (let tries = 0; tries < 6; tries++) {
-    const { data, error } = await supabase.functions.invoke("cashfree-platform/verify", { body: { order_id: orderId } });
+    const { data, error } = await supabase.functions.invoke(verifyFunctionFor(orderId), { body: { order_id: orderId } });
     const s = !error ? (data as { status?: string })?.status : undefined;
     if (s === "paid" || s === "failed") return s;
     await new Promise((r) => setTimeout(r, 2500));
@@ -87,7 +90,7 @@ export function PayDone() {
     let tries = 0;
     let stop = false;
     const check = async () => {
-      const { data, error } = await supabase.functions.invoke("cashfree-platform/verify", { body: { order_id: orderId } });
+      const { data, error } = await supabase.functions.invoke(verifyFunctionFor(orderId), { body: { order_id: orderId } });
       if (stop) return;
       if (error) return setStatus("error");
       const s = (data as { status?: string })?.status;

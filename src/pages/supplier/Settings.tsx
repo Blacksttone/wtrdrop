@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Droplets, IndianRupee, Landmark, Package, QrCode, Store, Truck, Upload } from "lucide-react";
+import { CreditCard, Droplets, IndianRupee, Landmark, Package, QrCode, Store, Truck, Upload } from "lucide-react";
 import * as React from "react";
 import { useAuth, useSupplier } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase";
 import type { SupplierInvite, SupplierSettings } from "@/types/db";
 import { uploadLogo } from "../public/Onboarding";
 import { InviteDialog } from "./Customers";
+import { ReceivePaymentsCard } from "@/components/water/ReceivePayments";
 
 function BusinessCard({ part }: { part: "profile" | "payment" }) {
   const supplier = useSupplier();
@@ -154,6 +155,8 @@ function InvitesCard() {
 
 export default function SupplierSettingsPage() {
   const supplier = useSupplier();
+  const { session } = useAuth();
+  const isOwner = supplier.owner_id === session?.user.id;
   const s = useSupplierSettings(supplier.id);
   const st = s.data;
   return (
@@ -169,6 +172,10 @@ export default function SupplierSettingsPage() {
       <SettingsGroup title="Business">
         <SettingsSheet icon={Store} label="Business profile" value={supplier.owner_name}><BusinessCard part="profile" /></SettingsSheet>
         <SettingsSheet icon={Landmark} label="Payment & GST details" title="Payment & GST details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
+        {isOwner && (
+          <SettingsSheet icon={CreditCard} label="Receive online payments" title="Receive online payments"
+            value={supplier.cashfree_vendor_status ?? "Off"}><ReceivePaymentsCard /></SettingsSheet>
+        )}
         <SettingsSheet icon={QrCode} label="Invitation links"><InvitesCard /></SettingsSheet>
       </SettingsGroup>
       {s.isLoading ? <LoadingState rows={2} /> : s.error || !st ? <ErrorState error={s.error} onRetry={s.refetch} /> : (

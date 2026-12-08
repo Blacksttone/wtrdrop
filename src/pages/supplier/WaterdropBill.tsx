@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Copy, CreditCard, IndianRupee, Smartphone } from "lucide-react";
+import { Copy, CreditCard, Eye, IndianRupee, Smartphone } from "lucide-react";
 import * as React from "react";
 import { errorMessage } from "@/lib/errors";
 import { toast } from "sonner";
@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/components/ui/states";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatDate, formatMoney } from "@/lib/format";
 import { isNativeApp, openExternal, siteUrl } from "@/lib/native";
 import { rpc, supabase } from "@/lib/supabase";
@@ -34,6 +34,7 @@ export default function WaterdropBill() {
   });
   const [paying, setPaying] = React.useState<string | null>(null);
   const [onlineOff, setOnlineOff] = React.useState(false);
+  const [viewing, setViewing] = React.useState<PlatformInvoice | null>(null);
   if (summary.isLoading) return <LoadingState rows={4} />;
   if (summary.error || !summary.data) return <ErrorState error={summary.error} onRetry={summary.refetch} />;
   const s = summary.data;
@@ -92,7 +93,7 @@ export default function WaterdropBill() {
             ))}
           </div>
           <p>• Every active customer in your list counts. The month you joined is free.</p>
-          <p>• Your customers' small Waterdrop app fee is added to their monthly water bill, so they pay you once. You pass it on here as a separate line.</p>
+          <p>• Your customers' small Waterdrop app fee is added to their monthly water bill, so they pay you once. You pass it on here as a separate line. When customers pay online, it goes to Waterdrop automatically and isn't charged here again.</p>
           <p>• Your bill for each month is ready on the 1st of the next month and is due by the 10th.</p>
         </CardContent>
       </Card>
@@ -102,28 +103,32 @@ export default function WaterdropBill() {
           {bills.isLoading ? <LoadingState /> : !bills.data?.length ? (
             <EmptyState icon={IndianRupee} title="No bills yet" description="Your first bill appears on the 1st of next month." />
           ) : (
-            <Table>
-              <THead><TR><TH>Month</TH><TH>Your plan</TH><TH>App fees collected</TH><TH className="text-right">Total</TH><TH>Status</TH><TH /></TR></THead>
-              <TBody>
-                {bills.data.map((b) => (
-                  <TR key={b.id}>
-                    <TD>{formatDate(b.month, "MMM yyyy")}<div className="text-xs text-muted-foreground">{b.invoice_number}</div></TD>
-                    <TD>{b.plan ? `Plan ${b.plan} · ${b.customers || b.home_customers || 0} customers` : "—"}<div className="text-xs text-muted-foreground">{formatMoney(b.subscription_fee)}</div></TD>
-                    <TD>{formatMoney(b.customer_fees)}</TD>
-                    <TD className="text-right font-semibold">{formatMoney(b.total)}</TD>
-                    <TD>{b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : <Badge variant="danger">due {formatDate(b.due_date, "d MMM")}</Badge>}</TD>
-                    <TD>{b.status === "unpaid" && (isPlayBuild && isNativeApp ? (
-                      <p className="text-right text-xs text-muted-foreground">Pay on the Waterdrop website</p>
-                    ) : (
-                      <div className="flex flex-wrap justify-end gap-2">
+            <div className="space-y-3">
+              {bills.data.map((b) => (
+                <div key={b.id} className="rounded-2xl border p-4" data-testid="wd-bill">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{formatDate(b.month, "MMMM yyyy")}</p>
+                      <p className="truncate text-xs text-muted-foreground">{b.invoice_number}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-lg font-bold">{formatMoney(b.total)}</p>
+                      {b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : <Badge variant="danger">due {formatDate(b.due_date, "d MMM")}</Badge>}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => setViewing(b)}><Eye /> View</Button>
+                    {b.status === "unpaid" && !(isPlayBuild && isNativeApp) && (
+                      <>
                         {!onlineOff && <Button size="sm" loading={paying === b.id} onClick={() => payOnline(b)}><CreditCard /> Pay online</Button>}
                         <Button size="sm" variant="outline" onClick={() => pay(b)}><Smartphone /> UPI app</Button>
-                      </div>
-                    ))}</TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
+                      </>
+                    )}
+                    {b.status === "unpaid" && isPlayBuild && isNativeApp && <p className="self-center text-xs text-muted-foreground">Pay on the Waterdrop website</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
           {s.pay_to.upi_id && (
             <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
@@ -134,6 +139,31 @@ export default function WaterdropBill() {
           )}
         </CardContent>
       </Card>
+      {viewing && (
+        <Dialog open onOpenChange={(o) => !o && setViewing(null)}>
+          <DialogContent title={`Waterdrop bill · ${formatDate(viewing.month, "MMMM yyyy")}`} description={viewing.invoice_number}>
+            <div className="divide-y text-sm" data-testid="wd-bill-view">
+              {([
+                [viewing.plan ? `Your plan (Plan ${viewing.plan}, ${viewing.customers || viewing.home_customers || 0} customers)` : "Your plan", viewing.subscription_fee],
+                ...(Number(viewing.store_fee ?? 0) + Number(viewing.company_fee ?? 0) > 0 ? [["Stores & companies", Number(viewing.store_fee ?? 0) + Number(viewing.company_fee ?? 0)] as [string, number]] : []),
+                ["Customer app fees collected", viewing.customer_fees],
+              ] as [string, number][]).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 py-2"><span className="text-muted-foreground">{k}</span><span>{formatMoney(v)}</span></div>
+              ))}
+              <div className="flex justify-between py-2 text-base font-bold"><span>Total</span><span>{formatMoney(viewing.total)}</span></div>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {viewing.status === "paid" ? `Paid${viewing.paid_at ? ` on ${formatDate(viewing.paid_at, "d MMM yyyy")}` : ""}.` : viewing.status === "waived" ? "No charge for this month." : `Due by ${formatDate(viewing.due_date, "d MMM yyyy")}.`}
+            </p>
+            {viewing.status === "unpaid" && !(isPlayBuild && isNativeApp) && (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {!onlineOff && <Button loading={paying === viewing.id} onClick={() => payOnline(viewing)}><CreditCard /> Pay online</Button>}
+                <Button variant="outline" onClick={() => pay(viewing)}><Smartphone /> UPI app</Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

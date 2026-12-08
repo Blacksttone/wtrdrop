@@ -33,6 +33,8 @@ export interface BillingInfo {
 export interface Supplier {
   id: string;
   owner_id: string;
+  cashfree_vendor_id?: string | null;
+  cashfree_vendor_status?: string | null;
   business_name: string;
   business_code: string;
   owner_name: string;

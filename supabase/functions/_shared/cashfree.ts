@@ -27,6 +27,8 @@ export function cfPhone(phone: string | null | undefined): string {
 export async function createOrder(c: CashfreeConfig, o: {
   orderId: string; amount: number; customerId: string; phone: string; email?: string | null; name?: string;
   returnUrl: string; notifyUrl: string; note?: string;
+  /** Easy Split: send part of the money straight to a vendor (the supplier). */
+  splits?: { vendor_id: string; amount: number }[];
 }): Promise<{ payment_session_id: string; order_id: string }> {
   const res = await fetch(`${cfBase(c)}/orders`, {
     method: "POST", headers: headers(c),
@@ -35,6 +37,7 @@ export async function createOrder(c: CashfreeConfig, o: {
       customer_details: { customer_id: o.customerId, customer_phone: cfPhone(o.phone), customer_email: o.email || undefined, customer_name: o.name },
       order_meta: { return_url: o.returnUrl, notify_url: o.notifyUrl },
       order_note: o.note,
+      ...(o.splits?.length ? { order_splits: o.splits.map((x) => ({ vendor_id: x.vendor_id, amount: Number(x.amount.toFixed(2)) })) } : {}),
     }),
   });
   const data = await res.json().catch(() => ({}));
@@ -66,4 +69,34 @@ export async function verifyCashfreeSignature(rawBody: string, timestamp: string
 export function webhookOrderId(body: unknown): string | null {
   const b = body as { data?: { order?: { order_id?: string } } };
   return b?.data?.order?.order_id ?? null;
+}
+
+/** Easy Split vendor (a supplier who receives their share of customer payments). */
+export interface VendorInput {
+  vendorId: string; name: string; email: string; phone: string;
+  bank?: { account_number: string; account_holder: string; ifsc: string };
+  upi?: { vpa: string; account_holder: string };
+  pan: string; accountType: "Individual" | "Proprietorship" | "Partnership" | "Private Limited";
+}
+
+export async function createVendor(c: CashfreeConfig, v: VendorInput): Promise<{ vendor_id: string; status?: string }> {
+  const res = await fetch(`${cfBase(c)}/easy-split/vendors`, {
+    method: "POST", headers: headers(c),
+    body: JSON.stringify({
+      vendor_id: v.vendorId, status: "ACTIVE", name: v.name, email: v.email, phone: cfPhone(v.phone),
+      verify_account: true, dashboard_access: false, schedule_option: 1,
+      ...(v.bank ? { bank: v.bank } : {}), ...(v.upi ? { upi: v.upi } : {}),
+      kyc_details: { account_type: v.accountType, business_type: "Food & Beverage", pan: v.pan },
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message ?? `cashfree vendor ${res.status}`);
+  return data;
+}
+
+export async function getVendor(c: CashfreeConfig, vendorId: string): Promise<{ vendor_id: string; status?: string }> {
+  const res = await fetch(`${cfBase(c)}/easy-split/vendors/${encodeURIComponent(vendorId)}`, { headers: headers(c) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message ?? `cashfree vendor ${res.status}`);
+  return data;
 }

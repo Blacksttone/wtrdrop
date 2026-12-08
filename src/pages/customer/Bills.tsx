@@ -20,7 +20,7 @@ import { downloadInvoice, shareInvoice } from "@/lib/pdf/invoice";
 import { fetchInvoiceItems, useBillingGroup, useCustomerSummary, useInvoices, usePayments } from "@/lib/queries";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Invoice, InvoiceItem } from "@/types/db";
-import { payOnline, paymentGatewayEnabled } from "./payOnline";
+import { payOnline, useOnlinePayEnabled } from "./payOnline";
 import { groupItemsByBranch } from "@/lib/invoiceBranches";
 import { tr } from "@/i18n";
 
@@ -113,6 +113,7 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
   const [method, setMethod] = React.useState<"upi" | "bank_transfer" | "cash">("upi");
   const [ref, setRef] = React.useState("");
   const [online, setOnline] = React.useState(false);
+  const onlinePay = useOnlinePayEnabled(customer.id);
   const submit = useAction(
     () => rpc("submit_payment", { p_customer_id: customer.id, p_amount: Number(amount), p_method: method, p_reference: ref || null, p_invoice_id: invoiceId ?? null }),
     { success: tr("Payment submitted. Your supplier will verify it."), onSuccess: () => { qc.invalidateQueries(); onClose(); } },
@@ -126,11 +127,21 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={tr("Pay your water bill")} description={`Outstanding ${formatMoney(outstanding)}`}>
         <Field label={tr("Amount (₹)")} htmlFor="amt"><Input id="amt" type="number" min={1} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        {paymentGatewayEnabled && (
-          <Button className="mt-4 w-full" size="lg" loading={online} onClick={async () => {
-            setOnline(true);
-            try { await payOnline(customer.id, Number(amount)); qc.invalidateQueries(); onClose(); } catch (e) { toast.error(errorMessage(e)); } finally { setOnline(false); }
-          }}><CreditCard />{" "}{tr("Pay online now")}</Button>
+        {onlinePay.data && (
+          <>
+            <Button className="mt-4 w-full" size="lg" loading={online} disabled={!(Number(amount) >= 1)} onClick={async () => {
+              setOnline(true);
+              try {
+                const r = await payOnline(customer.id, Number(amount));
+                if (r === "paid") toast.success(tr("Paid. Thank you!"));
+                else if (r === "failed") toast.error(tr("Payment failed. No money was taken. Please try again."));
+                else if (r === "pending") toast(tr("Payment is being confirmed. This updates in a few minutes."));
+                qc.invalidateQueries();
+                if (r === "paid" || r === "pending") onClose();
+              } catch (e) { toast.error(errorMessage(e)); } finally { setOnline(false); }
+            }}><CreditCard />{" "}{tr("Pay online (UPI, card, net banking)")}</Button>
+            <p className="mt-1 text-center text-xs text-muted-foreground">{tr("Water money goes to your supplier and the app fee to Waterdrop, in one payment.")}</p>
+          </>
         )}
         <div className="mt-5 rounded-xl border p-4">
           <p className="text-sm font-semibold">{tr("Already paid another way?")}</p>
