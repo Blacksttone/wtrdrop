@@ -892,4 +892,8 @@ export const ta: Record<string, string> = {
   "At {n} {cans}": "{n} {cans}-இல்",
   "When your full cans drop to this number, we order your usual quantity from your supplier automatically. You can cancel it in Orders.": "நிரம்பிய கேன்கள் இந்த எண்ணிக்கைக்கு குறைந்ததும், உங்கள் வழக்கமான அளவை சப்ளையரிடம் தானாக ஆர்டர் செய்வோம். Orders-இல் ரத்து செய்யலாம்.",
   "When your full cans drop to this number, we order your weekly cans from your supplier automatically. You can cancel it in Orders.": "நிரம்பிய கேன்கள் இந்த எண்ணிக்கைக்கு குறைந்ததும், உங்கள் வாராந்திர கேன்களை சப்ளையரிடம் தானாக ஆர்டர் செய்வோம். Orders-இல் ரத்து செய்யலாம்.",
+  "Scan to join": "ஸ்கேன் செய்து சேர",
+  "Enter code": "குறியீட்டை உள்ளிடு",
+  "Join a family or team": "குடும்பம் அல்லது குழுவில் சேரவும்",
+  "You'll be able to order water and confirm deliveries for them with this same login.": "இதே உள்நுழைவில் அவர்களுக்காக தண்ணீர் ஆர்டர் செய்து டெலிவரியை உறுதிசெய்யலாம்.",
 };

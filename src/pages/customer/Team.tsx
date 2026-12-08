@@ -13,7 +13,10 @@ import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/u
 import { formatDate } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { openExternal, siteUrl } from "@/lib/native";
-import { familyInviteUrl } from "@/lib/qr";
+import { familyInviteUrl, parseFamilyQr } from "@/lib/qr";
+import { useNavigate } from "react-router-dom";
+import { QrScanButton } from "@/components/water/QrScanButton";
+import { errorMessage } from "@/lib/errors";
 import { rpc, supabase } from "@/lib/supabase";
 import type { AccountMember, AccountRole, Customer, CustomerAccount, MemberInvite } from "@/types/db";
 import { tr } from "@/i18n";
@@ -144,7 +147,12 @@ export default function CustomerTeam() {
   const revoke = useAction((id: string) => rpc("revoke_member_invite", { p_invite_id: id }), { success: tr("Code cancelled"), invalidate: [["member-invites"]] });
 
   if (!account) {
-    return <EmptyState icon={Users} title={tr("No family or team yet")} description={tr("Create a home, store or company account first.")} />;
+    return (
+      <div className="space-y-4">
+        <EmptyState icon={Users} title={tr("No family or team yet")} description={tr("Create a home, store or company account first.")} />
+        <JoinWithQr />
+      </div>
+    );
   }
 
   return (
@@ -152,7 +160,12 @@ export default function CustomerTeam() {
       <PageHeader title={tr(meta.teamLabel)} description={account.account_type === "home"
         ? tr("Give your family their own login to order water and confirm deliveries.")
         : tr("Give your staff their own login. Limit them to some branches, or block anyone instantly.")}
-        actions={canManage && <Button onClick={() => setAdding(true)}><UserPlus />{" "}{tr("Add")}{" "}{meta.memberWord}</Button>} />
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {canManage && <Button onClick={() => setAdding(true)}><UserPlus />{" "}{tr("Add")}{" "}{meta.memberWord}</Button>}
+            <JoinWithQr />
+          </div>
+        } />
       {accounts.length > 1 && (
         <Field label={tr("Account")} htmlFor="ta">
           <Select id="ta" value={account.id} onChange={(e) => setAccountId(e.target.value)}>
@@ -245,5 +258,49 @@ export default function CustomerTeam() {
         </Dialog>
       )}
     </div>
+  );
+}
+
+/** Scan another family's / team's QR (or type its code) to join it with this login. */
+function JoinWithQr() {
+  const { refresh } = useAuth();
+  const navigate = useNavigate();
+  const [code, setCode] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const join = async () => {
+    if (!code || code.length !== 8) return;
+    setBusy(true);
+    try {
+      await rpc("join_customer_account", { p_code: code });
+      await refresh();
+      toast.success(tr("You joined the account"));
+      setCode(null);
+      navigate("/app", { replace: true });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <QrScanButton label={tr("Scan to join")} className="" onResult={(text) => {
+        const c = parseFamilyQr(text);
+        if (!c) return toast.error(tr("That QR code is not a Waterdrop family / team code."));
+        setCode(c);
+      }} />
+      <Button variant="ghost" size="sm" onClick={() => setCode("")}>{tr("Enter code")}</Button>
+      {code != null && (
+        <Dialog open onOpenChange={(o) => !o && setCode(null)}>
+          <DialogContent title={tr("Join a family or team")} description={tr("You'll be able to order water and confirm deliveries for them with this same login.")}>
+            <div className="space-y-3">
+              <Input aria-label={tr("Family or team code")} placeholder={tr("CODE")} className="text-center text-2xl uppercase tracking-[0.3em]" maxLength={8}
+                autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
+              <Button className="w-full" size="lg" disabled={code.length !== 8} loading={busy} onClick={join}>{tr("Join")}</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
