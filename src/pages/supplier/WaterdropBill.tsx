@@ -116,15 +116,15 @@ export default function WaterdropBill() {
                       {b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : <Badge variant="danger">due {formatDate(b.due_date, "d MMM")}</Badge>}
                     </div>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setViewing(b)}><Eye /> View</Button>
-                    {b.status === "unpaid" && !(isPlayBuild && isNativeApp) && (
-                      <>
-                        {!onlineOff && <Button size="sm" loading={paying === b.id} onClick={() => payOnline(b)}><CreditCard /> Pay online</Button>}
-                        <Button size="sm" variant="outline" onClick={() => pay(b)}><Smartphone /> UPI app</Button>
-                      </>
+                  <div className="mt-3 grid gap-2">
+                    {b.status === "unpaid" && !(isPlayBuild && isNativeApp) && !onlineOff && (
+                      <Button className="w-full" loading={paying === b.id} onClick={() => payOnline(b)}><CreditCard /> Pay online</Button>
                     )}
-                    {b.status === "unpaid" && isPlayBuild && isNativeApp && <p className="self-center text-xs text-muted-foreground">Pay on the Waterdrop website</p>}
+                    {b.status === "unpaid" && !(isPlayBuild && isNativeApp) && (
+                      <Button className="w-full" variant="outline" onClick={() => pay(b)}><Smartphone /> UPI app</Button>
+                    )}
+                    <Button className="w-full" variant="outline" onClick={() => setViewing(b)}><Eye /> View bill</Button>
+                    {b.status === "unpaid" && isPlayBuild && isNativeApp && <p className="text-center text-xs text-muted-foreground">Pay on the Waterdrop website</p>}
                   </div>
                 </div>
               ))}
@@ -156,9 +156,9 @@ export default function WaterdropBill() {
               {viewing.status === "paid" ? `Paid${viewing.paid_at ? ` on ${formatDate(viewing.paid_at, "d MMM yyyy")}` : ""}.` : viewing.status === "waived" ? "No charge for this month." : `Due by ${formatDate(viewing.due_date, "d MMM yyyy")}.`}
             </p>
             {viewing.status === "unpaid" && !(isPlayBuild && isNativeApp) && (
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                {!onlineOff && <Button loading={paying === viewing.id} onClick={() => payOnline(viewing)}><CreditCard /> Pay online</Button>}
-                <Button variant="outline" onClick={() => pay(viewing)}><Smartphone /> UPI app</Button>
+              <div className="mt-4 grid gap-2">
+                {!onlineOff && <Button className="w-full" loading={paying === viewing.id} onClick={() => payOnline(viewing)}><CreditCard /> Pay online</Button>}
+                <Button className="w-full" variant="outline" onClick={() => pay(viewing)}><Smartphone /> UPI app</Button>
               </div>
             )}
           </DialogContent>
