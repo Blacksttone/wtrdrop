@@ -7,6 +7,7 @@ export function errorMessage(err: unknown): string {
   if (e.message?.includes("Failed to fetch")) return "Network error — check your connection and try again.";
   if (e.message?.includes("JWT expired")) return "Your session expired. Please sign in again.";
   const m = e.message?.toLowerCase() ?? "";
+  if (m.includes("out of range for type")) return "One of the numbers is too big. Please check the numbers you typed (for example members or cans).";
   if (m.includes("email rate limit")) return "Too many sign-ups or emails right now. Please try again in an hour.";
   if (m.includes("error sending confirmation email") || m.includes("error sending") && m.includes("email"))
     return "We couldn't send the verification email right now. Please try again in a few minutes.";

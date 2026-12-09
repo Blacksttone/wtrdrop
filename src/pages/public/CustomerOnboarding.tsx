@@ -194,6 +194,9 @@ export function CustomerOnboarding() {
   async function submit() {
     if (!account) return;
     if (f.name.trim().length < 2 || f.address.trim().length < 3) return toast.error(tr("Enter the contact name and delivery address"));
+    if (f.members !== "" && !(Number(f.members) >= 1 && Number(f.members) <= 500)) return toast.error(tr("Number of members should be between 1 and 500"));
+    if (f.opening !== "" && !(Number(f.opening) >= 0 && Number(f.opening) <= 1000)) return toast.error(tr("Full cans should be between 0 and 1000"));
+    if (!(Number(f.daily) >= 0 && Number(f.daily) <= 1000)) return toast.error(tr("Cans used per day should be between 0 and 1000"));
     setSubmitting(true);
     try {
       if (tab === "search") {
@@ -331,7 +334,7 @@ export function CustomerOnboarding() {
               </Select>
             </Field>
             <Field label={account.account_type === "home" ? tr("Number of members") : tr("People using water here")} htmlFor="mc">
-              <Input id="mc" type="number" inputMode="numeric" min={1} max={500} value={f.members}
+              <Input id="mc" type="number" inputMode="numeric" autoComplete="off" min={1} max={500} value={f.members}
                 onChange={(e) => { const m = e.target.value; setF({ ...f, members: m, daily: m && Number(m) > 0 ? String(suggestedDailyCans(Number(m))) : f.daily }); }} />
             </Field>
             <Field label={tr("Full cans you have now")} htmlFor="o" hint={tr("Leave blank if unsure")}><Input id="o" type="number" min={0} max={1000} value={f.opening} onChange={set("opening")} /></Field>

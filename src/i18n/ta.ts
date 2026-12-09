@@ -902,4 +902,7 @@ export const ta: Record<string, string> = {
   "Add your full address": "உங்கள் முழு முகவரியைச் சேர்க்கவும்",
   "Door number, street and area help the delivery person find you. Tap to add it in Settings → Address.": "கதவு எண், தெரு, பகுதி இருந்தால் டெலிவரி செய்பவர் எளிதாகக் கண்டுபிடிப்பார். Settings → Address-இல் சேர்க்க தட்டவும்.",
   "No address added": "முகவரி சேர்க்கப்படவில்லை",
+  "Number of members should be between 1 and 500": "உறுப்பினர்கள் எண்ணிக்கை 1 முதல் 500 வரை இருக்க வேண்டும்",
+  "Full cans should be between 0 and 1000": "நிரம்பிய கேன்கள் 0 முதல் 1000 வரை இருக்க வேண்டும்",
+  "Cans used per day should be between 0 and 1000": "ஒரு நாள் பயன்பாடு 0 முதல் 1000 வரை இருக்க வேண்டும்",
 };
