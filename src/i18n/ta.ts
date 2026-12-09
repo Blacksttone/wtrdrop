@@ -899,4 +899,7 @@ export const ta: Record<string, string> = {
   "automatic": "தானியங்கி",
   "Supervisor": "மேற்பார்வையாளர்",
   "Staff": "ஊழியர்",
+  "Add your full address": "உங்கள் முழு முகவரியைச் சேர்க்கவும்",
+  "Door number, street and area help the delivery person find you. Tap to add it in Settings → Address.": "கதவு எண், தெரு, பகுதி இருந்தால் டெலிவரி செய்பவர் எளிதாகக் கண்டுபிடிப்பார். Settings → Address-இல் சேர்க்க தட்டவும்.",
+  "No address added": "முகவரி சேர்க்கப்படவில்லை",
 };

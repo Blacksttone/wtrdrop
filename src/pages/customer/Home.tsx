@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, ChevronRight, FileText, PackageCheck, Truck } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronRight, MapPin, FileText, PackageCheck, Truck } from "lucide-react";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
 import { Link } from "react-router-dom";
@@ -53,6 +53,16 @@ export default function CustomerHome() {
         </Link>
       )}
 
+      {(customer.address ?? "").trim().length < 12 && (
+        <Link to="/app/settings" className="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="address-nudge">
+          <MapPin className="h-5 w-5 shrink-0" />
+          <div className="flex-1 text-sm">
+            <p className="font-semibold">{tr("Add your full address")}</p>
+            <p>{tr("Door number, street and area help the delivery person find you. Tap to add it in Settings → Address.")}</p>
+          </div>
+          <ChevronRight className="h-5 w-5" />
+        </Link>
+      )}
       {advancePending && <AdvanceBanner amount={Number(customer.advance_due)} />}
       {s.can_see_money !== false && <CustomerBillPopup invoiceId={s.latest_invoice?.id} />}
       <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}

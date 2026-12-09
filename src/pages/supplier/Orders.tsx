@@ -1,9 +1,10 @@
+import { Avatar } from "@/components/ui/avatar";
 import { orderedByText } from "@/lib/orderedBy";
 import { SupplierBillPopup } from "@/components/water/BillPopup";
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { CalendarDays, ClipboardList, Phone } from "lucide-react";
+import { CalendarDays, ClipboardList, Navigation, Phone } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -170,11 +171,31 @@ export default function SupplierOrders() {
                         #{i + 1}{levelOf(o.customer_id) === "critical" ? tr(" · Critical stock") : levelOf(o.customer_id) === "low" ? tr(" · Low stock") : ""}{i === 0 ? tr(" · do this first") : ""}
                       </p>
                     )}
-                    <Link to={`/supplier/customers/${o.customer_id}`} className="font-semibold hover:underline">{o.customers?.customer_name}</Link>
-                    <p className="text-xs text-muted-foreground">{o.customers?.address}</p>
-                    {orderedByText(o) && <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-primary" data-testid="ordered-by"><UserRound className="h-3.5 w-3.5" />{orderedByText(o)}</p>}
+                    <Link to={`/supplier/customers/${o.customer_id}`} className="mt-1 flex items-center gap-3" data-testid="order-customer">
+                      <Avatar name={o.customers?.customer_name ?? "?"} src={customers.data?.find((x) => x.id === o.customer_id)?.avatar_url} className="h-11 w-11 shrink-0 text-sm" />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold hover:underline">{o.customers?.customer_name}</p>
+                        {(o.customers?.branch_name || o.customers?.customer_accounts?.name) && (
+                          <p className="truncate text-xs text-muted-foreground">{[o.customers?.customer_accounts?.name, o.customers?.branch_name].filter(Boolean).join(" · ")}</p>
+                        )}
+                      </div>
+                    </Link>
+                    {orderedByText(o) && <p className="mt-1 flex items-center gap-1 text-xs font-medium text-primary" data-testid="ordered-by"><UserRound className="h-3.5 w-3.5" />{orderedByText(o)}</p>}
                   </div>
                   <StatusBadge status={o.status} />
+                </div>
+                <div className="mt-2 flex items-start gap-2 rounded-md border p-2 text-sm" data-testid="order-address">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <p className="min-w-0 flex-1 break-words">{o.customers?.address || tr("No address added")}</p>
+                  <div className="flex shrink-0 gap-1">
+                    {o.customers?.phone && (
+                      <Button size="icon" variant="outline" className="h-8 w-8" aria-label={tr("Call")} onClick={() => openExternal(`tel:${o.customers!.phone!.replace(/[^\d+]/g, "")}`)}><Phone className="h-4 w-4" /></Button>
+                    )}
+                    {o.customers?.latitude != null && o.customers?.longitude != null && (
+                      <Button size="icon" variant="outline" className="h-8 w-8" aria-label={tr("Directions")}
+                        onClick={() => openExternal(`https://www.google.com/maps/dir/?api=1&destination=${o.customers!.latitude},${o.customers!.longitude}`)}><Navigation className="h-4 w-4" /></Button>
+                    )}
+                  </div>
                 </div>
                 {tab !== "done" && (() => {
                   const c = customers.data?.find((x) => x.id === o.customer_id);
