@@ -14,12 +14,12 @@ import type { PlatformInvoiceRow, PlatformPricing } from "@/types/db";
 
 type Row = Record<string, string>;
 interface PriceForm {
-  tiers: Row[]; top: string; extra: string; homeFree: string; homeRate: string; store: Row[]; company: Row[]; upi: string; payee: string;
+  tiers: Row[]; top: string; extra: string; trial: string; homeFree: string; homeRate: string; store: Row[]; company: Row[]; upi: string; payee: string;
 }
 const str = (v: unknown) => (v == null ? "" : String(v));
 const toForm = (p?: PlatformPricing): PriceForm => ({
   tiers: (p?.sup_tiers ?? []).map((t) => ({ max: str(t.max), fee: str(t.fee) })),
-  top: str(p?.sup_top_fee), extra: str(p?.sup_extra_per_customer), homeFree: str(p?.home_free_cans), homeRate: str(p?.home_per_extra_can),
+  top: str(p?.sup_top_fee), extra: str(p?.sup_extra_per_customer), trial: str(p?.trial_days ?? 50), homeFree: str(p?.home_free_cans), homeRate: str(p?.home_per_extra_can),
   store: (p?.store_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
   company: (p?.company_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
   upi: p?.owner_upi_id ?? "", payee: p?.owner_payee_name ?? "",
@@ -65,26 +65,32 @@ export function PricingCard() {
   const [f, setF] = React.useState<PriceForm>(toForm());
   const [enabled, setEnabled] = React.useState(true);
   React.useEffect(() => { if (q.data) { setF(toForm(q.data)); setEnabled(q.data.fees_enabled); } }, [q.data]);
-  const save = useAction(() => rpc("admin_update_pricing", {
+  const save = useAction(async () => {
+    await rpc("admin_set_trial_days", { p_days: Number(f.trial) });
+    return rpc("admin_update_pricing", {
     p: {
       sup_tiers: f.tiers.map((t) => ({ max: Number(t.max), fee: Number(t.fee) })),
       sup_top_fee: Number(f.top), sup_extra_per_customer: Number(f.extra), home_free_cans: Number(f.homeFree), home_per_extra_can: Number(f.homeRate),
       store_slabs: toSlabs(f.store), company_slabs: toSlabs(f.company),
       fees_enabled: enabled, owner_upi_id: f.upi, owner_payee_name: f.payee,
     },
-  }), { success: "Prices saved", onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-pricing"] }) });
+  });
+  }, { success: "Prices saved", onSuccess: () => qc.invalidateQueries({ queryKey: ["platform-pricing"] }) });
   if (q.isLoading) return <LoadingState rows={2} />;
   if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
   const head = (t: string, d?: string) => (
     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t}</p>{d && <p className="text-xs text-muted-foreground">{d}</p>}</div>
   );
   return (
-    <EditableSection title="Prices" description="Changes apply to bills created from now on. The month someone joins is always free."
+    <EditableSection title="Prices" description="Changes apply to bills created from now on. Everyone gets a free trial when they join (set below)."
       onSave={() => save.mutateAsync(undefined)} onCancel={() => { setF(toForm(q.data)); setEnabled(q.data!.fees_enabled); }} saving={save.isPending}>
       <div className="flex items-center justify-between rounded-xl bg-secondary p-3">
         <div><p className="text-sm font-semibold">Charge service fees</p><p className="text-xs text-muted-foreground">Switch off to stop all new fees.</p></div>
         <Switch id="fees-on" label="Charge service fees" checked={enabled} onChange={setEnabled} />
       </div>
+      <Field label="Free trial for new suppliers and customers (days)" htmlFor="pr-trial" hint="No Waterdrop fees during the trial">
+        <Input id="pr-trial" type="number" min={0} max={365} value={f.trial} onChange={(e) => setF({ ...f, trial: e.target.value })} />
+      </Field>
       <div className="space-y-2">
         {head("Supplier plans", "By number of active customers. Fee 0 = free.")}
         <RowsEditor id="tier" rows={f.tiers} cols={[["max", "Up to customers"], ["fee", "Fee ₹/month"]]} onChange={(tiers) => setF({ ...f, tiers })} />
@@ -170,7 +176,7 @@ export default function AdminEarnings() {
         <StatCard label="Customer fees unpaid" value={formatMoney(fees.data?.unpaid ?? 0)} icon={IndianRupee} tone={Number(fees.data?.unpaid ?? 0) > 0 ? "low" : "default"} />
       </div>
       <SettingsGroup>
-        <SettingsSheet icon={Tag} label="Prices & your UPI" description="Changes apply to bills created from now on. The month someone joins is always free."><PricingCard /></SettingsSheet>
+        <SettingsSheet icon={Tag} label="Prices & your UPI" description="Changes apply to bills created from now on. Everyone gets a free trial when they join."><PricingCard /></SettingsSheet>
         <SettingsButton icon={RefreshCw} label={`Refresh ${month ? "" : "this month's "}bills now`} onClick={() => refresh.mutate(undefined)} />
       </SettingsGroup>
       <div className="flex items-end justify-between gap-3">

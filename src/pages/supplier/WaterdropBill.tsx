@@ -76,7 +76,7 @@ export default function WaterdropBill() {
       <PageHeader title="Waterdrop bill" description="Your monthly fee for using Waterdrop." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Unpaid" value={formatMoney(s.unpaid_total)} icon={IndianRupee} tone={Number(s.unpaid_total) > 0 ? "low" : "ok"} />
-        <StatCard label={`This month (${formatDate(s.month, "MMM")}) so far`} value={formatMoney(s.estimate)} hint={s.free_month ? "Free this month (joining month)" : undefined} />
+        <StatCard label={`This month (${formatDate(s.month, "MMM")}) so far`} value={formatMoney(s.estimate)} hint={s.free_month ? "Free trial: no fee this month" : undefined} />
         <StatCard label="Your plan" value={`Plan ${s.plan}`} hint={`${s.customers} customer${s.customers === 1 ? "" : "s"}`} />
         <StatCard label="App fees collected" value={formatMoney(s.customer_fees_so_far)} hint="On customer bills this month" />
       </div>
@@ -92,7 +92,7 @@ export default function WaterdropBill() {
               </div>
             ))}
           </div>
-          <p>• Every active customer in your list counts. The month you joined is free.</p>
+          <p>• Every active customer in your list counts. Your first 50 days are a free trial.</p>
           <p>• Your customers' small Waterdrop app fee is added to their monthly water bill, so they pay you once. You pass it on here as a separate line. When customers pay online, it goes to Waterdrop automatically and isn't charged here again.</p>
           <p>• Your bill for each month is ready on the 1st of the next month and is due by the 10th.</p>
         </CardContent>

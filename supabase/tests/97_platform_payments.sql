@@ -1,4 +1,5 @@
 -- Supplier pays the Waterdrop bill online: start, record order, finalize (idempotent), access rules
+update public.platform_pricing set trial_days = 0;  -- these tests check billing after the free trial
 insert into tests.ctx values
   ('sup', tests.create_user('s@pp.in', 'supplier', 'Ravi')),
   ('drv', tests.create_user('d@pp.in', 'supplier', 'Dinesh')),

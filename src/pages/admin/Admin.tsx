@@ -253,7 +253,7 @@ export function AdminPlans() {
   );
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <PageHeader title="Subscription plans" description="Suppliers pay by number of customers. The customer app fee is added to the customer's monthly water bill. The month someone joins is free." />
+      <PageHeader title="Subscription plans" description="Suppliers pay by number of customers. The customer app fee is added to the customer's monthly water bill. New suppliers and customers get a free trial." />
       {q.isLoading ? <LoadingState /> : q.error || !p ? <ErrorState error={q.error} onRetry={q.refetch} /> : (
         <>
           <div className="grid gap-4 md:grid-cols-2">

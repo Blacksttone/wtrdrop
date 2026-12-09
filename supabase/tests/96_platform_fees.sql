@@ -1,4 +1,5 @@
 -- Plans v3: supplier plan by customers, customer app fee by cans (slabs) on the water bill, admin controls
+update public.platform_pricing set trial_days = 0;  -- these tests check billing after the free trial
 insert into tests.ctx values
   ('sup', tests.create_user('s@fee.in', 'supplier', 'Ravi')),
   ('drv', tests.create_user('d@fee.in', 'supplier', 'Dinesh')),

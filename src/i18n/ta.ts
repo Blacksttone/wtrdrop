@@ -908,4 +908,11 @@ export const ta: Record<string, string> = {
   "Online payment (UPI, card, net banking) starts once your supplier turns it on. For now, pay by UPI or cash below.": "உங்கள் சப்ளையர் இயக்கியதும் ஆன்லைன் பேமெண்ட் (UPI, கார்டு, நெட் பேங்கிங்) தொடங்கும். இப்போதைக்கு கீழே UPI அல்லது பணமாக செலுத்துங்கள்.",
   "Let customers pay you online": "வாடிக்கையாளர்கள் உங்களுக்கு ஆன்லைனில் செலுத்தட்டும்",
   "Add your bank account once. Customers then pay by UPI, card or net banking, and the money comes straight to your bank.": "உங்கள் வங்கிக் கணக்கை ஒருமுறை சேர்க்கவும். வாடிக்கையாளர்கள் UPI, கார்டு, நெட் பேங்கிங் மூலம் செலுத்துவார்கள், பணம் நேரடியாக உங்கள் வங்கிக்கு வரும்.",
+  "Free trial · {n} days left": "இலவச சோதனை · {n} நாட்கள் உள்ளன",
+  "No Waterdrop fees until {date}. See your plan after the trial.": "{date} வரை Waterdrop கட்டணம் இல்லை. சோதனைக்குப் பிறகு உங்கள் பிளானைப் பாருங்கள்.",
+  "No Waterdrop app fee until {date}.": "{date} வரை Waterdrop ஆப் கட்டணம் இல்லை.",
+  "Waterdrop bill due: {amt}": "Waterdrop பில் நிலுவை: {amt}",
+  "Pay by the 10th to keep everything running. Tap to pay online or by UPI.": "10-ஆம் தேதிக்குள் செலுத்துங்கள். ஆன்லைன் அல்லது UPI மூலம் செலுத்த தட்டவும்.",
+  "Free (free trial)": "இலவசம் (இலவச சோதனை)",
+  "Your first 50 days are free. After that the fee comes with your water bill on the 1st.": "முதல் 50 நாட்கள் இலவசம். அதன் பிறகு கட்டணம் 1-ஆம் தேதி தண்ணீர் பில்லுடன் வரும்.",
 };

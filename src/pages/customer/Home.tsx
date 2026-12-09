@@ -22,6 +22,7 @@ import * as React from "react";
 import { useCansWithCustomer } from "@/components/water/CanControls";
 import { tr } from "@/i18n";
 import { CustomerBillPopup } from "@/components/water/BillPopup";
+import { TrialBanner } from "@/components/water/TrialBanner";
 
 export default function CustomerHome() {
   const customer = useCustomer();
@@ -63,6 +64,7 @@ export default function CustomerHome() {
           <ChevronRight className="h-5 w-5" />
         </Link>
       )}
+      {s.can_see_money !== false && <TrialBanner role="customer" />}
       {advancePending && <AdvanceBanner amount={Number(customer.advance_due)} />}
       {s.can_see_money !== false && <CustomerBillPopup invoiceId={s.latest_invoice?.id} />}
       <CustomerBillBanner onHold={Boolean(customer.payment_hold_at)} amount={outstanding}

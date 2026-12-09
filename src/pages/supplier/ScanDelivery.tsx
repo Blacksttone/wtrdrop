@@ -80,6 +80,13 @@ export default function ScanDelivery() {
   const [done, setDone] = React.useState<{ full: number; empty: number } | null>(null);
 
   const c = customer.data;
+  // First real scan of this customer's sticker: from now on, deliveries for them go through the scan.
+  const markedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!verified || !c || markedRef.current) return;
+    markedRef.current = true;
+    rpc("mark_customer_qr_verified", { p_customer_id: c.id }).then(() => qc.invalidateQueries({ queryKey: ["qr-verified"] })).catch(() => {});
+  }, [verified, c, qc]);
   const suggested = order.data?.quantity ?? last.data ?? (c?.weekly_required_cans ? Math.max(1, Math.round(c.weekly_required_cans / 2)) : 2);
   const fullN = full ?? suggested;
   const emptyN = empty ?? Math.min(fullN, Math.max(cansOut.data ?? fullN, 0));

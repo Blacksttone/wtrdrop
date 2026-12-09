@@ -1,3 +1,5 @@
+import { TrialBanner } from "@/components/water/TrialBanner";
+import { RecordDeliveryDialog } from "./dialogs";
 import { Avatar } from "@/components/ui/avatar";
 import { orderedByText } from "@/lib/orderedBy";
 import { SupplierBillPopup } from "@/components/water/BillPopup";
@@ -25,7 +27,7 @@ import { useCustomerList } from "./dialogs";
 import { sortByPriority } from "@/lib/domain/priority";
 import { openExternal } from "@/lib/native";
 import { directionsUrl } from "@/lib/location";
-import { AlertTriangle, Droplet, MapPin, ScanLine } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Droplet, MapPin, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
@@ -64,6 +66,16 @@ function StatusDialog({ order, to, onClose }: { order: Order; to: OrderStatus; o
 export default function SupplierOrders() {
   const supplier = useSupplier();
   const { profile, supplierRole } = useAuth();
+  const [delivering, setDelivering] = React.useState<Order | null>(null);
+  // Customers whose QR sticker has been scanned at least once: from then on, deliveries go through the scan.
+  const qrScanned = useQuery({
+    queryKey: ["qr-verified", supplier.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("id").eq("supplier_id", supplier.id).not("qr_verified_at", "is", null);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.id as string));
+    },
+  });
   const canManage = useCanManage();
   const team = useTeam();
   const nameOf = (id?: string | null) => team.data?.find((m) => m.user_id === id)?.name;
@@ -118,6 +130,7 @@ export default function SupplierOrders() {
     <div>
       <SupplierBillPopup />
       <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
+      {(supplierRole === "owner" || supplierRole === "manager") && <div className="mb-4"><TrialBanner role="supplier" /></div>}
       {supplier.owner_id === profile?.id && !supplier.cashfree_vendor_id && (
         <Link to="/supplier/settings?receive=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="receive-payments-nudge">
           <CreditCard className="h-5 w-5 shrink-0" />
@@ -270,6 +283,9 @@ export default function SupplierOrders() {
                     ),
                   )}
                   {(canRecordDelivery(o.status) || o.status === "pending") && <Button size="sm" variant="success" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine />{" "}{tr("Scan & deliver")}</Link></Button>}
+                  {(canRecordDelivery(o.status) || o.status === "pending") && qrScanned.data && !qrScanned.data.has(o.customer_id) && (
+                    <Button size="sm" variant="outline" data-testid="delivered-no-qr" onClick={() => setDelivering(o)}><CheckCircle2 />{" "}{tr("Delivered")}</Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -277,6 +293,7 @@ export default function SupplierOrders() {
         </div>
       )}
       {action && <StatusDialog order={action.order} to={action.to} onClose={() => setAction(null)} />}
+      {delivering && <RecordDeliveryDialog order={{ id: delivering.id, customer_id: delivering.customer_id, quantity: delivering.quantity }} onClose={() => setDelivering(null)} />}
     </div>
   );
 }

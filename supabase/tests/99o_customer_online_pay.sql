@@ -1,4 +1,5 @@
 -- Customer pays the water bill online (Cashfree split): supplier gets water money, Waterdrop keeps the app fee.
+update public.platform_pricing set trial_days = 0;  -- these tests check billing after the free trial
 insert into tests.ctx values
   ('sup', tests.create_user('s@cpay.in', 'supplier', 'Ravi')),
   ('home', tests.create_user('h@cpay.in', 'customer', 'Meena'));

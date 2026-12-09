@@ -487,6 +487,7 @@ export interface PlatformPricing {
   home_per_extra_can: number;
   store_slabs: FeeSlab[];
   company_slabs: FeeSlab[];
+  trial_days?: number;
 }
 
 export interface PlatformInvoice {
@@ -588,4 +589,5 @@ export interface PublicPlans {
   home: { free_cans: number; per_extra_can: number };
   store_slabs: FeeSlab[];
   company_slabs: FeeSlab[];
+  trial_days?: number;
 }

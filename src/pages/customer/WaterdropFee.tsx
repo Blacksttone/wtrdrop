@@ -12,7 +12,7 @@ import { slabLines } from "@/lib/plans";
 import type { FeePlace, WaterdropFee as Fee } from "@/types/db";
 
 function placeLine(p: FeePlace, prices: Fee["prices"]): string {
-  if (p.free_month) return tr("Free this month (your first month)");
+  if (p.free_month) return tr("Free (free trial)");
   if (p.account_type === "home") {
     const free = p.free_cans ?? prices.home_free_cans;
     return p.cans <= free
@@ -61,7 +61,7 @@ export default function WaterdropFee() {
           <p>• {tr("Shop")}: {slabLines(f.prices.store_slabs).map((l) => `${tr(l.range)} ${l.rate}`).join(" · ")}</p>
           <p>• {tr("Company")}: {slabLines(f.prices.company_slabs).map((l) => `${tr(l.range)} ${l.rate}`).join(" · ")}</p>
           <p>• {tr("Each rate applies only to the cans in its slab, so more cans never costs less.")}</p>
-          <p>• {tr("The month you join is free. The fee comes with your water bill on the 1st.")}</p>
+          <p>• {tr("Your first 50 days are free. After that the fee comes with your water bill on the 1st.")}</p>
         </CardContent>
       </Card>
     </div>
