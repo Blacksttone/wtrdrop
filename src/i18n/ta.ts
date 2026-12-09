@@ -905,4 +905,7 @@ export const ta: Record<string, string> = {
   "Number of members should be between 1 and 500": "உறுப்பினர்கள் எண்ணிக்கை 1 முதல் 500 வரை இருக்க வேண்டும்",
   "Full cans should be between 0 and 1000": "நிரம்பிய கேன்கள் 0 முதல் 1000 வரை இருக்க வேண்டும்",
   "Cans used per day should be between 0 and 1000": "ஒரு நாள் பயன்பாடு 0 முதல் 1000 வரை இருக்க வேண்டும்",
+  "Online payment (UPI, card, net banking) starts once your supplier turns it on. For now, pay by UPI or cash below.": "உங்கள் சப்ளையர் இயக்கியதும் ஆன்லைன் பேமெண்ட் (UPI, கார்டு, நெட் பேங்கிங்) தொடங்கும். இப்போதைக்கு கீழே UPI அல்லது பணமாக செலுத்துங்கள்.",
+  "Let customers pay you online": "வாடிக்கையாளர்கள் உங்களுக்கு ஆன்லைனில் செலுத்தட்டும்",
+  "Add your bank account once. Customers then pay by UPI, card or net banking, and the money comes straight to your bank.": "உங்கள் வங்கிக் கணக்கை ஒருமுறை சேர்க்கவும். வாடிக்கையாளர்கள் UPI, கார்டு, நெட் பேங்கிங் மூலம் செலுத்துவார்கள், பணம் நேரடியாக உங்கள் வங்கிக்கு வரும்.",
 };

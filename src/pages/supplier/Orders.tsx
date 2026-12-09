@@ -4,7 +4,7 @@ import { SupplierBillPopup } from "@/components/water/BillPopup";
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { CalendarDays, ClipboardList, Navigation, Phone } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardList, CreditCard, Navigation, Phone } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -118,6 +118,16 @@ export default function SupplierOrders() {
     <div>
       <SupplierBillPopup />
       <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
+      {supplier.owner_id === profile?.id && !supplier.cashfree_vendor_id && (
+        <Link to="/supplier/settings?receive=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="receive-payments-nudge">
+          <CreditCard className="h-5 w-5 shrink-0" />
+          <div className="flex-1 text-sm">
+            <p className="font-semibold">{tr("Let customers pay you online")}</p>
+            <p>{tr("Add your bank account once. Customers then pay by UPI, card or net banking, and the money comes straight to your bank.")}</p>
+          </div>
+          <ChevronRight className="h-5 w-5" />
+        </Link>
+      )}
       <PageTour id="supplier-orders" steps={TOURS["supplier-orders"]} />
       <div className="mb-4" data-tour="duty"><DutyToggle /></div>
       {runningOut.length > 0 && (

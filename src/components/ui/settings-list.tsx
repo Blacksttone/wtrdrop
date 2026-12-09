@@ -58,10 +58,12 @@ export function SettingsButton({ onClick, ...p }: RowProps & { onClick: () => vo
  * A row that opens a bottom sheet. Children can be a node or `(close) => node`.
  * Cards placed directly inside are shown flat (no border) so the sheet stays clean.
  */
-export function SettingsSheet({ title, description, children, onOpen, ...p }: RowProps & {
+export function SettingsSheet({ title, description, children, onOpen, defaultOpen = false, ...p }: RowProps & {
   title?: string; description?: string; onOpen?: () => void; children: React.ReactNode | ((close: () => void) => React.ReactNode);
+  /** Open straight away (e.g. from a link like ?receive=1). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
   const close = () => setOpen(false);
   return (
     <>

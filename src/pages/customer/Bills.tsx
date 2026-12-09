@@ -143,6 +143,12 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
             <p className="mt-1 text-center text-xs text-muted-foreground">{tr("Water money goes to your supplier and the app fee to Waterdrop, in one payment.")}</p>
           </>
         )}
+        {onlinePay.data === false && (
+          <p className="mt-4 flex items-start gap-2 rounded-xl bg-secondary p-3 text-xs text-muted-foreground" data-testid="online-pay-off">
+            <CreditCard className="h-4 w-4 shrink-0 text-primary" />
+            {tr("Online payment (UPI, card, net banking) starts once your supplier turns it on. For now, pay by UPI or cash below.")}
+          </p>
+        )}
         <div className="mt-5 rounded-xl border p-4">
           <p className="text-sm font-semibold">{tr("Already paid another way?")}</p>
           {upi && <p className="mt-1 text-xs text-muted-foreground">{tr("Supplier UPI:")}{" "}<b className="select-all text-foreground">{upi}</b></p>}

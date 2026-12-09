@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase";
 import type { SupplierInvite, SupplierSettings } from "@/types/db";
 import { uploadLogo } from "../public/Onboarding";
 import { InviteDialog } from "./Customers";
+import { useSearchParams } from "react-router-dom";
 import { ReceivePaymentsCard } from "@/components/water/ReceivePayments";
 
 function BusinessCard({ part }: { part: "profile" | "payment" }) {
@@ -157,6 +158,7 @@ export default function SupplierSettingsPage() {
   const supplier = useSupplier();
   const { session } = useAuth();
   const isOwner = supplier.owner_id === session?.user.id;
+  const [params] = useSearchParams();
   const s = useSupplierSettings(supplier.id);
   const st = s.data;
   return (
@@ -173,7 +175,7 @@ export default function SupplierSettingsPage() {
         <SettingsSheet icon={Store} label="Business profile" value={supplier.owner_name}><BusinessCard part="profile" /></SettingsSheet>
         <SettingsSheet icon={Landmark} label="Payment & GST details" title="Payment & GST details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
         {isOwner && (
-          <SettingsSheet icon={CreditCard} label="Receive online payments" title="Receive online payments"
+          <SettingsSheet icon={CreditCard} label="Receive online payments" title="Receive online payments" defaultOpen={params.get("receive") === "1"}
             value={supplier.cashfree_vendor_status ?? "Off"}><ReceivePaymentsCard /></SettingsSheet>
         )}
         <SettingsSheet icon={QrCode} label="Invitation links"><InvitesCard /></SettingsSheet>
