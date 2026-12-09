@@ -21,11 +21,16 @@ import { rpc, supabase } from "@/lib/supabase";
 import type { AccountMember, AccountRole, Customer, CustomerAccount, MemberInvite } from "@/types/db";
 import { tr } from "@/i18n";
 
-const ROLE_INFO: Record<AccountRole, { label: string; text: string }> = {
-  owner: { label: "Owner", text: "Full control, including members and bills." },
-  admin: { label: "Admin", text: "Everything: orders, deliveries, usage, bills, payments, branches and members." },
-  member: { label: "Member", text: "Order water, confirm deliveries and record usage. Cannot see bills or payments." },
-};
+/** Role names follow the kind of account: family Admin/Member, store Manager/Staff, company Manager/Supervisor. */
+export function roleInfo(type: CustomerAccount["account_type"]): Record<AccountRole, { label: string; text: string }> {
+  const admin = type === "home" ? "Admin" : "Manager";
+  const member = type === "home" ? "Member" : type === "store" ? "Staff" : "Supervisor";
+  return {
+    owner: { label: "Owner", text: "Full control, including members and bills." },
+    admin: { label: admin, text: "Everything: orders, deliveries, usage, bills, payments, branches and members." },
+    member: { label: member, text: "Order water, confirm deliveries and record usage. Cannot see bills or payments. The owner and managers are told about every order." },
+  };
+}
 
 function BranchPicker({ branches, all, setAll, ids, setIds }: {
   branches: Customer[]; all: boolean; setAll: (v: boolean) => void; ids: string[]; setIds: (v: string[]) => void;
@@ -70,17 +75,17 @@ function InviteDialog({ account, myRole, branches, onClose }: { account: Custome
             <Field label={tr("Their name (for your reference)")} htmlFor="ml"><Input id="ml" value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder={account.account_type === "home" ? tr("e.g. Amma") : tr("e.g. Suresh – Anna Nagar")} /></Field>
             <Field label={tr("Role")} htmlFor="mr">
               <Select id="mr" value={role} onChange={(e) => setRole(e.target.value as AccountRole)}>
-                <option value="member">{tr("Member")}</option>
-                {myRole === "owner" && <option value="admin">{tr("Admin")}</option>}
+                <option value="member">{tr(roleInfo(account.account_type).member.label)}</option>
+                {myRole === "owner" && <option value="admin">{tr(roleInfo(account.account_type).admin.label)}</option>}
               </Select>
             </Field>
-            <p className="rounded-lg bg-secondary p-3 text-xs">{tr(ROLE_INFO[role].text)}</p>
+            <p className="rounded-lg bg-secondary p-3 text-xs">{tr(roleInfo(account.account_type)[role].text)}</p>
             <BranchPicker branches={branches} all={all} setAll={setAll} ids={ids} setIds={setIds} />
             <Button className="w-full" disabled={!all && branches.length > 1 && !ids.length} loading={create.isPending} onClick={() => create.mutate(undefined)}>{tr("Create code")}</Button>
           </div>
         ) : (
           <div className="space-y-4 text-center">
-            <p className="text-sm text-muted-foreground">{tr(meta.teamLabel)}{" "}{tr("code (")}{tr(ROLE_INFO[invite.role].label)})</p>
+            <p className="text-sm text-muted-foreground">{tr(meta.teamLabel)}{" "}{tr("code (")}{tr(roleInfo(account.account_type)[invite.role].label)})</p>
             <div className="mx-auto w-fit rounded-2xl border bg-white p-3"><QRCodeSVG value={familyInviteUrl(siteUrl(), invite.code)} size={180} fgColor="#0b5cad" /></div>
             <p className="text-xs text-muted-foreground">{tr("They scan this in Waterdrop: \"I have a family / team code\" → Scan QR")}</p>
             <p className="select-all text-4xl font-extrabold tracking-[0.25em] text-primary">{invite.code}</p>
@@ -175,7 +180,7 @@ export default function CustomerTeam() {
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {(["admin", "member"] as const).map((r) => (
-          <div key={r} className="rounded-xl border bg-card p-3 text-sm"><b>{tr(ROLE_INFO[r].label)}:</b> <span className="text-muted-foreground">{tr(ROLE_INFO[r].text)}</span></div>
+          <div key={r} className="rounded-xl border bg-card p-3 text-sm"><b>{tr(roleInfo(account.account_type)[r].label)}:</b> <span className="text-muted-foreground">{tr(roleInfo(account.account_type)[r].text)}</span></div>
         ))}
       </div>
       {canManage && (invites.data?.length ?? 0) > 0 && (
@@ -187,7 +192,7 @@ export default function CustomerTeam() {
                 <li key={i.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div>
                     <p className="font-mono text-lg font-bold tracking-widest">{i.code}</p>
-                    <p className="text-xs text-muted-foreground">{i.label ?? tr("No name")} · {tr(ROLE_INFO[i.role].label)}{" "}{tr("· valid till")}{" "}{formatDate(i.expires_at)}</p>
+                    <p className="text-xs text-muted-foreground">{i.label ?? tr("No name")} · {tr(roleInfo(account.account_type)[i.role].label)}{" "}{tr("· valid till")}{" "}{formatDate(i.expires_at)}</p>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <Button size="sm" variant="outline" aria-label={tr("Show QR code")} onClick={() => setQr(i)}><QrCode />{" "}{tr("QR")}</Button>
@@ -213,7 +218,7 @@ export default function CustomerTeam() {
                     <div className="min-w-0">
                       <p className="font-semibold">{m.full_name || tr("Unnamed")}{isMe && tr(" (you)")}</p>
                       <p className="truncate text-xs text-muted-foreground">{m.email}{m.phone ? ` · ${m.phone}` : ""}</p>
-                      <p className="text-xs text-muted-foreground">{tr(ROLE_INFO[m.role].label)}{branches.length > 1 ? ` · ${scope}` : ""}</p>
+                      <p className="text-xs text-muted-foreground">{tr(roleInfo(account.account_type)[m.role].label)}{branches.length > 1 ? ` · ${scope}` : ""}</p>
                     </div>
                     {m.status === "blocked" ? <Badge variant="danger">{tr("Blocked")}</Badge> : <Badge variant="success">{tr("Active")}</Badge>}
                   </div>
@@ -222,8 +227,8 @@ export default function CustomerTeam() {
                       {myRole === "owner" && (
                         <select aria-label={tr("Role")} className="h-9 rounded-md border bg-card px-2 text-sm" value={m.role}
                           onChange={(e) => update.mutate({ id: m.id, role: e.target.value as AccountRole })}>
-                          <option value="member">{tr("Member")}</option>
-                          <option value="admin">{tr("Admin")}</option>
+                          <option value="member">{tr(roleInfo(account.account_type).member.label)}</option>
+                          <option value="admin">{tr(roleInfo(account.account_type).admin.label)}</option>
                         </select>
                       )}
                       {branches.length > 1 && <Button size="sm" variant="outline" onClick={() => setAccess(m)}>{tr("Branches")}</Button>}
@@ -248,7 +253,7 @@ export default function CustomerTeam() {
       {access && <BranchAccessDialog member={access} branches={branches} onClose={() => setAccess(null)} />}
       {qr && (
         <Dialog open onOpenChange={(o) => !o && setQr(null)}>
-          <DialogContent title={`${tr(meta.teamLabel)} code ${qr.code}`} description={`${qr.label ?? "No name"} · ${tr(ROLE_INFO[qr.role].label)} · valid till ${formatDate(qr.expires_at)}`}>
+          <DialogContent title={`${tr(meta.teamLabel)} code ${qr.code}`} description={`${qr.label ?? "No name"} · ${tr(roleInfo(account.account_type)[qr.role].label)} · valid till ${formatDate(qr.expires_at)}`}>
             <div className="space-y-3 text-center">
               <div className="mx-auto w-fit rounded-2xl border bg-white p-3"><QRCodeSVG value={familyInviteUrl(siteUrl(), qr.code)} size={220} fgColor="#0b5cad" /></div>
               <p className="text-sm text-muted-foreground">{tr("Let them scan this in Waterdrop: \"I have a family / team code\" →")}{" "}<b>{tr("Scan QR")}</b>.</p>

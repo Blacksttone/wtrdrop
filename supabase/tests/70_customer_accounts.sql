@@ -85,6 +85,11 @@ select tests.eq((select branch_name from public.customers), 'Lake Rd branch', 'm
 -- member can order and record usage on their branch
 insert into tests.ctx select 'ord', (public.place_order((select v from tests.ctx where k = 'b2'), 5)).id;
 select public.record_consumption((select v from tests.ctx where k = 'b2'), 1);
+reset role;
+select tests.eq((select ordered_by_role from public.orders where id = (select v from tests.ctx where k = 'ord')), 'member', 'order records it was a member');
+select tests.eq((select ordered_by_name is not null from public.orders where id = (select v from tests.ctx where k = 'ord')), true, 'order records who placed it');
+select tests.eq((select count(*)::int from public.notifications where dedupe_key like 'member-order:%'), 2, 'owner and admin told about the member''s order');
+select tests.login((select v from tests.ctx where k = 'member')); set role authenticated;
 select tests.throws(format('select public.place_order(%L, 5)', (select v from tests.ctx where k = 'b1')), 'Not allowed', 'member cannot order for other branches');
 select tests.throws(format('select public.submit_payment(%L, 100, %L, %L)', (select v from tests.ctx where k = 'b2'), 'upi', 'UPI12345'),
   'owner or an admin', 'member cannot pay bills');

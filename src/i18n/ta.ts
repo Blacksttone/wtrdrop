@@ -896,4 +896,7 @@ export const ta: Record<string, string> = {
   "Enter code": "குறியீட்டை உள்ளிடு",
   "Join a family or team": "குடும்பம் அல்லது குழுவில் சேரவும்",
   "You'll be able to order water and confirm deliveries for them with this same login.": "இதே உள்நுழைவில் அவர்களுக்காக தண்ணீர் ஆர்டர் செய்து டெலிவரியை உறுதிசெய்யலாம்.",
+  "automatic": "தானியங்கி",
+  "Supervisor": "மேற்பார்வையாளர்",
+  "Staff": "ஊழியர்",
 };

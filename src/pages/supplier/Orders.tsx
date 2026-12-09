@@ -1,3 +1,4 @@
+import { orderedByText } from "@/lib/orderedBy";
 import { SupplierBillPopup } from "@/components/water/BillPopup";
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
@@ -72,7 +73,7 @@ export default function SupplierOrders() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["orders", "supplier", supplier.id, tab],
     queryFn: async () => {
-      const { data, error } = await supabase.from("orders").select("*, customers(customer_name, address, phone, latitude, longitude)").eq("supplier_id", supplier.id).in("status", statuses)
+      const { data, error } = await supabase.from("orders").select("*, customers(customer_name, address, phone, latitude, longitude, branch_name, customer_accounts(name, account_type))").eq("supplier_id", supplier.id).in("status", statuses)
         // Open work: first come, first served. Completed: newest first.
         .order("created_at", { ascending: tab !== "done" }).limit(300);
       if (error) throw error;
@@ -171,6 +172,7 @@ export default function SupplierOrders() {
                     )}
                     <Link to={`/supplier/customers/${o.customer_id}`} className="font-semibold hover:underline">{o.customers?.customer_name}</Link>
                     <p className="text-xs text-muted-foreground">{o.customers?.address}</p>
+                    {orderedByText(o) && <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-primary" data-testid="ordered-by"><UserRound className="h-3.5 w-3.5" />{orderedByText(o)}</p>}
                   </div>
                   <StatusBadge status={o.status} />
                 </div>

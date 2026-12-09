@@ -336,7 +336,7 @@ export function OrdersList() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-lg font-bold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-primary">{tr("Bulk")}</span>}</p>
-                    <p className="text-xs text-muted-foreground">{tr("Ordered")}{" "}{timeAgo(o.created_at)}</p>
+                    <p className="text-xs text-muted-foreground">{tr("Ordered")}{" "}{timeAgo(o.created_at)}{o.ordered_by_name ? ` · ${o.ordered_by_name}` : !o.created_by ? ` · ${tr("automatic")}` : ""}</p>
                   </div>
                   <StatusBadge status={o.status} />
                 </div>

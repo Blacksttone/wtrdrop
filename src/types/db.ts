@@ -180,7 +180,11 @@ export interface Order {
   event_name?: string | null;
   event_address?: string | null;
   contact_phone?: string | null;
-  customers?: Pick<Customer, "customer_name" | "address" | "phone"> & Partial<Pick<Customer, "latitude" | "longitude">>;
+  ordered_by_name?: string | null;
+  ordered_by_role?: "owner" | "admin" | "member" | null;
+  created_by?: string | null;
+  customers?: Pick<Customer, "customer_name" | "address" | "phone"> & Partial<Pick<Customer, "latitude" | "longitude" | "branch_name">>
+    & { customer_accounts?: { name: string; account_type: AccountType } | null };
 }
 
 export interface Delivery {
