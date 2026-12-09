@@ -181,35 +181,35 @@ export default function App() {
   const { refresh: refreshAuth } = useAuth();
   const refreshRef = useRef(refreshAuth);
   refreshRef.current = refreshAuth;
+  // Latest navigate/queryClient in refs, so the native listeners are added exactly once.
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
+  const qcRef = useRef(qc);
+  qcRef.current = qc;
   useEffect(
     () =>
       initNativeApp(
-        () => navigate(-1),
+        () => navRef.current(-1),
         (active) => {
           if (active) {
             supabase.auth.startAutoRefresh();
             // Coming back to the app: show fresh data (e.g. a supplier accepted the request meanwhile).
             refreshRef.current().catch(() => {});
-            qc.invalidateQueries();
-            // Coming back to the app: look for a newer version again.
-            qc.invalidateQueries({ queryKey: ["app-update-check"] });
-            // Back from the payment page in the browser: refresh bills.
-            qc.invalidateQueries({ queryKey: ["platform-invoices"] });
-            qc.invalidateQueries({ queryKey: ["platform-summary"] });
+            qcRef.current.invalidateQueries();
           } else {
             supabase.auth.stopAutoRefresh();
           }
         },
       ),
-    [navigate, qc],
+    [],
   );
-  useEffect(() => listenForAuthLinks((next) => navigate(next, { replace: true }), (msg) => toast.error(msg)), [navigate]);
+  useEffect(() => listenForAuthLinks((next) => navRef.current(next, { replace: true }), (msg) => toast.error(msg)), []);
   const { session } = useAuth();
   const userId = session?.user.id;
   useEffect(() => {
     if (!userId) return;
-    enablePush((link) => navigate(link)).catch((e) => console.warn("push setup failed", e));
-  }, [userId, navigate]);
+    enablePush((link) => navRef.current(link)).catch((e) => console.warn("push setup failed", e));
+  }, [userId]);
   const lang = useLang();
   if (!isSupabaseConfigured) return <ConfigMissing />;
   return (

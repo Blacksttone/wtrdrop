@@ -23,24 +23,31 @@ export function siteUrl(): string {
   return window.location.origin;
 }
 
-/** One-time native setup: status bar colour, splash screen, Android back button. */
-export function initNativeApp(goBack: () => void, onResume?: (active: boolean) => void) {
-  if (!isNativeApp) return;
+/**
+ * One-time native setup: status bar colour, splash screen, Android back button.
+ * Returns a cleanup that removes the listeners, so they are never registered twice
+ * (two back-button listeners would jump back two pages at once).
+ */
+export function initNativeApp(goBack: () => void, onResume?: (active: boolean) => void): () => void {
+  if (!isNativeApp) return () => {};
+  const handles: Promise<{ remove: () => Promise<void> }>[] = [];
   // Refresh the login token only while the app is in the foreground.
-  App.addListener("appStateChange", ({ isActive }) => onResume?.(isActive));
+  handles.push(App.addListener("appStateChange", ({ isActive }) => onResume?.(isActive)));
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
   StatusBar.setBackgroundColor({ color: "#0b6bcb" }).catch(() => {});
   SplashScreen.hide().catch(() => {});
-  App.addListener("backButton", ({ canGoBack }) => {
+  handles.push(App.addListener("backButton", ({ canGoBack }) => {
     // Close an open dialog first (Radix listens for Escape).
     const dialog = document.querySelector("[role=dialog]");
     if (dialog) {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       return;
     }
-    if (canGoBack && window.location.pathname !== "/app" && window.location.pathname !== "/supplier" && window.location.pathname !== "/admin") goBack();
+    const home = ["/app", "/supplier", "/supplier/orders", "/admin", "/home", "/login"].includes(window.location.pathname);
+    if (canGoBack && !home) goBack();
     else App.exitApp();
-  });
+  }));
+  return () => { handles.forEach((h) => h.then((x) => x.remove()).catch(() => {})); };
 }
 
 function blobToBase64(blob: Blob): Promise<string> {

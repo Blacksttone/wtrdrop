@@ -51,9 +51,9 @@ export async function completeAuthFromUrl(rawUrl: string): Promise<string | null
 }
 
 /** App only: listen for the auth-callback link and finish signing in. */
-export function listenForAuthLinks(onSignedIn: (next: string) => void, onError: (message: string) => void) {
-  if (!isNativeApp) return;
-  App.addListener("appUrlOpen", async ({ url }) => {
+export function listenForAuthLinks(onSignedIn: (next: string) => void, onError: (message: string) => void): () => void {
+  if (!isNativeApp) return () => {};
+  const handle = App.addListener("appUrlOpen", async ({ url }) => {
     if (!url.startsWith(APP_AUTH_CALLBACK)) return;
     Browser.close().catch(() => {});
     try {
@@ -63,4 +63,5 @@ export function listenForAuthLinks(onSignedIn: (next: string) => void, onError: 
       onError((e as Error).message || "Sign-in did not finish. Please try again.");
     }
   });
+  return () => { handle.then((h) => h.remove()).catch(() => {}); };
 }
