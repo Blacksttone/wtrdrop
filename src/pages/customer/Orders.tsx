@@ -21,7 +21,7 @@ import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/o
 import { formatDate, timeAgo, titleCase, todayISO } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { useCustomerOrders, useCustomerSummary } from "@/lib/queries";
-import { rpc } from "@/lib/supabase";
+import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { pl, tr } from "@/i18n";
 
@@ -51,6 +51,7 @@ export function NewOrder() {
   const [date, setDate] = React.useState<string | null>(null);
   const [notes, setNotes] = React.useState<string | null>(null);
   const [confirming, setConfirming] = React.useState(false);
+  const missing = useMissingDetails(customer);
   const products = useProducts(customer.supplier_id);
   const [cases, setCases] = React.useState<Record<string, number>>({});
   const qty = usualRefill(summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
@@ -172,8 +173,8 @@ export function NewOrder() {
       </Card>
       {confirming && (
         <Dialog open onOpenChange={(o) => !o && setConfirming(false)}>
-          <DialogContent title={tr("Send this refill request?")} description={tr("Please check where the water should go.")}>
-            <div className="space-y-3 text-sm">
+          <DialogContent title={missing.length ? tr("Complete your details") : tr("Send this refill request?")} description={missing.length ? undefined : tr("Please check where the water should go.")}>
+            {missing.length ? <CompleteDetails customer={customer} /> : <div className="space-y-3 text-sm">
               <div className="rounded-xl bg-secondary p-3">
                 {branches.length > 1 && <p className="text-xs font-medium text-muted-foreground">{tr("Branch")}</p>}
                 <p className="text-base font-bold">{label(customer)}</p>
@@ -184,7 +185,7 @@ export function NewOrder() {
                 <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{branches.length > 1 ? tr("Change branch") : tr("Back")}</Button>
                 <Button className="flex-1" loading={place.isPending} onClick={() => place.mutate(undefined)}><Check />{" "}{tr("Yes, send")}</Button>
               </div>
-            </div>
+            </div>}
           </DialogContent>
         </Dialog>
       )}
@@ -209,6 +210,7 @@ function BulkOrderForm({ customer, picker, placeName, today }: { customer: Custo
   const [address, setAddress] = React.useState<string | null>(null);
   const [phone, setPhone] = React.useState(profile?.phone ?? customer.phone ?? "");
   const [notes, setNotes] = React.useState("");
+  const missing = useMissingDetails(customer, false);
   const [confirming, setConfirming] = React.useState(false);
   const where = address ?? customer.address;
   const eventName = occasion === "Other" ? other.trim() : occasion;
@@ -271,8 +273,8 @@ function BulkOrderForm({ customer, picker, placeName, today }: { customer: Custo
       </CardContent>
       {confirming && (
         <Dialog open onOpenChange={(o) => !o && setConfirming(false)}>
-          <DialogContent title={tr("Send this bulk order?")} description={tr("Please check the details.")}>
-            <div className="space-y-3 text-sm">
+          <DialogContent title={missing.length ? tr("Complete your details") : tr("Send this bulk order?")} description={missing.length ? undefined : tr("Please check the details.")}>
+            {missing.length ? <CompleteDetails customer={customer} needAddress={false} /> : <div className="space-y-3 text-sm">
               <div className="space-y-1 rounded-xl bg-secondary p-3">
                 <p className="text-2xl font-extrabold">{qty}{" "}{tr("cans")}</p>
                 <p><b>{eventName}</b> · {date === today ? tr("Today") : formatDate(date, "EEE, d MMM")}</p>
@@ -285,7 +287,7 @@ function BulkOrderForm({ customer, picker, placeName, today }: { customer: Custo
                 <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{tr("Change")}</Button>
                 <Button className="flex-1" loading={place.isPending} onClick={() => place.mutate(undefined)}><Check />{" "}{tr("Yes, send")}</Button>
               </div>
-            </div>
+            </div>}
           </DialogContent>
         </Dialog>
       )}
@@ -371,3 +373,44 @@ export function OrdersList() {
   );
 }
 
+/** Signed in with Google or skipped details: name, mobile and a full address are needed before ordering. */
+export function useMissingDetails(customer: Customer, needAddress = true) {
+  const { profile } = useAuth();
+  const name = (profile?.full_name ?? "").trim();
+  const missing: string[] = [];
+  if (name.length < 2 || name.includes("@")) missing.push("name");
+  if (!/^\+?[0-9 ]{7,16}$/.test((profile?.phone ?? customer.phone ?? "").trim())) missing.push("phone");
+  if (needAddress && (customer.address ?? "").trim().length < 12) missing.push("address");
+  return missing;
+}
+
+function CompleteDetails({ customer, needAddress = true }: { customer: Customer; needAddress?: boolean }) {
+  const { profile, refresh } = useAuth();
+  const qc = useQueryClient();
+  const [name, setName] = React.useState((profile?.full_name ?? "").includes("@") ? "" : profile?.full_name ?? "");
+  const [phone, setPhone] = React.useState(profile?.phone ?? customer.phone ?? "");
+  const [address, setAddress] = React.useState(customer.address ?? "");
+  const save = useAction(async () => {
+    if (name.trim().length < 2) throw new Error(tr("Enter your name"));
+    if (!/^\+?[0-9 ]{7,16}$/.test(phone.trim())) throw new Error(tr("Enter a valid mobile number"));
+    if (needAddress && address.trim().length < 12) throw new Error(tr("Enter your full address: door number, street and area"));
+    const { error } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() }).eq("id", profile!.id);
+    if (error) throw error;
+    if ((needAddress && address.trim() !== (customer.address ?? "").trim()) || phone.trim() !== (customer.phone ?? "").trim()) {
+      await rpc("update_my_customer_settings", { p_customer_id: customer.id, p_address: needAddress ? address.trim() : null, p_phone: phone.trim() });
+    }
+  }, { success: tr("Details saved"), onSuccess: async () => { await refresh(); qc.invalidateQueries(); } });
+  return (
+    <div className="space-y-3 text-sm" data-testid="complete-details">
+      <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{tr("Before your first order, please complete your details so the supplier can reach you and find your place.")}</p>
+      <Field label={tr("Your name")} htmlFor="cd-name"><Input id="cd-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label={tr("Mobile number")} htmlFor="cd-phone"><Input id="cd-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+      {needAddress && (
+        <Field label={tr("Full delivery address")} htmlFor="cd-addr" hint={tr("Door number, street, area, landmark")}>
+          <Textarea id="cd-addr" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+        </Field>
+      )}
+      <Button className="w-full" size="lg" loading={save.isPending} onClick={() => save.mutate(undefined)}><Check />{" "}{tr("Save and continue")}</Button>
+    </div>
+  );
+}

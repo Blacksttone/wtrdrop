@@ -915,4 +915,11 @@ export const ta: Record<string, string> = {
   "Pay by the 10th to keep everything running. Tap to pay online or by UPI.": "10-ஆம் தேதிக்குள் செலுத்துங்கள். ஆன்லைன் அல்லது UPI மூலம் செலுத்த தட்டவும்.",
   "Free (free trial)": "இலவசம் (இலவச சோதனை)",
   "Your first 50 days are free. After that the fee comes with your water bill on the 1st.": "முதல் 50 நாட்கள் இலவசம். அதன் பிறகு கட்டணம் 1-ஆம் தேதி தண்ணீர் பில்லுடன் வரும்.",
+  "Complete your details": "உங்கள் விவரங்களை முடிக்கவும்",
+  "Save and continue": "சேமித்து தொடரவும்",
+  "Full delivery address": "முழு டெலிவரி முகவரி",
+  "Details saved": "விவரங்கள் சேமிக்கப்பட்டன",
+  "Door number, street, area, landmark": "கதவு எண், தெரு, பகுதி, அடையாளம்",
+  "Enter your full address: door number, street and area": "முழு முகவரியை உள்ளிடவும்: கதவு எண், தெரு, பகுதி",
+  "Before your first order, please complete your details so the supplier can reach you and find your place.": "சப்ளையர் உங்களை தொடர்புகொண்டு இடத்தை கண்டுபிடிக்க, முதல் ஆர்டருக்கு முன் உங்கள் விவரங்களை முடிக்கவும்.",
 };
