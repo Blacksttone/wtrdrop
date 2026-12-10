@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, PackageCheck } from "lucide-react";
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCustomer } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,6 +82,14 @@ export default function CustomerDeliveries() {
   const ratingOf = (id: string) => feedback.data?.find((f) => f.kind === "rating" && f.delivery_id === id)?.rating ?? 0;
   const pending = data?.filter((d) => d.status === "awaiting_confirmation") ?? [];
   const history = data?.filter((d) => d.status !== "awaiting_confirmation") ?? [];
+  // Opened from the delivery pop-up: show the confirm box for the oldest waiting delivery.
+  const [params, setParams] = useSearchParams();
+  const wantConfirm = params.get("confirm") === "1";
+  React.useEffect(() => {
+    if (!wantConfirm || !data) return;
+    if (pending.length) setConfirming(pending[pending.length - 1]);
+    setParams((p) => { p.delete("confirm"); return p; }, { replace: true });
+  }, [wantConfirm, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>

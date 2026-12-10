@@ -922,4 +922,13 @@ export const ta: Record<string, string> = {
   "Door number, street, area, landmark": "கதவு எண், தெரு, பகுதி, அடையாளம்",
   "Enter your full address: door number, street and area": "முழு முகவரியை உள்ளிடவும்: கதவு எண், தெரு, பகுதி",
   "Before your first order, please complete your details so the supplier can reach you and find your place.": "சப்ளையர் உங்களை தொடர்புகொண்டு இடத்தை கண்டுபிடிக்க, முதல் ஆர்டருக்கு முன் உங்கள் விவரங்களை முடிக்கவும்.",
+  "Allowed": "அனுமதிக்கப்பட்டது",
+  "Allow": "அனுமதி",
+  "Allow the delivery pop-up": "டெலிவரி பாப்-அப்பை அனுமதிக்கவும்",
+  "When your water is delivered, a pop-up asks you to confirm the cans, even when the app is closed.": "தண்ணீர் டெலிவரி ஆனதும், ஆப் மூடியிருந்தாலும் கேன்களை உறுதிப்படுத்த ஒரு பாப்-அப் வரும்.",
+  "So the alert can reach you": "அலர்ட் உங்களுக்கு வர",
+  "Full-screen on lock screen": "லாக் ஸ்கிரீனில் முழுத்திரை",
+  "Turn on \"Allow full screen notifications\"": "\"Allow full screen notifications\" ஆன் செய்யவும்",
+  "Show over other apps": "மற்ற ஆப்களின் மேல் காட்டு",
+  "Turn on \"Allow display over other apps\"": "\"Allow display over other apps\" ஆன் செய்யவும்",
 };

@@ -8,6 +8,9 @@ select tests.login((select v from tests.ctx where k = 'sup')); set role authenti
 select public.register_supplier('Blue Waters', 'Ravi', '9400000001', null, 'Anna Nagar', 'Anna Nagar', 40);
 select public.register_push_token('supplier-phone-token-0123456789', 'android');
 select tests.eq((select count(*)::int from public.push_tokens), 1, 'supplier registered a phone');
+select tests.eq((select popup from public.push_tokens), false, 'old app: no pop-up');
+select public.register_push_token('supplier-phone-token-0123456789', 'android', true);
+select tests.eq((select popup from public.push_tokens), true, 'new app: pop-up capable');
 select tests.throws($q$select public.register_push_token('short')$q$, 'Invalid push token', 'bad token rejected');
 reset role;
 

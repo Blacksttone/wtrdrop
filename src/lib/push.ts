@@ -1,4 +1,6 @@
+import { App } from "@capacitor/app";
 import { PushNotifications } from "@capacitor/push-notifications";
+import { linkFromPopupUrl } from "./popup";
 import { isNativeApp } from "./native";
 import { supabase } from "./supabase";
 
@@ -20,13 +22,19 @@ export async function enablePush(onOpen: (link: string) => void): Promise<"on" |
     await PushNotifications.createChannel({ id: "general", name: "Updates", description: "Deliveries, bills and reminders", importance: 3, vibration: true, visibility: 1 });
     await PushNotifications.addListener("registration", async ({ value }) => {
       try { localStorage.setItem(TOKEN_KEY, value); } catch { /* ignore */ }
-      await supabase.rpc("register_push_token", { p_token: value, p_platform: "android" });
+      // p_popup: this app version can show the full-screen delivery confirmation pop-up.
+      await supabase.rpc("register_push_token", { p_token: value, p_platform: "android", p_popup: true });
     });
     await PushNotifications.addListener("registrationError", (e) => console.warn("push registration failed", e.error));
     await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
       const link = (notification.data as { link?: string } | undefined)?.link;
       if (link && link.startsWith("/")) onOpen(link);
     });
+    // Full-screen delivery pop-up opens the app with com.waterdrop.app://popup?link=…
+    await App.addListener("appUrlOpen", ({ url }) => { const link = linkFromPopupUrl(url); if (link) onOpen(link); });
+    const launch = await App.getLaunchUrl().catch(() => undefined);
+    const first = linkFromPopupUrl(launch?.url);
+    if (first) onOpen(first);
   }
   let perm = await PushNotifications.checkPermissions();
   if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await PushNotifications.requestPermissions();

@@ -76,8 +76,25 @@ export function buildMessage(token: string, n: { title: string; message: string;
   };
 }
 
+/** Types that open the full-screen pop-up on phones that support it. */
+export const POPUP_TYPES = ["delivery_confirmation_required"];
+
+/**
+ * Data-only message: the app itself shows a full-screen pop-up (like an incoming call),
+ * even when the app is closed or the phone is locked. Only for app versions that can draw it.
+ */
+export function buildPopupMessage(token: string, n: { title: string; message: string; link: string | null; notification_type: string }) {
+  return {
+    message: {
+      token,
+      data: { popup: "1", title: n.title, body: n.message, link: n.link ?? "", type: n.notification_type },
+      android: { priority: "HIGH", ttl: "86400s" },
+    },
+  };
+}
+
 /** Sends to one device. Returns "ok", "invalid" (token should be deleted) or throws. */
-export async function sendPush(sa: ServiceAccount, message: ReturnType<typeof buildMessage>): Promise<"ok" | "invalid"> {
+export async function sendPush(sa: ServiceAccount, message: { message: unknown }): Promise<"ok" | "invalid"> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST", headers: { Authorization: `Bearer ${await accessToken(sa)}`, "Content-Type": "application/json" },
     body: JSON.stringify(message),

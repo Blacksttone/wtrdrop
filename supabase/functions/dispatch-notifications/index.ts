@@ -5,7 +5,7 @@
 // Safe to run concurrently (SKIP LOCKED claim).
 import { json, siteUrl } from "../_shared/cors.ts";
 import { safeEqual } from "../_shared/crypto.ts";
-import { buildMessage, readServiceAccount, sendPush } from "../_shared/fcm.ts";
+import { buildMessage, buildPopupMessage, POPUP_TYPES, readServiceAccount, sendPush } from "../_shared/fcm.ts";
 import { emailHtml, sendEmail, sendWhatsApp, whatsappEnabled } from "../_shared/notify.ts";
 import { adminClient } from "../_shared/supabase.ts";
 
@@ -34,13 +34,13 @@ Deno.serve(async (req) => {
     try {
       if (n.channel === "push") {
         if (!sa) throw new Error("not configured: FCM_SERVICE_ACCOUNT");
-        const { data: tokens } = await db.from("push_tokens").select("id, token").eq("user_id", n.user_id);
+        const { data: tokens } = await db.from("push_tokens").select("id, token, popup").eq("user_id", n.user_id);
         if (!tokens?.length) throw new Error("not configured: no phone registered");
         let delivered = 0;
         let lastError = "";
         for (const t of tokens) {
           try {
-            const r = await sendPush(sa, buildMessage(t.token, n));
+            const r = await sendPush(sa, t.popup && POPUP_TYPES.includes(n.notification_type) ? buildPopupMessage(t.token, n) : buildMessage(t.token, n));
             if (r === "ok") delivered++;
             else await db.from("push_tokens").delete().eq("id", t.id); // app uninstalled / token expired
           } catch (e) {

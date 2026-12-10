@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMessage, channelFor, readServiceAccount, sendPush, signServiceJwt } from "./fcm";
+import { buildMessage, buildPopupMessage, channelFor, readServiceAccount, sendPush, signServiceJwt } from "./fcm";
 
 describe("fcm", () => {
   it("reads only complete service accounts", () => {
@@ -19,6 +19,12 @@ describe("fcm", () => {
     expect(m.message.android.priority).toBe("HIGH");
     expect(m.message.data.link).toBe("/supplier/orders");
     expect(m.message.android.notification.channel_id).toBe("orders");
+  });
+  it("builds a data-only pop-up message for delivery confirmations", () => {
+    const m = buildPopupMessage("tok", { title: "Confirm", message: "2 cans", link: "/app/deliveries", notification_type: "delivery_confirmation_required" });
+    expect(m.message.data).toMatchObject({ popup: "1", title: "Confirm", body: "2 cans", link: "/app/deliveries" });
+    expect("notification" in m.message).toBe(false);
+    expect(m.message.android.priority).toBe("HIGH");
   });
   it("signs a verifiable RS256 JWT", async () => {
     const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
