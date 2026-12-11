@@ -933,4 +933,6 @@ export const ta: Record<string, string> = {
   "Turn on \"Allow display over other apps\"": "\"Allow display over other apps\" ஆன் செய்யவும்",
   "Set your days once. On those days, if your cans are low, the order goes to your supplier by itself.": "நாட்களை ஒருமுறை அமைக்கவும். அந்த நாட்களில் கேன்கள் குறைவாக இருந்தால், ஆர்டர் தானாக சப்ளையருக்கு போகும்.",
   "No order is placed if you still have cans, or are still waiting for water.": "கேன்கள் இன்னும் இருந்தால் அல்லது தண்ணீருக்காக காத்திருந்தால் ஆர்டர் போகாது.",
+  "Your weekly need. Change it in Settings.": "உங்கள் வாராந்திர தேவை. Settings-ல் மாற்றலாம்.",
+  "Your usual cans. Set your weekly need in Settings.": "உங்கள் வழக்கமான கேன்கள். வாராந்திர தேவையை Settings-ல் அமைக்கவும்.",
 };

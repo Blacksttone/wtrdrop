@@ -24,6 +24,7 @@ import { tr } from "@/i18n";
 import { CustomerBillPopup } from "@/components/water/BillPopup";
 import { TrialBanner } from "@/components/water/TrialBanner";
 import { PopupPermissionAsk } from "@/components/water/PopupPermission";
+import { looksLikeAddress } from "./Orders";
 
 export default function CustomerHome() {
   const customer = useCustomer();
@@ -56,7 +57,7 @@ export default function CustomerHome() {
         </Link>
       )}
 
-      {(customer.address ?? "").trim().length < 12 && (
+      {!looksLikeAddress(customer.address) && (
         <Link to="/app/settings" className="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="address-nudge">
           <MapPin className="h-5 w-5 shrink-0" />
           <div className="flex-1 text-sm">

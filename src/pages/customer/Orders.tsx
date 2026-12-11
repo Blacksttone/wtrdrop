@@ -25,9 +25,9 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { pl, tr } from "@/i18n";
 
-/** Cans sent with a refill request: the customer's usual order, so they never have to pick a number. */
-export function usualRefill(lastOrderQty: number | null | undefined, recommended: number | null | undefined): number {
-  return Math.max(1, Math.min(1000, lastOrderQty || recommended || 2));
+/** Cans sent with a refill request: the customer's weekly required cans (else last order, else 2), so they never pick a number. */
+export function usualRefill(weeklyCans: number | null | undefined, lastOrderQty?: number | null, recommended?: number | null): number {
+  return Math.max(1, Math.min(1000, weeklyCans || lastOrderQty || recommended || 2));
 }
 
 /** One-tap refill request. The supplier brings the usual cans; billing uses what is actually delivered. */
@@ -54,7 +54,7 @@ export function NewOrder() {
   const missing = useMissingDetails(customer);
   const products = useProducts(customer.supplier_id);
   const [cases, setCases] = React.useState<Record<string, number>>({});
-  const qty = usualRefill(summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
+  const qty = usualRefill(customer.weekly_required_cans, summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
   const when = date ?? today;
   const instructions = notes ?? customer.delivery_instructions ?? "";
   const label = (c: Customer) => branchLabel(c, accounts.length > 1 ? accounts.find((a) => a.id === c.account_id) : null);
@@ -132,8 +132,9 @@ export function NewOrder() {
             <p className="text-lg font-bold">{tr("Refill request")}{branches.length > 1 ? ` · ${label(customer)}` : ""}</p>
             <p className="text-sm text-muted-foreground">
               {p?.stock_confirmed ? <>{tr("You have")}{" "}<b className="text-foreground">{p.current_stock}</b>{" "}{tr("full can")}{pl(p.current_stock)}{" "}{tr("now.")}{" "}</> : null}
-              {tr("No need to choose a number. Your supplier brings your usual cans.")}
             </p>
+            <p className="text-3xl font-extrabold tabular-nums" data-testid="refill-qty">{qty}{" "}<span className="text-base font-semibold text-muted-foreground">{qty === 1 ? tr("can") : tr("cans")}</span></p>
+            <p className="text-xs text-muted-foreground">{customer.weekly_required_cans ? tr("Your weekly need. Change it in Settings.") : tr("Your usual cans. Set your weekly need in Settings.")}</p>
           </div>
 
           <div className="rounded-xl border p-3 text-sm">
@@ -180,6 +181,7 @@ export function NewOrder() {
                 <p className="text-base font-bold">{label(customer)}</p>
                 <p>{customer.address}</p>
               </div>
+              <p className="text-base"><b>{qty}{" "}{qty === 1 ? tr("can") : tr("cans")}</b></p>
               <p>{tr("Delivery:")}{" "}<b>{when === today ? tr("Today") : formatDate(when, "EEE, d MMM")}</b>{instructions ? <> · {instructions}</> : null}</p>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{branches.length > 1 ? tr("Change branch") : tr("Back")}</Button>
@@ -327,7 +329,7 @@ export function OrdersList() {
         <Button variant="outline" size="sm" asChild><Link to="/app/order?bulk=1"><PartyPopper />{" "}{tr("Bulk order for a function")}</Link></Button>
         <Button variant="outline" size="sm" asChild><Link to="/app/deliveries"><Package />{" "}{tr("Delivery history")}</Link></Button>
       </div>
-      <div className="mb-4"><AutoRefillCard customerId={customer.id} defaultQty={usualRefill(data?.[0]?.quantity, null)} /></div>
+      <div className="mb-4"><AutoRefillCard customerId={customer.id} defaultQty={usualRefill(customer.weekly_required_cans, data?.[0]?.quantity)} /></div>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Truck} title={tr("No orders yet")} description={tr("Place your first order and track it here.")} action={<Button asChild><Link to="/app/order">{tr("Order Water")}</Link></Button>} />
       ) : (
@@ -373,6 +375,13 @@ export function OrdersList() {
   );
 }
 
+/** A real place: at least 12 characters and two words, not a GST/PAN-like code. */
+export function looksLikeAddress(a: string | null | undefined): boolean {
+  const t = (a ?? "").trim();
+  if (t.length < 12 || !/[\s,]/.test(t)) return false;
+  return !/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/i.test(t.replace(/\s+/g, ""));
+}
+
 /** Signed in with Google or skipped details: name, mobile and a full address are needed before ordering. */
 export function useMissingDetails(customer: Customer, needAddress = true) {
   const { profile } = useAuth();
@@ -380,7 +389,7 @@ export function useMissingDetails(customer: Customer, needAddress = true) {
   const missing: string[] = [];
   if (name.length < 2 || name.includes("@")) missing.push("name");
   if (!/^\+?[0-9 ]{7,16}$/.test((profile?.phone ?? customer.phone ?? "").trim())) missing.push("phone");
-  if (needAddress && (customer.address ?? "").trim().length < 12) missing.push("address");
+  if (needAddress && !looksLikeAddress(customer.address)) missing.push("address");
   return missing;
 }
 
@@ -393,7 +402,7 @@ function CompleteDetails({ customer, needAddress = true }: { customer: Customer;
   const save = useAction(async () => {
     if (name.trim().length < 2) throw new Error(tr("Enter your name"));
     if (!/^\+?[0-9 ]{7,16}$/.test(phone.trim())) throw new Error(tr("Enter a valid mobile number"));
-    if (needAddress && address.trim().length < 12) throw new Error(tr("Enter your full address: door number, street and area"));
+    if (needAddress && !looksLikeAddress(address)) throw new Error(tr("Enter your full address: door number, street and area"));
     const { error } = await supabase.from("profiles").update({ full_name: name.trim(), phone: phone.trim() }).eq("id", profile!.id);
     if (error) throw error;
     if ((needAddress && address.trim() !== (customer.address ?? "").trim()) || phone.trim() !== (customer.phone ?? "").trim()) {
