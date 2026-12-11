@@ -931,4 +931,6 @@ export const ta: Record<string, string> = {
   "Turn on \"Allow full screen notifications\"": "\"Allow full screen notifications\" ஆன் செய்யவும்",
   "Show over other apps": "மற்ற ஆப்களின் மேல் காட்டு",
   "Turn on \"Allow display over other apps\"": "\"Allow display over other apps\" ஆன் செய்யவும்",
+  "Set your days once. On those days, if your cans are low, the order goes to your supplier by itself.": "நாட்களை ஒருமுறை அமைக்கவும். அந்த நாட்களில் கேன்கள் குறைவாக இருந்தால், ஆர்டர் தானாக சப்ளையருக்கு போகும்.",
+  "No order is placed if you still have cans, or are still waiting for water.": "கேன்கள் இன்னும் இருந்தால் அல்லது தண்ணீருக்காக காத்திருந்தால் ஆர்டர் போகாது.",
 };

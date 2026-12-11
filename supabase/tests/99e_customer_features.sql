@@ -16,7 +16,9 @@ select tests.eq(public.my_supplier_quality((select v from tests.ctx where k = 'c
 select public.set_refill_schedule((select v from tests.ctx where k = 'c'), array[1,4]::smallint[], 4);
 select tests.throws(format('select public.set_refill_schedule(%L, array[]::smallint[], 4)', (select v from tests.ctx where k = 'c')), 'at least one day', 'needs a day');
 reset role;
--- 2026-11-30 is a Monday, 2026-12-01 a Tuesday
+-- 2026-11-30 is a Monday, 2026-12-01 a Tuesday. Only 1 can left (low-stock auto order off here).
+update public.customers set auto_order_at = null where id = (select v from tests.ctx where k = 'c');
+update public.customer_stock set has_opening_stock = true, current_stock = 1 where customer_id = (select v from tests.ctx where k = 'c');
 select tests.eq(public.run_refill_schedules('2026-12-01'), 0, 'no order on Tuesday');
 select tests.eq(public.run_refill_schedules('2026-11-30'), 1, 'order on Monday');
 select tests.eq(public.run_refill_schedules('2026-11-30'), 0, 'only once a day');
@@ -31,6 +33,12 @@ select public.set_refill_schedule((select v from tests.ctx where k = 'c'), array
 reset role;
 select tests.eq(public.run_refill_schedules('2026-12-07'), 0, 'skip-until respected');
 select tests.eq(public.run_refill_schedules('2026-12-10'), 1, 'runs again after the skip date');
+-- Cans still left → no scheduled order; low → it orders
+update public.orders set status = 'delivered' where customer_id = (select v from tests.ctx where k = 'c');
+update public.customer_stock set has_opening_stock = true, current_stock = 5 where customer_id = (select v from tests.ctx where k = 'c');
+select tests.eq(public.run_refill_schedules('2026-12-14'), 0, 'no scheduled order while 5 cans are left');
+update public.customer_stock set current_stock = 1 where customer_id = (select v from tests.ctx where k = 'c');
+select tests.eq(public.run_refill_schedules('2026-12-17'), 1, 'scheduled order when only 1 can is left');
 
 -- Feedback
 select tests.login((select v from tests.ctx where k = 'cust')); set role authenticated;

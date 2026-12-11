@@ -48,7 +48,7 @@ export function AutoRefillCard({ customerId, defaultQty = 2 }: { customerId: str
             {s?.active ? (
               <p className="text-muted-foreground"><b className="text-foreground">{s.quantity}{" "}{tr("cans")}{" "}{describeDays(s.weekdays)}</b>{tr(", ordered at 6 AM.")}
                 {skipped ? ` Paused till ${formatDate(s.skip_until, "d MMM")}.` : ""}</p>
-            ) : <p className="text-muted-foreground">{tr("Set your days once. The order goes to your supplier by itself.")}</p>}
+            ) : <p className="text-muted-foreground">{tr("Set your days once. On those days, if your cans are low, the order goes to your supplier by itself.")}</p>}
           </div>
           {!editing && <Button size="sm" variant="outline" onClick={open}>{s ? tr("Change") : tr("Set up")}</Button>}
         </div>
@@ -80,7 +80,7 @@ export function AutoRefillCard({ customerId, defaultQty = 2 }: { customerId: str
               <Button variant="outline" className="flex-1" onClick={() => setEditing(false)}>{tr("Cancel")}</Button>
               <Button className="flex-1" disabled={!days.length} loading={save.isPending} onClick={() => save.mutate({ active: true })}>{tr("Save")}</Button>
             </div>
-            <p className="text-center text-xs text-muted-foreground">{tr("No order is placed on a day you are still waiting for water.")}</p>
+            <p className="text-center text-xs text-muted-foreground">{tr("No order is placed if you still have cans, or are still waiting for water.")}</p>
           </div>
         )}
       </CardContent>
