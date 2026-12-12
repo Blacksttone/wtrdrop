@@ -17,6 +17,8 @@ import { authRedirect, signInWithGoogle } from "@/lib/authFlow";
 import { isNativeApp } from "@/lib/native";
 import { App as CapApp } from "@capacitor/app";
 
+const introSeenNow = () => { try { return localStorage.getItem("wd-intro-done") === "1"; } catch { return true; } };
+
 /** Sends the signup confirmation email again (Supabase limits how often). */
 export function ResendConfirmation({ email, next }: { email: string; next?: string | null }) {
   const [busy, setBusy] = React.useState(false);
@@ -54,6 +56,7 @@ const GoogleIcon = () => (
 
 /** One tap: Google account picker, then back in the app signed in. */
 export function GoogleButton({ next }: { next?: string | null }) {
+  const navigate = useNavigate();
   const [busy, setBusy] = React.useState(false);
   const providers = useQuery({ queryKey: ["auth-providers"], queryFn: authProviders, staleTime: 10 * 60_000 });
   if (!providers.data?.google) return null;
@@ -61,7 +64,10 @@ export function GoogleButton({ next }: { next?: string | null }) {
     <Button type="button" variant="outline" size="lg" className="w-full gap-2" loading={busy} data-testid="google-signin"
       onClick={async () => {
         setBusy(true);
-        try { await signInWithGoogle(next ?? "/home"); } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(false); }
+        try {
+          // Native account picker signs in right here; the browser flow comes back through the app link.
+          if (await signInWithGoogle(next ?? "/home") === "done") navigate(next ?? "/home", { replace: true });
+        } catch (e) { toast.error(errorMessage(e)); } finally { setBusy(false); }
       }}>
       <GoogleIcon />{" "}{tr("Continue with Google")}
     </Button>
@@ -134,6 +140,8 @@ export function Login() {
   const [mode, setMode] = React.useState<"password" | "code" | "code-sent">("password");
   const next = params.get("next") || "/home";
   if (session) return <Navigate to={next} replace />;
+  // App, first launch: show the welcome intro before the login form.
+  if (isNativeApp && !params.get("next") && !introSeenNow()) return <Navigate to="/start" replace />;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

@@ -8,6 +8,7 @@
  */
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
+import { registerPlugin } from "@capacitor/core";
 import { isNativeApp, siteUrl } from "@/lib/native";
 import { supabase } from "@/lib/supabase";
 
@@ -19,6 +20,9 @@ export function authRedirect(next = "/home"): string {
 }
 
 export async function signInWithGoogle(next = "/home") {
+  // App: try the phone's own account picker first; fall back to the browser sign-in.
+  const native = await nativeGoogleSignIn();
+  if (native !== "unavailable") return native;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: authRedirect(next), skipBrowserRedirect: isNativeApp, queryParams: { prompt: "select_account" } },
@@ -64,4 +68,42 @@ export function listenForAuthLinks(onSignedIn: (next: string) => void, onError: 
     }
   });
   return () => { handle.then((h) => h.remove()).catch(() => {}); };
+}
+
+/** Google "Web" client ID for the native account picker (public; set in app_public_config). */
+async function googleWebClientId(): Promise<string | null> {
+  try {
+    const { data } = await supabase.from("app_public_config").select("value").eq("key", "google_web_client_id").maybeSingle();
+    return (data as { value?: string } | null)?.value || null;
+  } catch { return null; }
+}
+
+async function sha256Hex(s: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+interface WdGooglePlugin { signIn(o: { clientId: string; nonce: string }): Promise<{ idToken: string; email?: string }> }
+const WdGoogle = registerPlugin<WdGooglePlugin>("WdGoogle");
+
+/**
+ * App: the phone's own "Choose an account" sheet, then Supabase signs in with the ID token.
+ * Returns "done", "cancelled", or "unavailable" (not set up / failed → use the browser flow).
+ */
+export async function nativeGoogleSignIn(): Promise<"done" | "cancelled" | "unavailable"> {
+  if (!isNativeApp) return "unavailable";
+  const clientId = await googleWebClientId();
+  if (!clientId) return "unavailable";
+  const raw = Array.from(crypto.getRandomValues(new Uint8Array(24))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  try {
+    const { idToken } = await WdGoogle.signIn({ clientId, nonce: await sha256Hex(raw) });
+    const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken, nonce: raw });
+    if (error) throw error;
+    return "done";
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "cancelled") return "cancelled";
+    console.warn("native Google sign-in unavailable, using the browser", e);
+    return "unavailable";
+  }
 }

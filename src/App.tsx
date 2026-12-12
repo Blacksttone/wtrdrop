@@ -26,6 +26,7 @@ import { isSupabaseConfigured, supabase } from "./lib/supabase";
 const Landing = lazy(() => import("./pages/public/Landing"));
 const AuthPages = import("./pages/public/AuthPages");
 const Login = lazy(() => AuthPages.then((m) => ({ default: m.Login })));
+const Intro = lazy(() => import("./pages/public/Intro"));
 const Signup = lazy(() => AuthPages.then((m) => ({ default: m.Signup })));
 const ForgotPassword = lazy(() => AuthPages.then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => AuthPages.then((m) => ({ default: m.ResetPassword })));
@@ -220,6 +221,7 @@ export default function App() {
       <IosInstallHint />
       <Routes>
         <Route path="/" element={isNativeApp ? <Navigate to="/home" replace /> : <HomeOrLanding />} />
+        <Route path="/start" element={<Intro />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
