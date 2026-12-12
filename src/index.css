@@ -68,3 +68,27 @@
 .wd-tour-out { animation: wd-tour-fade .25s ease-in reverse both; }
 @keyframes wd-tour-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wd-tour-spot, .wd-tour-card { transition: none; } .wd-tour-glow, .wd-tour-step, .wd-tour-in, .wd-tour-out { animation: none; } }
+
+/* App intro animations */
+@keyframes wd-i-fill { from { transform: translateY(var(--from)); } to { transform: translateY(var(--to)); } }
+@keyframes wd-i-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes wd-i-ripple { from { transform: scale(0.7); opacity: 0.55; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes wd-i-truck { 0% { transform: translateX(-220px); } 70% { transform: translateX(8px); } 85% { transform: translateX(-3px); } 100% { transform: translateX(0); } }
+@keyframes wd-i-road { from { transform: translateX(0); } to { transform: translateX(-40px); } }
+@keyframes wd-i-drop { 0% { transform: translateY(-120px); opacity: 0; } 55% { transform: translateY(6px); opacity: 1; } 75% { transform: translateY(-4px); } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes wd-i-draw { from { stroke-dashoffset: var(--len, 80); } to { stroke-dashoffset: 0; } }
+@keyframes wd-i-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes wd-i-print { from { transform: translateY(70%); } to { transform: translateY(0); } }
+@keyframes wd-i-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wd-i-stamp { 0% { transform: scale(2.4) rotate(-30deg); opacity: 0; } 70% { transform: scale(0.92) rotate(-12deg); opacity: 1; } 100% { transform: scale(1) rotate(-12deg); opacity: 1; } }
+@keyframes wd-i-spark { 0%, 100% { transform: scale(0.4); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes wd-i-in-r { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wd-i-in-l { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wd-i-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.wd-i-float { animation: wd-i-float 3s ease-in-out infinite; }
+.wd-i-ripple { animation: wd-i-ripple 2.4s ease-out infinite; }
+.wd-i-pop { animation: wd-i-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wd-i-spark { animation: wd-i-spark 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  [class*="wd-i-"], [style*="wd-i-"] { animation: none !important; }
+}

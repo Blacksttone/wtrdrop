@@ -1,9 +1,8 @@
-import { CalendarCheck, ChevronLeft, Mail, PackageCheck, ReceiptText, Truck, Users } from "lucide-react";
+import { ChevronLeft, Mail } from "lucide-react";
 import * as React from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
-import { LogoMark } from "@/components/brand/Logo";
-import { StockGauge } from "@/components/water/StockGauge";
+import { ArtBill, ArtConfirm, ArtFill, ArtLogo, ArtLow, ArtTeam } from "./IntroArt";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
 import { GoogleButton } from "./AuthPages";
@@ -29,57 +28,12 @@ function Backdrop({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Round white "badge" that holds each slide's picture. */
-function Stage({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative mx-auto flex h-64 w-64 items-center justify-center">
-      <div aria-hidden className="absolute inset-0 rounded-full bg-white/15 shadow-[0_0_80px_rgba(255,255,255,0.35)]" />
-      <div aria-hidden className="absolute inset-6 rounded-full bg-white/20" />
-      <div className="relative" style={{ animation: "wd-welcome-pop .6s ease-out both" }}>{children}</div>
-    </div>
-  );
-}
-
-const Chip = ({ icon, className }: { icon: React.ReactNode; className?: string }) => (
-  <span className={cn("absolute flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0b6bcb] shadow-lg", className)}>{icon}</span>
-);
-
 const SLIDES: { title: string; art: React.ReactNode }[] = [
-  {
-    title: "Welcome to Waterdrop! Your water cans, counted for you.",
-    art: <Stage><div className="flex h-48 w-48 items-center justify-center rounded-full bg-white shadow-xl"><StockGauge stock={18} capacity={20} level="ok" /></div></Stage>,
-  },
-  {
-    title: "When your cans run low, we order a refill for you.",
-    art: (
-      <Stage>
-        <div className="flex h-48 w-48 items-center justify-center rounded-full bg-white shadow-xl"><StockGauge stock={1} capacity={20} level="critical" /></div>
-        <Chip icon={<Truck className="h-7 w-7" />} className="-bottom-2 -right-6" />
-      </Stage>
-    ),
-  },
-  {
-    title: "Confirm every delivery with one tap. Only cans you get are billed.",
-    art: (
-      <Stage>
-        <div className="flex h-40 w-40 items-center justify-center rounded-[2.5rem] bg-white text-[#0b6bcb] shadow-xl"><PackageCheck className="h-20 w-20" /></div>
-        <Chip icon={<CalendarCheck className="h-7 w-7" />} className="-left-6 -top-2" />
-      </Stage>
-    ),
-  },
-  {
-    title: "Your monthly bill is always right. Pay when you are ready.",
-    art: <Stage><div className="flex h-40 w-40 items-center justify-center rounded-[2.5rem] bg-white text-[#0b6bcb] shadow-xl"><ReceiptText className="h-20 w-20" /></div></Stage>,
-  },
-  {
-    title: "Family, shop or company: everyone orders water from one account.",
-    art: (
-      <Stage>
-        <div className="flex h-40 w-40 items-center justify-center rounded-[2.5rem] bg-white text-[#0b6bcb] shadow-xl"><Users className="h-20 w-20" /></div>
-        <Chip icon={<LogoMark className="h-8 w-8" />} className="-bottom-2 -right-6" />
-      </Stage>
-    ),
-  },
+  { title: "Welcome to Waterdrop! Your water cans, counted for you.", art: <ArtFill /> },
+  { title: "When your cans run low, we order a refill for you.", art: <ArtLow /> },
+  { title: "Confirm every delivery with one tap. Only cans you get are billed.", art: <ArtConfirm /> },
+  { title: "Your monthly bill is always right. Pay when you are ready.", art: <ArtBill /> },
+  { title: "Family, shop or company: everyone orders water from one account.", art: <ArtTeam /> },
 ];
 
 /**
@@ -92,24 +46,23 @@ export default function Intro() {
   // -1 = welcome screen, 0..n-1 = slides, n = create account
   const [step, setStep] = React.useState(-1);
   const touchX = React.useRef<number | null>(null);
+  const dir = React.useRef<1 | -1>(1); // slide in from the right going forward, from the left going back
   const n = SLIDES.length;
   if (session) return <Navigate to="/home" replace />;
 
-  const go = (s: number) => setStep(Math.max(-1, Math.min(n, s)));
+  const go = (s: number) => { dir.current = s < step ? -1 : 1; setStep(Math.max(-1, Math.min(n, s))); };
   const toLogin = () => { markSeen(); navigate("/login", { replace: true }); };
 
   if (step === -1) {
     return (
       <Backdrop>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <div className="rounded-[2rem] bg-white/90 p-5 shadow-[0_0_60px_rgba(255,255,255,0.5)]" style={{ animation: "wd-welcome-pop .7s ease-out both" }}>
-            <LogoMark className="h-20 w-20" />
-          </div>
+          <ArtLogo />
           <h1 className="mt-8 text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .6s .2s ease-out both" }}>
             {tr("Never run out of water.")}<br />{tr("Let Waterdrop help.")}
           </h1>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3" style={{ animation: "wd-welcome-up .6s .5s ease-out both" }}>
           <button type="button" data-testid="intro-start" onClick={() => go(0)}
             className="h-14 w-full rounded-2xl bg-[#08345f] text-lg font-bold text-white shadow-lg active:scale-[0.99]">{tr("Get started")}</button>
           <button type="button" data-testid="intro-login" onClick={toLogin}
@@ -126,10 +79,10 @@ export default function Intro() {
           <button type="button" aria-label={tr("Back")} onClick={() => go(n - 1)} className="-ml-2 p-2"><ChevronLeft className="h-7 w-7" /></button>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <div className="rounded-[2rem] bg-white/90 p-5 shadow-[0_0_60px_rgba(255,255,255,0.5)]"><LogoMark className="h-16 w-16" /></div>
-          <h1 className="mt-8 text-3xl font-extrabold leading-tight">{tr("Create an account to start ordering water")}</h1>
+          <ArtLogo size="md" />
+          <h1 className="mt-8 text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .6s .15s ease-out both" }}>{tr("Create an account to start ordering water")}</h1>
         </div>
-        <div className="space-y-3" onClickCapture={markSeen}>
+        <div className="space-y-3" onClickCapture={markSeen} style={{ animation: "wd-welcome-up .6s .3s ease-out both" }}>
           <div className="[&_button]:h-14 [&_button]:rounded-2xl [&_button]:border-0 [&_button]:bg-[#08345f] [&_button]:text-lg [&_button]:font-bold [&_button]:text-white">
             <GoogleButton next="/home" />
           </div>
@@ -170,11 +123,12 @@ export default function Intro() {
           go(step + (e.clientX - r.left < r.width / 3 ? -1 : 1));
         }}>
         <h1 key={`t${step}`} className="mt-10 text-center text-[1.7rem] font-bold leading-snug" style={{ animation: "wd-welcome-up .45s ease-out both" }}>{tr(slide.title)}</h1>
-        <div key={`a${step}`} className="flex flex-1 items-center justify-center">{slide.art}</div>
+        <div key={`a${step}`} className="flex flex-1 items-center justify-center"
+          style={{ animation: `${dir.current > 0 ? "wd-i-in-r" : "wd-i-in-l"} .45s cubic-bezier(0.22,1,0.36,1) both` }}>{slide.art}</div>
         <p className="text-center text-sm text-white/80">{last ? "" : tr("Tap to continue")}</p>
       </div>
       {last && (
-        <button type="button" data-testid="intro-next" onClick={() => go(n)}
+        <button type="button" data-testid="intro-next" onClick={() => go(n)} style={{ animation: "wd-welcome-up .5s .4s ease-out both" }}
           className="mt-4 h-14 w-full rounded-2xl bg-[#08345f] text-lg font-bold text-white shadow-lg">{tr("Start now")} →</button>
       )}
     </Backdrop>
