@@ -29,6 +29,7 @@ export function StockCheckCard({ customer, current }: { customer: Customer; curr
   const fromLink = params.get("stockcheck") === "1";
   const [hidden, setHidden] = React.useState(false);
   const [count, setCount] = React.useState(current);
+  const [draft, setDraft] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
   React.useEffect(() => setCount(current), [current]);
@@ -73,7 +74,22 @@ export function StockCheckCard({ customer, current }: { customer: Customer; curr
         </div>
         <div className="flex items-center justify-center gap-4">
           <Button type="button" size="icon" variant="outline" aria-label={tr("One less")} onClick={() => setCount(Math.max(0, count - 1))}><Minus /></Button>
-          <span className="w-16 text-center text-4xl font-extrabold tabular-nums" aria-live="polite">{count}</span>
+          {/* Tap the number to type it with the keyboard. */}
+          <input
+            type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done" autoComplete="off"
+            aria-label={tr("Full cans now")} data-testid="stock-count"
+            className="w-24 rounded-xl border-2 border-dashed border-primary/40 bg-white/70 py-1 text-center text-4xl font-extrabold tabular-nums outline-none focus:border-solid focus:border-primary"
+            value={draft ?? String(count)}
+            placeholder={String(count)}
+            onFocus={() => setDraft("")} /* clears for a fresh number; the old count stays as a hint */
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+              setDraft(digits);
+              if (digits !== "") setCount(Math.min(1000, Number(digits)));
+            }}
+            onBlur={() => setDraft(null)}
+            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+          />
           <Button type="button" size="icon" variant="outline" aria-label={tr("One more")} onClick={() => setCount(Math.min(1000, count + 1))}><Plus /></Button>
         </div>
         <Button className="w-full" loading={busy} onClick={() => save()}>{tr("Update to {n} cans", { n: count })}</Button>

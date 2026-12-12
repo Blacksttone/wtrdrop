@@ -935,4 +935,5 @@ export const ta: Record<string, string> = {
   "No order is placed if you still have cans, or are still waiting for water.": "கேன்கள் இன்னும் இருந்தால் அல்லது தண்ணீருக்காக காத்திருந்தால் ஆர்டர் போகாது.",
   "Your weekly need. Change it in Settings.": "உங்கள் வாராந்திர தேவை. Settings-ல் மாற்றலாம்.",
   "Your usual cans. Set your weekly need in Settings.": "உங்கள் வழக்கமான கேன்கள். வாராந்திர தேவையை Settings-ல் அமைக்கவும்.",
+  "Full cans now": "இப்போது நிறைந்த கேன்கள்",
 };
