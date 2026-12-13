@@ -80,8 +80,8 @@ export function buildMessage(token: string, n: { title: string; message: string;
 export const POPUP_TYPES = ["delivery_confirmation_required"];
 
 /**
- * Data-only message: the app itself shows a full-screen pop-up (like an incoming call),
- * even when the app is closed or the phone is locked. Only for app versions that can draw it.
+ * Data-only message: the app shows a small pop-up notification with Confirm / Later buttons
+ * (app 1.0.74+; older versions show their own pop-up). Only for app versions that can draw it.
  */
 export function buildPopupMessage(token: string, n: { title: string; message: string; link: string | null; notification_type: string },
   confirm?: { token: string; quantity: number; url: string; apikey: string } | null) {

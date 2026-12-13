@@ -1,4 +1,5 @@
 import { TrialBanner } from "@/components/water/TrialBanner";
+import { TodayPlan } from "@/components/water/TodayPlan";
 import { RecordDeliveryDialog } from "./dialogs";
 import { Avatar } from "@/components/ui/avatar";
 import { orderedByText } from "@/lib/orderedBy";
@@ -131,6 +132,7 @@ export default function SupplierOrders() {
       <SupplierBillPopup />
       <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
       {(supplierRole === "owner" || supplierRole === "manager") && <div className="mb-4"><TrialBanner role="supplier" /></div>}
+      <TodayPlan />
       {supplier.owner_id === profile?.id && !supplier.cashfree_vendor_id && (
         <Link to="/supplier/settings?receive=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="receive-payments-nudge">
           <CreditCard className="h-5 w-5 shrink-0" />
