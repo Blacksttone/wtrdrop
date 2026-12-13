@@ -141,7 +141,8 @@ export function Login() {
   const next = params.get("next") || "/home";
   if (session) return <Navigate to={next} replace />;
   // App, first launch: show the welcome intro before the login form.
-  if (isNativeApp && !params.get("next") && !introSeenNow()) return <Navigate to="/start" replace />;
+  // Opening the app logged out lands here as /login?next=/home, so that still counts as a fresh start.
+  if (isNativeApp && ["/home", "/", "/app", "/supplier"].includes(next) && !introSeenNow()) return <Navigate to="/start" replace />;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
