@@ -9,7 +9,6 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import com.capacitorjs.plugins.pushnotifications.MessagingService;
@@ -18,8 +17,7 @@ import java.util.Map;
 
 /**
  * Receives push messages. A message with data.popup = "1" (delivery confirmation) is shown
- * as a full-screen pop-up, like an incoming call: over the lock screen, and over other apps
- * when the person allowed "Display over other apps". Everything else goes to Capacitor as before.
+ * as a small pop-up notification with Confirm / Later buttons. Everything else goes to Capacitor as before.
  */
 public class PopupMessagingService extends MessagingService {
     static final String CHANNEL = "popup";
@@ -30,7 +28,8 @@ public class PopupMessagingService extends MessagingService {
         super.onMessageReceived(msg);
         Map<String, String> data = msg.getData();
         if (!"1".equals(data.get("popup"))) return;
-        showPopup(this, data.get("title"), data.get("body"), data.get("link"));
+        showPopup(this, data.get("title"), data.get("body"), data.get("link"),
+            data.get("confirm_token"), data.get("confirm_qty"), data.get("confirm_url"), data.get("confirm_key"));
     }
 
     static Uri popupUri(String link) {
@@ -54,11 +53,20 @@ public class PopupMessagingService extends MessagingService {
     }
 
     static void showPopup(Context ctx, String title, String body, String link) {
+        showPopup(ctx, title, body, link, null, null, null, null);
+    }
+
+    /**
+     * A small heads-up notification (it does not open the app by itself):
+     * "Confirm N cans" confirms in the background, "Later" just closes it,
+     * tapping the text opens the app to change the count.
+     */
+    static void showPopup(Context ctx, String title, String body, String link, String token, String qty, String url, String key) {
         ensureChannel(ctx);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         Intent open = new Intent(Intent.ACTION_VIEW, popupUri(link), ctx, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent pi = PendingIntent.getActivity(ctx, NOTIFICATION_ID, open, flags);
+        PendingIntent openPi = PendingIntent.getActivity(ctx, NOTIFICATION_ID, open, flags);
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -70,14 +78,23 @@ public class PopupMessagingService extends MessagingService {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
-            .setContentIntent(pi)
-            .setFullScreenIntent(pi, true);
+            .setContentIntent(openPi);
+
+        if (token != null && url != null && key != null) {
+            Intent confirm = new Intent(ctx, ConfirmDeliveryReceiver.class).setAction(ConfirmDeliveryReceiver.ACTION_CONFIRM)
+                .putExtra("token", token).putExtra("url", url).putExtra("key", key).putExtra("qty", qty).putExtra("link", link);
+            PendingIntent confirmPi = PendingIntent.getBroadcast(ctx, NOTIFICATION_ID + 1, confirm, flags);
+            String n = qty == null ? "" : qty + " ";
+            String label = "1".equals(qty) ? "Confirm 1 can" : "Confirm " + n + "cans";
+            b.addAction(0, label, confirmPi);
+        } else {
+            b.addAction(0, "Confirm", openPi); // older server: open the app's confirm box
+        }
+        Intent later = new Intent(ctx, ConfirmDeliveryReceiver.class).setAction(ConfirmDeliveryReceiver.ACTION_LATER);
+        PendingIntent laterPi = PendingIntent.getBroadcast(ctx, NOTIFICATION_ID + 2, later, flags);
+        b.addAction(0, "Later", laterPi);
+
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.notify(NOTIFICATION_ID, b.build());
-
-        // With "Display over other apps" allowed, open the pop-up straight away, even while the phone is in use.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(ctx)) {
-            try { ctx.startActivity(open); } catch (Exception ignored) { /* the notification is still there */ }
-        }
     }
 }

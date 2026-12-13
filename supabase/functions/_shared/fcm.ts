@@ -83,11 +83,16 @@ export const POPUP_TYPES = ["delivery_confirmation_required"];
  * Data-only message: the app itself shows a full-screen pop-up (like an incoming call),
  * even when the app is closed or the phone is locked. Only for app versions that can draw it.
  */
-export function buildPopupMessage(token: string, n: { title: string; message: string; link: string | null; notification_type: string }) {
+export function buildPopupMessage(token: string, n: { title: string; message: string; link: string | null; notification_type: string },
+  confirm?: { token: string; quantity: number; url: string; apikey: string } | null) {
+  // With `confirm`, the notification gets a "Confirm N cans" button that confirms without opening the app.
+  const extra: Record<string, string> = confirm
+    ? { confirm_token: confirm.token, confirm_qty: String(confirm.quantity), confirm_url: confirm.url, confirm_key: confirm.apikey }
+    : {};
   return {
     message: {
       token,
-      data: { popup: "1", title: n.title, body: n.message, link: n.link ?? "", type: n.notification_type },
+      data: { popup: "1", title: n.title, body: n.message, link: n.link ?? "", type: n.notification_type, ...extra },
       android: { priority: "HIGH", ttl: "86400s" },
     },
   };

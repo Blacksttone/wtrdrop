@@ -949,4 +949,6 @@ export const ta: Record<string, string> = {
   "Confirm every delivery with one tap. Only cans you get are billed.": "ஒவ்வொரு டெலிவரியையும் ஒரே தட்டலில் உறுதிப்படுத்துங்கள். பெற்ற கேன்களுக்கு மட்டுமே பில்.",
   "Your monthly bill is always right. Pay when you are ready.": "உங்கள் மாத பில் எப்போதும் சரியாக இருக்கும். தயாரானதும் செலுத்துங்கள்.",
   "Family, shop or company: everyone orders water from one account.": "குடும்பம், கடை அல்லது நிறுவனம்: அனைவரும் ஒரே கணக்கில் தண்ணீர் ஆர்டர் செய்யலாம்.",
+  "Allow delivery alerts": "டெலிவரி அலர்ட்களை அனுமதிக்கவும்",
+  "When your water is delivered, a small alert asks you to confirm the cans. Tap Confirm right there, no need to open the app.": "தண்ணீர் டெலிவரி ஆனதும், கேன்களை உறுதிப்படுத்த ஒரு சிறிய அலர்ட் வரும். அங்கேயே Confirm தட்டுங்கள், ஆப் திறக்க தேவையில்லை.",
 };

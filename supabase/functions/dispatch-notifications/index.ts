@@ -38,9 +38,28 @@ Deno.serve(async (req) => {
         if (!tokens?.length) throw new Error("not configured: no phone registered");
         let delivered = 0;
         let lastError = "";
+        // Delivery confirmation: the delivered can count, for the notification's Confirm button.
+        const popupType = POPUP_TYPES.includes(n.notification_type);
+        let deliveryId: string | null = null;
+        let quantity = 0;
+        if (popupType && tokens.some((t) => t.popup)) {
+          const { data: row } = await db.from("notifications").select("data").eq("id", n.id).maybeSingle();
+          deliveryId = (row?.data as { delivery_id?: string } | null)?.delivery_id ?? null;
+          if (deliveryId) {
+            const { data: d } = await db.from("deliveries").select("actual_quantity, status").eq("id", deliveryId).maybeSingle();
+            if (d?.status === "awaiting_confirmation") quantity = d.actual_quantity; else deliveryId = null;
+          }
+        }
+        const restUrl = `${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/confirm_delivery_by_token`;
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
         for (const t of tokens) {
           try {
-            const r = await sendPush(sa, t.popup && POPUP_TYPES.includes(n.notification_type) ? buildPopupMessage(t.token, n) : buildMessage(t.token, n));
+            let confirm = null;
+            if (t.popup && popupType && deliveryId && anonKey) {
+              const { data: tok } = await db.rpc("mint_delivery_confirm_token", { p_delivery_id: deliveryId });
+              if (tok) confirm = { token: tok as string, quantity, url: restUrl, apikey: anonKey };
+            }
+            const r = await sendPush(sa, t.popup && popupType ? buildPopupMessage(t.token, n, confirm) : buildMessage(t.token, n));
             if (r === "ok") delivered++;
             else await db.from("push_tokens").delete().eq("id", t.id); // app uninstalled / token expired
           } catch (e) {

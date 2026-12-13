@@ -1,4 +1,4 @@
-import { BellRing, Layers, Lock } from "lucide-react";
+import { BellRing } from "lucide-react";
 import * as React from "react";
 import { App } from "@capacitor/app";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,8 @@ function askedRecently() {
 }
 
 /**
- * Asks the customer, inside the app, for what the delivery confirmation pop-up needs:
- * notifications, full-screen on the lock screen, and "Display over other apps".
+ * Asks the customer, inside the app, to allow notifications, so the delivery
+ * confirmation alert (with its Confirm / Later buttons) can reach them.
  * Re-checks when they come back from Settings; asks again after 3 days if they tap Later.
  */
 export function PopupPermissionAsk() {
@@ -26,13 +26,13 @@ export function PopupPermissionAsk() {
   const check = React.useCallback(async () => {
     const s = await popupStatus();
     setSt(s);
-    if (s && s.notifications && s.fullScreen && s.overlay) setOpen(false);
+    if (s && s.notifications) setOpen(false);
     return s;
   }, []);
 
   React.useEffect(() => {
     if (!isNativeApp) return;
-    check().then((s) => { if (s && !(s.notifications && s.fullScreen && s.overlay) && !askedRecently()) setOpen(true); });
+    check().then((s) => { if (s && !s.notifications && !askedRecently()) setOpen(true); });
     const h = App.addListener("appStateChange", ({ isActive }) => { if (isActive) check(); });
     return () => { h.then((x) => x.remove()).catch(() => {}); };
   }, [check]);
@@ -49,11 +49,9 @@ export function PopupPermissionAsk() {
   );
   return (
     <Dialog open onOpenChange={(o) => !o && later()}>
-      <DialogContent title={tr("Allow the delivery pop-up")} description={tr("When your water is delivered, a pop-up asks you to confirm the cans, even when the app is closed.")}>
+      <DialogContent title={tr("Allow delivery alerts")} description={tr("When your water is delivered, a small alert asks you to confirm the cans. Tap Confirm right there, no need to open the app.")}>
         <div className="space-y-2 text-sm" data-testid="popup-permission">
           <Row ok={st.notifications} which="notifications" icon={<BellRing className="h-6 w-6" />} title={tr("Notifications")} hint={tr("So the alert can reach you")} />
-          <Row ok={st.fullScreen} which="fullScreen" icon={<Lock className="h-6 w-6" />} title={tr("Full-screen on lock screen")} hint={tr("Turn on \"Allow full screen notifications\"")} />
-          <Row ok={st.overlay} which="overlay" icon={<Layers className="h-6 w-6" />} title={tr("Show over other apps")} hint={tr("Turn on \"Allow display over other apps\"")} />
           <Button variant="outline" className="w-full" onClick={later}>{tr("Later")}</Button>
         </div>
       </DialogContent>

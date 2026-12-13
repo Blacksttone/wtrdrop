@@ -25,6 +25,9 @@ describe("fcm", () => {
     expect(m.message.data).toMatchObject({ popup: "1", title: "Confirm", body: "2 cans", link: "/app/deliveries" });
     expect("notification" in m.message).toBe(false);
     expect(m.message.android.priority).toBe("HIGH");
+    const c = buildPopupMessage("tok", { title: "Confirm", message: "2 cans", link: null, notification_type: "delivery_confirmation_required" },
+      { token: "a".repeat(64), quantity: 2, url: "https://x/rest/v1/rpc/confirm_delivery_by_token", apikey: "pk" });
+    expect(c.message.data).toMatchObject({ confirm_token: "a".repeat(64), confirm_qty: "2", confirm_key: "pk" });
   });
   it("signs a verifiable RS256 JWT", async () => {
     const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
