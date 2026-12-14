@@ -981,4 +981,9 @@ export const ta: Record<string, string> = {
   "No phone number to call": "அழைக்க போன் எண் இல்லை",
   "Address is too short to find the place": "இடத்தை கண்டுபிடிக்க முகவரி போதவில்லை",
   "No map location saved": "மேப் இருப்பிடம் சேமிக்கப்படவில்லை",
+  "Cans to order each time (your weekly need)": "ஒவ்வொரு முறையும் ஆர்டர் செய்ய வேண்டிய கேன்கள் (உங்கள் வாராந்திர தேவை)",
+  "Enter how many cans you need in a week": "ஒரு வாரத்திற்கு எத்தனை கேன்கள் தேவை என உள்ளிடவும்",
+  "Suggested from your daily use: {d} a day × 7 days.": "உங்கள் தினசரி பயன்பாட்டிலிருந்து: நாளுக்கு {d} × 7 நாட்கள்.",
+  "At {k} {cans} left, we order {n} cans.": "{k} {cans} மீதமிருக்கும்போது, {n} கேன்கள் ஆர்டர் செய்வோம்.",
+  "{q} cans at {n}": "{n}-ல் {q} கேன்கள்",
 };

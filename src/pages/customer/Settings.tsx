@@ -117,8 +117,8 @@ export default function CustomerSettings() {
           <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />
         </SettingsSheet>
         <SettingsSheet icon={Truck} label={tr("Auto order when cans are low")} title={tr("Auto order when cans are low")}
-          value={customer.auto_order_at == null ? tr("Off") : tr("At {n} {cans}", { n: customer.auto_order_at, cans: customer.auto_order_at === 1 ? tr("can") : tr("cans") })}>
-          {(close) => <AutoOrderPicker customerId={customer.id} value={customer.auto_order_at ?? null} onSaved={() => { refresh(); close(); }} />}
+          value={customer.auto_order_at == null ? tr("Off") : customer.weekly_required_cans ? tr("{q} cans at {n}", { q: customer.weekly_required_cans, n: customer.auto_order_at }) : tr("At {n} {cans}", { n: customer.auto_order_at, cans: customer.auto_order_at === 1 ? tr("can") : tr("cans") })}>
+          {(close) => <AutoOrderPicker customerId={customer.id} value={customer.auto_order_at ?? null} weekly={customer.weekly_required_cans} daily={customer.daily_consumption} onSaved={() => { refresh(); close(); }} />}
         </SettingsSheet>
         <SettingsSheet icon={ShieldAlert} tone="warn" label={tr("Minimum cans")} value={tr("{n} cans", { n: customer.low_stock_threshold })}>
           <MinimumCansCard customerId={customer.id} value={customer.low_stock_threshold} onSaved={() => refresh()} />
@@ -256,20 +256,37 @@ export default function CustomerSettings() {
 }
 
 /** Off / 1 / 2 / 3 cans: when full cans drop to this, an order goes to the supplier by itself. */
-function AutoOrderPicker({ customerId, value, onSaved }: { customerId: string; value: number | null; onSaved: () => void }) {
+function AutoOrderPicker({ customerId, value, weekly, daily, onSaved }: { customerId: string; value: number | null; weekly: number | null; daily: number; onSaved: () => void }) {
   const [v, setV] = React.useState<number | null>(value);
-  const save = useAction(() => rpc("set_auto_order_level", { p_customer_id: customerId, p_level: v }), { success: tr("Saved"), onSuccess: onSaved });
+  // Cans ordered each time = the weekly required cans (suggested from daily use when not set yet).
+  const [qty, setQty] = React.useState(String(weekly || (daily > 0 ? Math.min(1000, daily * 7) : "")));
+  const n = Number(qty);
+  const save = useAction(async () => {
+    if (v != null && !(n >= 1 && n <= 1000)) throw new Error(tr("Enter how many cans you need in a week"));
+    if (v != null && n !== weekly) await rpc("set_weekly_required_cans", { p_customer_id: customerId, p_cans: n });
+    await rpc("set_auto_order_level", { p_customer_id: customerId, p_level: v });
+  }, { success: tr("Saved"), onSuccess: onSaved });
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{tr("When your full cans drop to this number, we order your weekly cans from your supplier automatically. You can cancel it in Orders.")}</p>
       <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={tr("Auto order when cans are low")}>
-        {([null, 1, 2, 3] as const).map((n) => (
-          <button key={String(n)} type="button" role="radio" aria-checked={v === n} onClick={() => setV(n)}
-            className={`rounded-xl border-2 p-3 text-center text-sm font-semibold ${v === n ? "border-primary bg-secondary" : "border-border"}`}>
-            {n == null ? tr("Off") : n}
+        {([null, 1, 2, 3] as const).map((k) => (
+          <button key={String(k)} type="button" role="radio" aria-checked={v === k} onClick={() => setV(k)}
+            className={`rounded-xl border-2 p-3 text-center text-sm font-semibold ${v === k ? "border-primary bg-secondary" : "border-border"}`}>
+            {k == null ? tr("Off") : k}
           </button>
         ))}
       </div>
+      {v != null && (
+        <div className="rounded-xl bg-secondary p-3">
+          <label htmlFor="auto-qty" className="text-sm font-semibold">{tr("Cans to order each time (your weekly need)")}</label>
+          <input id="auto-qty" type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done" autoComplete="off" data-testid="auto-qty"
+            value={qty} placeholder="0" onChange={(e) => setQty(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            className="mt-2 h-14 w-full rounded-xl border-2 border-primary/40 bg-white text-center text-3xl font-extrabold tabular-nums outline-none focus:border-primary" />
+          {!weekly && daily > 0 && <p className="mt-1 text-xs text-muted-foreground">{tr("Suggested from your daily use: {d} a day × 7 days.", { d: daily })}</p>}
+          {n >= 1 && <p className="mt-1 text-sm">{tr("At {k} {cans} left, we order {n} cans.", { k: v, cans: v === 1 ? tr("can") : tr("cans"), n })}</p>}
+        </div>
+      )}
       <Button className="w-full" loading={save.isPending} onClick={() => save.mutate(undefined)}>{tr("Save")}</Button>
     </div>
   );

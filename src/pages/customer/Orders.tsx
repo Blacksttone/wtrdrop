@@ -54,7 +54,7 @@ export function NewOrder() {
   const missing = useMissingDetails(customer);
   const products = useProducts(customer.supplier_id);
   const [cases, setCases] = React.useState<Record<string, number>>({});
-  const qty = usualRefill(customer.weekly_required_cans, summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
+  const qty = usualRefill(customer.weekly_required_cans || (customer.daily_consumption > 0 ? customer.daily_consumption * 7 : null), summary.data?.latest_order?.quantity, p?.recommended_order_quantity);
   const when = date ?? today;
   const instructions = notes ?? customer.delivery_instructions ?? "";
   const label = (c: Customer) => branchLabel(c, accounts.length > 1 ? accounts.find((a) => a.id === c.account_id) : null);

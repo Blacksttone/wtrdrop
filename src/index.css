@@ -92,3 +92,5 @@
 @media (prefers-reduced-motion: reduce) {
   [class*="wd-i-"], [style*="wd-i-"] { animation: none !important; }
 }
+@keyframes wd-i-truck-across { 0% { transform: translateX(-62vw); } 32% { transform: translateX(0); } 36% { transform: translateX(-4px); } 64% { transform: translateX(0); } 100% { transform: translateX(70vw); } }
+@keyframes wd-i-road-run { 0%, 36% { transform: translateX(0); } 37%, 63% { transform: translateX(-20px); } 100% { transform: translateX(-120px); } }

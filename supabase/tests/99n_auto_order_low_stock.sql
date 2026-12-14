@@ -17,7 +17,7 @@ select public.record_consumption((select v from tests.ctx where k = 'c'), 1, tes
 reset role;
 select tests.eq((select current_stock from public.customer_stock where customer_id = (select v from tests.ctx where k = 'c')), 1, '1 can left');
 select tests.eq((select count(*)::int from public.orders where customer_id = (select v from tests.ctx where k = 'c')), 1, 'order placed automatically at 1 can');
-select tests.eq((select quantity from public.orders where customer_id = (select v from tests.ctx where k = 'c')), 2, 'usual quantity (no history: 2)');
+select tests.eq((select quantity from public.orders where customer_id = (select v from tests.ctx where k = 'c')), 7, 'no weekly cans set: daily use 1 × 7 = 7');
 select tests.eq((select count(*)::int from public.notifications n join public.suppliers s on s.owner_id = n.user_id where n.title like 'Auto order%'), 1, 'supplier told');
 
 -- Going lower does not order again while one is open.

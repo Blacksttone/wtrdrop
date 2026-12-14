@@ -44,6 +44,7 @@ const wave = (y: number, amp: number) => {
 function LevelDrop({ fromPct, toPct, from, to, danger = false }: { fromPct: number; toPct: number; from: number; to: number; danger?: boolean }) {
   const id = React.useId().replace(/:/g, "");
   const n = useCount(from, to, 1600, 300);
+  const dark = danger || toPct < 0.55; // the number sits mid-drop: dark text unless water covers it
   const y = (p: number) => `${(1 - p) * 140}px`;
   return (
     <div className="relative">
@@ -67,8 +68,8 @@ function LevelDrop({ fromPct, toPct, from, to, danger = false }: { fromPct: numb
         <path d={DROP} fill="none" stroke="#e2e8f0" strokeWidth="2" />
       </svg>
       <div className="absolute inset-x-0 top-[52%] -translate-y-1/2 text-center">
-        <p className={cn("text-4xl font-extrabold tabular-nums", danger ? "text-slate-900" : "text-white [text-shadow:0_1px_4px_rgba(8,52,95,.65)]")}>{n}</p>
-        <p className={cn("text-[10px] font-bold tracking-widest", danger ? "text-slate-600" : "text-white [text-shadow:0_1px_3px_rgba(8,52,95,.6)]")}>{n === 1 ? "CAN" : "CANS"}</p>
+        <p className={cn("text-4xl font-extrabold tabular-nums", dark ? "text-slate-900" : "text-white [text-shadow:0_1px_4px_rgba(8,52,95,.65)]")}>{n}</p>
+        <p className={cn("text-[10px] font-bold tracking-widest", dark ? "text-slate-600" : "text-white [text-shadow:0_1px_3px_rgba(8,52,95,.6)]")}>{n === 1 ? "CAN" : "CANS"}</p>
       </div>
     </div>
   );
@@ -87,15 +88,22 @@ export function ArtFill() {
   );
 }
 
-/** 2 — the drop drains to 1 can, then a truck drives in. */
+/** 2 — the drop drains to 1 can, a truck drives across, stops to refill the drop, then drives off. */
 export function ArtLow() {
+  const [refill, setRefill] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setRefill(true), 3000); return () => clearTimeout(t); }, []);
   return (
     <div className="relative flex h-64 w-72 items-center justify-center">
-      <LevelDrop fromPct={0.82} toPct={0.1} from={18} to={1} danger />
-      <span className="wd-i-pop absolute right-6 top-6 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white shadow" style={{ animationDelay: "1.7s" }}>Low!</span>
-      <div className="absolute -bottom-2 left-0 right-0 h-16 overflow-hidden">
-        <div className="absolute bottom-3 left-0 h-1 w-[200%] bg-[repeating-linear-gradient(90deg,rgba(255,255,255,.7)_0_20px,transparent_20px_40px)]" style={{ animation: "wd-i-road .6s linear 1.9s 3" }} />
-        <div className="absolute bottom-4 left-10 flex items-center gap-2" style={A("wd-i-truck", "1.1s", "1.9s")}>
+      {refill
+        ? <LevelDrop key="up" fromPct={0.1} toPct={0.5} from={1} to={7} />
+        : <LevelDrop key="down" fromPct={0.82} toPct={0.1} from={18} to={1} danger />}
+      {!refill && <span className="wd-i-pop absolute right-6 top-6 rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white shadow" style={{ animationDelay: "1.7s" }}>Low!</span>}
+      {/* Full-width road: the truck crosses the whole screen. */}
+      <div className="absolute -bottom-3 left-1/2 h-16 w-[100vw] -translate-x-1/2 overflow-hidden">
+        <div className="absolute bottom-3 left-0 h-1 w-[200%] bg-[repeating-linear-gradient(90deg,rgba(255,255,255,.7)_0_20px,transparent_20px_40px)]"
+          style={{ animation: "wd-i-road-run 3.2s linear 1.9s both" }} />
+        <div className="absolute bottom-4 left-1/2 -ml-20 flex items-center gap-2"
+          style={{ transform: "translateX(-62vw)", animation: "wd-i-truck-across 3.2s cubic-bezier(0.45,0,0.25,1) 1.9s both" }}>
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#0b6bcb] shadow-lg"><Truck className="h-7 w-7" /></span>
           <span className="rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-[#0b6bcb] shadow">+ 6 cans</span>
         </div>
