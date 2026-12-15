@@ -11,6 +11,8 @@ const listeners = new Set<() => void>();
 if (typeof document !== "undefined") document.documentElement.lang = lang;
 
 export const getLang = () => lang;
+/** True once the person picked a language (first-open screen or Settings). */
+export const langChosen = () => { try { return localStorage.getItem(KEY) != null; } catch { return true; } };
 
 /** Switch the app language; screens re-render in the new language straight away. */
 export function setLang(l: Lang) {

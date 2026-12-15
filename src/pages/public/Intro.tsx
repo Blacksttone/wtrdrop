@@ -6,7 +6,7 @@ import { LookPicker } from "@/components/brand/LookPicker";
 import { savedLook } from "@/lib/look";
 import { ArtBill, ArtConfirm, ArtFill, ArtLogo, ArtLow, ArtTeam } from "./IntroArt";
 import { cn } from "@/lib/utils";
-import { tr } from "@/i18n";
+import { langChosen, setLang, tr, useLang, type Lang } from "@/i18n";
 import { GoogleButton } from "./AuthPages";
 
 const DONE_KEY = "wd-intro-done";
@@ -45,8 +45,9 @@ const SLIDES: { title: string; art: React.ReactNode }[] = [
 export default function Intro() {
   const { session } = useAuth();
   const navigate = useNavigate();
-  // -2 = boy / girl picker (first open only), -1 = welcome screen, 0..n-1 = slides, n = create account
-  const [step, setStep] = React.useState(() => (savedLook() ? -1 : -2));
+  useLang(); // re-render in the chosen language
+  // -3 = boy / girl, -2 = language (first open only), -1 = welcome, 0..n-1 = slides, n = create account
+  const [step, setStep] = React.useState(() => (!savedLook() ? -3 : !langChosen() ? -2 : -1));
   const touchX = React.useRef<number | null>(null);
   const dir = React.useRef<1 | -1>(1); // slide in from the right going forward, from the left going back
   const n = SLIDES.length;
@@ -55,14 +56,46 @@ export default function Intro() {
   const go = (s: number) => { dir.current = s < step ? -1 : 1; setStep(Math.max(-1, Math.min(n, s))); };
   const toLogin = () => { markSeen(); navigate("/login", { replace: true }); };
 
-  if (step === -2) {
+  if (step === -3) {
     return (
       <Backdrop>
         <div className="flex flex-1 flex-col justify-center">
           <h1 className="text-center text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .5s ease-out both" }}>{tr("Who is using Waterdrop?")}</h1>
           <p className="mb-7 mt-2 text-center text-white/90">{tr("Pick one. The app's look changes for you.")}</p>
-          <LookPicker onPicked={() => setTimeout(() => setStep(-1), 450)} />
+          <LookPicker onPicked={() => setTimeout(() => setStep(langChosen() ? -1 : -2), 450)} />
           <p className="mt-6 text-center text-xs text-white/80">{tr("You can change this later in Settings.")}</p>
+        </div>
+      </Backdrop>
+    );
+  }
+
+  if (step === -2) {
+    const pick = (l: Lang) => { setLang(l); setTimeout(() => setStep(-1), 350); };
+    const opts: { code: Lang; big: string; name: string; sub: string; hello: string }[] = [
+      { code: "ta", big: "அ", name: "தமிழ்", sub: "Tamil", hello: "வணக்கம்!" },
+      { code: "en", big: "A", name: "English", sub: "ஆங்கிலம்", hello: "Hello!" },
+    ];
+    return (
+      <Backdrop>
+        <div className="flex items-center"><button type="button" aria-label={tr("Back")} onClick={() => setStep(-3)} className="-ml-2 p-2"><ChevronLeft className="h-7 w-7 text-[var(--ink)]" /></button></div>
+        <div className="flex flex-1 flex-col justify-center">
+          <h1 className="text-center text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .5s ease-out both" }}>Choose your language</h1>
+          <p className="tamil mb-7 mt-1 text-center text-lg font-semibold text-white/90">உங்கள் மொழியைத் தேர்வு செய்யவும்</p>
+          <div className="space-y-4" role="radiogroup" aria-label="Language / மொழி">
+            {opts.map((o, i) => (
+              <button key={o.code} type="button" role="radio" aria-checked={false} data-testid={`lang-${o.code}`} onClick={() => pick(o.code)}
+                className="flex w-full items-center gap-4 rounded-[1.75rem] bg-white p-4 text-left shadow-xl active:scale-[0.98]"
+                style={{ animation: `wd-i-pop .55s cubic-bezier(0.22,1,0.36,1) ${0.15 + i * 0.15}s both` }}>
+                <span className={cn("tamil flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--hero-from)] to-[var(--hero-via)] font-black text-white shadow-lg", o.code === "ta" ? "text-4xl" : "text-3xl")}>{o.big}</span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block text-2xl font-extrabold text-slate-900", o.code === "ta" && "tamil")}>{o.name}</span>
+                  <span className="block text-sm text-slate-500">{o.sub} · <span className={o.code === "ta" ? "tamil" : ""}>{o.hello}</span></span>
+                </span>
+                <ChevronLeft className="h-6 w-6 rotate-180 text-primary" />
+              </button>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-xs text-white/80">You can change this later in Settings · <span className="tamil">பின்னர் மாற்றலாம்</span></p>
         </div>
       </Backdrop>
     );
