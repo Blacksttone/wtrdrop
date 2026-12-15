@@ -4,10 +4,11 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { LookPicker } from "@/components/brand/LookPicker";
 import { savedLook } from "@/lib/look";
-import { ArtBill, ArtConfirm, ArtFill, ArtLogo, ArtLow, ArtTeam } from "./IntroArt";
+import { ArtBill, ArtConfirm, ArtFill, ArtLow, ArtTeam } from "./IntroArt";
 import { cn } from "@/lib/utils";
 import { langChosen, setLang, tr, useLang, type Lang } from "@/i18n";
 import { GoogleButton } from "./AuthPages";
+import { LeaningKid } from "@/components/brand/AuthMascots";
 
 const DONE_KEY = "wd-intro-done";
 
@@ -105,10 +106,11 @@ export default function Intro() {
     return (
       <Backdrop>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <ArtLogo />
-          <h1 className="mt-8 text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .6s .2s ease-out both" }}>
-            {tr("Never run out of water.")}<br />{tr("Let Waterdrop help.")}
-          </h1>
+          <LeaningKid width={300}>
+            <h1 className="text-[1.6rem] font-extrabold leading-tight text-primary" style={{ animation: "wd-welcome-up .6s .3s ease-out both" }}>
+              {tr("Never run out of water.")}<br />{tr("Let Waterdrop help.")}
+            </h1>
+          </LeaningKid>
         </div>
         <div className="space-y-3" style={{ animation: "wd-welcome-up .6s .5s ease-out both" }}>
           <button type="button" data-testid="intro-start" onClick={() => go(0)}
@@ -127,8 +129,9 @@ export default function Intro() {
           <button type="button" aria-label={tr("Back")} onClick={() => go(n - 1)} className="-ml-2 p-2"><ChevronLeft className="h-7 w-7" /></button>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <ArtLogo size="md" />
-          <h1 className="mt-8 text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .6s .15s ease-out both" }}>{tr("Create an account to start ordering water")}</h1>
+          <LeaningKid width={260}>
+            <h1 className="text-2xl font-extrabold leading-tight text-primary" style={{ animation: "wd-welcome-up .6s .25s ease-out both" }}>{tr("Create an account to start ordering water")}</h1>
+          </LeaningKid>
         </div>
         <div className="space-y-3" onClickCapture={markSeen} style={{ animation: "wd-welcome-up .6s .3s ease-out both" }}>
           <div className="[&_button]:h-14 [&_button]:rounded-2xl [&_button]:border-0 [&_button]:bg-[var(--ink)] [&_button]:text-lg [&_button]:font-bold [&_button]:text-white">
@@ -170,10 +173,12 @@ export default function Intro() {
           const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
           go(step + (e.clientX - r.left < r.width / 3 ? -1 : 1));
         }}>
-        <h1 key={`t${step}`} className="mt-10 text-center text-[1.7rem] font-bold leading-snug" style={{ animation: "wd-welcome-up .45s ease-out both" }}>{tr(slide.title)}</h1>
-        <div key={`a${step}`} className="flex flex-1 items-center justify-center"
+        <h1 key={`t${step}`} className="mt-6 text-center text-[1.55rem] font-bold leading-snug" style={{ animation: "wd-welcome-up .45s ease-out both" }}>{tr(slide.title)}</h1>
+        <div key={`a${step}`} className="flex min-h-0 flex-1 origin-center scale-[0.82] items-center justify-center"
           style={{ animation: `${dir.current > 0 ? "wd-i-in-r" : "wd-i-in-l"} .45s cubic-bezier(0.22,1,0.36,1) both` }}>{slide.art}</div>
-        <p className="text-center text-sm text-white/80">{last ? "" : tr("Tap to continue")}</p>
+        <LeaningKid width={170}>
+          <p className="text-sm font-semibold text-primary">{last ? tr("Ready? Let's start!") : tr("Tap to continue")} →</p>
+        </LeaningKid>
       </div>
       {last && (
         <button type="button" data-testid="intro-next" onClick={() => go(n)} style={{ animation: "wd-welcome-up .5s .4s ease-out both" }}

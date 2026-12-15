@@ -1,3 +1,4 @@
+import * as React from "react";
 import boy from "@/assets/signin-boy.webp";
 import girl from "@/assets/signin-girl.webp";
 import { useLook } from "@/lib/look";
@@ -31,6 +32,23 @@ export function AuthHero() {
         <path className="wd-i-spark" style={{ animationDelay: ".9s", transformBox: "fill-box", transformOrigin: "center" }} d="M300 120 q1.5 6 7 7 q-5.5 1.5 -7 7 q-1.5 -5.5 -7 -7 q5.5 -1 7 -7z" fill="#f59e0b" />
         <path className="wd-i-spark" style={{ animationDelay: "1.5s", transformBox: "fill-box", transformOrigin: "center" }} d="M58 20 q1.2 5 6 6 q-4.8 1.2 -6 6 q-1.2 -4.8 -6 -6 q4.8 -1 6 -6z" fill="#fff" />
       </svg>
+    </div>
+  );
+}
+
+/**
+ * The chosen boy / girl leaning on a small white card (intro screens).
+ * `width` = max picture width in px; the card holds `children` (a title or a hint).
+ */
+export function LeaningKid({ width = 300, children, delay = 0 }: { width?: number; children?: React.ReactNode; delay?: number }) {
+  const look = useLook();
+  const art = LOOK_ART[look];
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: width + 40 }}>
+      <img key={look} src={art.src} alt="" width={art.w} height={art.h} draggable={false}
+        className="relative z-20 mx-auto block select-none" style={{ width, maxWidth: "100%", transformOrigin: "50% 100%",
+          animation: `wd-i-pop .6s cubic-bezier(0.22,1,0.36,1) ${delay}s both, wd-i-breathe 3.6s ease-in-out ${delay + 0.6}s infinite` }} />
+      <div className="relative z-10 -mt-3 rounded-[1.6rem] bg-white px-5 pb-4 pt-5 text-center text-slate-900 shadow-xl">{children}</div>
     </div>
   );
 }

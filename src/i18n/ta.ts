@@ -1007,4 +1007,5 @@ export const ta: Record<string, string> = {
   "Who is using Waterdrop?": "Waterdrop-ஐ யார் பயன்படுத்துகிறார்கள்?",
   "Pick one. The app's look changes for you.": "ஒன்றை தேர்வு செய்யுங்கள். ஆப்பின் தோற்றம் உங்களுக்காக மாறும்.",
   "You can change this later in Settings.": "இதை பின்னர் Settings-ல் மாற்றலாம்.",
+  "Ready? Let's start!": "தயாரா? தொடங்குவோம்!",
 };
