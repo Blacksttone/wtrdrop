@@ -110,3 +110,5 @@
 .wd-i-flop { animation: wd-i-flop 1.7s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
 .wd-i-pant { animation: wd-i-pant .5s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
 .wd-i-wave { animation: wd-i-wave 3.5s ease-in-out infinite; transform-box: view-box; transform-origin: 196px 196px; }
+@keyframes wd-i-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.012); } }
+.wd-i-breathe { animation: wd-i-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
