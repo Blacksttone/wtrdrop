@@ -135,7 +135,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: st
         <div className="flex items-center justify-between gap-3"><Logo /><LanguageToggle /></div>
         <div className="relative mt-4">
           <AuthHero />
-          <div className="relative z-10 -mt-[34px] rounded-[2rem] border border-white bg-white/95 p-6 pt-9 shadow-[0_20px_60px_-20px_rgba(11,107,203,0.45)] backdrop-blur
+          <div className="relative z-10 -mt-[10px] rounded-[2rem] border border-white bg-white/95 p-6 pt-9 shadow-[0_20px_60px_-20px_rgba(11,107,203,0.45)] backdrop-blur
             [&_input]:h-12 [&_input]:rounded-2xl [&_input]:bg-slate-50">
             <h1 className="text-center text-3xl font-extrabold text-[#0b6bcb]">{title}</h1>
             {subtitle && <p className="mt-1 text-center text-sm text-muted-foreground">{subtitle}</p>}

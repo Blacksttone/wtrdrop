@@ -8,9 +8,9 @@ import boy from "@/assets/signin-boy.webp";
 export function AuthHero() {
   return (
     <div className="relative mx-auto w-full max-w-[340px]">
-      <img src={boy} alt="" width={640} height={523} draggable={false}
+      <img src={boy} alt="" width={640} height={464} draggable={false}
         className="wd-i-breathe relative z-20 block w-full select-none" style={{ animation: "wd-i-pop .7s cubic-bezier(0.22,1,0.36,1) both, wd-i-breathe 3.6s ease-in-out .7s infinite" }} />
-      <svg aria-hidden viewBox="0 0 340 278" className="pointer-events-none absolute inset-0 z-30 h-full w-full">
+      <svg aria-hidden viewBox="0 0 340 247" className="pointer-events-none absolute inset-0 z-30 h-full w-full">
         <g className="wd-i-float">
           <g className="wd-i-pop" style={{ animationDelay: ".8s", transformBox: "fill-box", transformOrigin: "center" }}>
             <rect x="268" y="40" width="50" height="40" rx="13" fill="#fff" stroke="#1d4ed8" strokeWidth="3" />
