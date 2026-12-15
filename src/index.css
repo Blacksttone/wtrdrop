@@ -94,3 +94,19 @@
 }
 @keyframes wd-i-truck-across { 0% { transform: translateX(-62vw); } 32% { transform: translateX(0); } 36% { transform: translateX(-4px); } 64% { transform: translateX(0); } 100% { transform: translateX(70vw); } }
 @keyframes wd-i-road-run { 0%, 36% { transform: translateX(0); } 37%, 63% { transform: translateX(-20px); } 100% { transform: translateX(-120px); } }
+
+/* Sign-in boy + puppy */
+@keyframes wd-i-blink { 0%, 90%, 100% { transform: scaleY(1); } 93% { transform: scaleY(0.1); } 96% { transform: scaleY(1); } }
+@keyframes wd-i-tilt { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes wd-i-tilt2 { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-5deg); } }
+@keyframes wd-i-wag { from { transform: rotate(-22deg); } to { transform: rotate(10deg); } }
+@keyframes wd-i-flop { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
+@keyframes wd-i-pant { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.25); } }
+@keyframes wd-i-wave { 0%, 60%, 100% { transform: rotate(0deg); } 70% { transform: rotate(-14deg); } 80% { transform: rotate(10deg); } 90% { transform: rotate(-8deg); } }
+.wd-i-blink { animation: wd-i-blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+.wd-i-tilt { animation: wd-i-tilt 5s ease-in-out infinite; transform-box: view-box; transform-origin: 120px 165px; }
+.wd-i-tilt2 { animation: wd-i-tilt2 3.4s ease-in-out infinite; transform-box: view-box; transform-origin: 266px 160px; }
+.wd-i-wag { animation: wd-i-wag .35s ease-in-out infinite alternate; transform-box: view-box; transform-origin: 296px 172px; }
+.wd-i-flop { animation: wd-i-flop 1.7s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+.wd-i-pant { animation: wd-i-pant .5s ease-in-out infinite; transform-box: fill-box; transform-origin: top center; }
+.wd-i-wave { animation: wd-i-wave 3.5s ease-in-out infinite; transform-box: view-box; transform-origin: 196px 196px; }
