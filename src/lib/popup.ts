@@ -5,6 +5,7 @@ export interface PopupStatus { notifications: boolean; fullScreen: boolean; over
 interface WdPopupPlugin {
   status(): Promise<PopupStatus>;
   openSettings(o: { which: "fullScreen" | "overlay" | "notifications" }): Promise<void>;
+  setPrefs(o: { look?: string; lang?: string }): Promise<void>;
 }
 const WdPopup = registerPlugin<WdPopupPlugin>("WdPopup");
 
@@ -25,4 +26,10 @@ export function linkFromPopupUrl(url: string | undefined | null): string | null 
     const link = new URL(url.replace("com.waterdrop.app://", "https://x/")).searchParams.get("link");
     return link && link.startsWith("/") && !link.startsWith("//") ? link : null;
   } catch { return null; }
+}
+
+/** Tell the native delivery pop-up the app's look and language. */
+export function syncPopupPrefs(o: { look?: string; lang?: string }) {
+  if (!isNativeApp) return;
+  WdPopup.setPrefs(o).catch(() => {});
 }

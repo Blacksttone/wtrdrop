@@ -81,20 +81,26 @@ public class PopupMessagingService extends MessagingService {
             .setContentIntent(openPi);
 
         if (token != null && url != null && key != null) {
-            Intent confirm = new Intent(ctx, ConfirmDeliveryReceiver.class).setAction(ConfirmDeliveryReceiver.ACTION_CONFIRM)
-                .putExtra("token", token).putExtra("url", url).putExtra("key", key).putExtra("qty", qty).putExtra("link", link);
-            PendingIntent confirmPi = PendingIntent.getBroadcast(ctx, NOTIFICATION_ID + 1, confirm, flags);
+            PendingIntent confirmPi = ConfirmDeliveryReceiver.action(ctx, ConfirmDeliveryReceiver.ACTION_CONFIRM,
+                ConfirmDeliveryReceiver.extras(title, body, link, token, qty, url, key), NOTIFICATION_ID + 1);
             String n = qty == null ? "" : qty + " ";
             String label = "1".equals(qty) ? "Confirm 1 can" : "Confirm " + n + "cans";
             b.addAction(0, label, confirmPi);
         } else {
             b.addAction(0, "Confirm", openPi); // older server: open the app's confirm box
         }
-        Intent later = new Intent(ctx, ConfirmDeliveryReceiver.class).setAction(ConfirmDeliveryReceiver.ACTION_LATER);
-        PendingIntent laterPi = PendingIntent.getBroadcast(ctx, NOTIFICATION_ID + 2, later, flags);
-        b.addAction(0, "Later", laterPi);
+        android.os.Bundle extras = ConfirmDeliveryReceiver.extras(title, body, link, token, qty, url, key);
+        PendingIntent laterPi = ConfirmDeliveryReceiver.action(ctx, ConfirmDeliveryReceiver.ACTION_LATER, extras, NOTIFICATION_ID + 2);
+        b.addAction(0, "Later (2 hrs)", laterPi);
 
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.notify(NOTIFICATION_ID, b.build());
+
+        // Also float a small pop-up over whatever app is open (does not open Waterdrop).
+        if (DeliveryPopup.canShow(ctx)) {
+            android.os.Bundle px = ConfirmDeliveryReceiver.extras(title, body, link, token, qty, url, key);
+            Context app = ctx.getApplicationContext();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> DeliveryPopup.show(app, px));
+        }
     }
 }

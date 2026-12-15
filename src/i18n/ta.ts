@@ -1008,4 +1008,6 @@ export const ta: Record<string, string> = {
   "Pick one. The app's look changes for you.": "ஒன்றை தேர்வு செய்யுங்கள். ஆப்பின் தோற்றம் உங்களுக்காக மாறும்.",
   "You can change this later in Settings.": "இதை பின்னர் Settings-ல் மாற்றலாம்.",
   "Ready? Let's start!": "தயாரா? தொடங்குவோம்!",
+  "Show pop-up over other apps": "மற்ற ஆப்களின் மேல் பாப்-அப் காட்டு",
+  "When your water is delivered, a small pop-up asks you to confirm the cans, over any app you are using. Tap Confirm right there. Later reminds you in 2 hours.": "தண்ணீர் டெலிவரி ஆனதும், நீங்கள் எந்த ஆப் பயன்படுத்தினாலும் அதன் மேல் ஒரு சிறிய பாப்-அப் கேன்களை உறுதிப்படுத்த கேட்கும். அங்கேயே Confirm தட்டுங்கள். 'பிறகு' தட்டினால் 2 மணி நேரத்தில் மீண்டும் நினைவூட்டும்.",
 };

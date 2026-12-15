@@ -19,6 +19,7 @@ export function setLang(l: Lang) {
   lang = l;
   try { localStorage.setItem(KEY, l); } catch { /* private mode */ }
   document.documentElement.lang = l;
+  window.dispatchEvent(new CustomEvent("wd-lang-native", { detail: l })); // native pop-up language
   listeners.forEach((f) => f());
 }
 

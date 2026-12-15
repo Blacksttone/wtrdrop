@@ -1,4 +1,4 @@
-import { BellRing } from "lucide-react";
+import { BellRing, Layers } from "lucide-react";
 import * as React from "react";
 import { App } from "@capacitor/app";
 import { Button } from "@/components/ui/button";
@@ -26,13 +26,13 @@ export function PopupPermissionAsk() {
   const check = React.useCallback(async () => {
     const s = await popupStatus();
     setSt(s);
-    if (s && s.notifications) setOpen(false);
+    if (s && s.notifications && s.overlay) setOpen(false);
     return s;
   }, []);
 
   React.useEffect(() => {
     if (!isNativeApp) return;
-    check().then((s) => { if (s && !s.notifications && !askedRecently()) setOpen(true); });
+    check().then((s) => { if (s && !(s.notifications && s.overlay) && !askedRecently()) setOpen(true); });
     const h = App.addListener("appStateChange", ({ isActive }) => { if (isActive) check(); });
     return () => { h.then((x) => x.remove()).catch(() => {}); };
   }, [check]);
@@ -49,9 +49,10 @@ export function PopupPermissionAsk() {
   );
   return (
     <Dialog open onOpenChange={(o) => !o && later()}>
-      <DialogContent title={tr("Allow delivery alerts")} description={tr("When your water is delivered, a small alert asks you to confirm the cans. Tap Confirm right there, no need to open the app.")}>
+      <DialogContent title={tr("Allow delivery alerts")} description={tr("When your water is delivered, a small pop-up asks you to confirm the cans, over any app you are using. Tap Confirm right there. Later reminds you in 2 hours.")}>
         <div className="space-y-2 text-sm" data-testid="popup-permission">
           <Row ok={st.notifications} which="notifications" icon={<BellRing className="h-6 w-6" />} title={tr("Notifications")} hint={tr("So the alert can reach you")} />
+          <Row ok={st.overlay} which="overlay" icon={<Layers className="h-6 w-6" />} title={tr("Show pop-up over other apps")} hint={tr("Turn on \"Allow display over other apps\"")} />
           <Button variant="outline" className="w-full" onClick={later}>{tr("Later")}</Button>
         </div>
       </DialogContent>

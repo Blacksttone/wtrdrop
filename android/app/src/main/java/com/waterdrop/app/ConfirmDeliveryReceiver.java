@@ -1,10 +1,13 @@
 package com.waterdrop.app;
 
+import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
+import android.os.SystemClock;
 import androidx.core.app.NotificationCompat;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -14,29 +17,83 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 
-/** The delivery pop-up's buttons: Confirm (in the background, no app opening) and Later. */
+/**
+ * Delivery confirmation buttons (notification and pop-up):
+ * Confirm = confirm in the background (no app opening); Later = hide now and remind
+ * (notification + pop-up again) after 2 hours; REMIND = the 2-hour alarm.
+ */
 public class ConfirmDeliveryReceiver extends BroadcastReceiver {
     static final String ACTION_CONFIRM = "com.waterdrop.app.CONFIRM_DELIVERY";
     static final String ACTION_LATER = "com.waterdrop.app.CONFIRM_LATER";
+    static final String ACTION_REMIND = "com.waterdrop.app.CONFIRM_REMIND";
+    static final long REMIND_AFTER_MS = 2L * 60 * 60 * 1000;
+
+    /** Everything needed to show / confirm one delivery again later. */
+    static Bundle extras(String title, String body, String link, String token, String qty, String url, String key) {
+        Bundle b = new Bundle();
+        b.putString("title", title); b.putString("body", body); b.putString("link", link);
+        b.putString("token", token); b.putString("qty", qty); b.putString("url", url); b.putString("key", key);
+        return b;
+    }
+
+    static PendingIntent action(Context ctx, String action, Bundle extras, int code) {
+        Intent i = new Intent(ctx, ConfirmDeliveryReceiver.class).setAction(action).putExtras(extras);
+        return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (ACTION_LATER.equals(intent.getAction())) {
-            nm.cancel(PopupMessagingService.NOTIFICATION_ID);
-            return;
+        Context app = ctx.getApplicationContext();
+        Bundle x = intent.getExtras() == null ? new Bundle() : intent.getExtras();
+        String act = intent.getAction();
+        if (ACTION_LATER.equals(act)) {
+            later(app, x);
+        } else if (ACTION_CONFIRM.equals(act)) {
+            PendingResult pending = goAsync();
+            confirm(app, x, pending::finish);
+        } else if (ACTION_REMIND.equals(act)) {
+            PendingResult pending = goAsync();
+            remind(app, x, pending::finish);
         }
-        if (!ACTION_CONFIRM.equals(intent.getAction())) return;
-        final PendingResult pending = goAsync();
-        final Context app = ctx.getApplicationContext();
-        final String token = intent.getStringExtra("token");
-        final String url = intent.getStringExtra("url");
-        final String key = intent.getStringExtra("key");
-        final String link = intent.getStringExtra("link");
-        nm.cancel(PopupMessagingService.NOTIFICATION_ID);
+    }
+
+    /** Hide the alert and pop-up now; bring both back in 2 hours. */
+    static void later(Context app, Bundle x) {
+        ((NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(PopupMessagingService.NOTIFICATION_ID);
+        DeliveryPopup.dismiss();
+        if (x.getString("token") == null) return;
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = action(app, ACTION_REMIND, x, PopupMessagingService.NOTIFICATION_ID + 20);
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + REMIND_AFTER_MS, pi);
+    }
+
+    /** 2 hours later: still waiting? Then notification + pop-up again. */
+    static void remind(Context app, Bundle x, Runnable done) {
         new Thread(() -> {
             try {
-                JSONObject res = post(url, key, token);
+                String url = x.getString("url");
+                JSONObject r = url == null ? null : post(url.replace("confirm_delivery_by_token", "delivery_token_waiting"), x.getString("key"), x.getString("token"));
+                boolean waiting = r == null || r.optBoolean("waiting", true); // no internet: remind anyway
+                if (waiting) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                        PopupMessagingService.showPopup(app, "Reminder: " + nn(x.getString("title"), "Please confirm your water delivery"),
+                            x.getString("body"), x.getString("link"), x.getString("token"), x.getString("qty"), x.getString("url"), x.getString("key")));
+                }
+            } catch (Exception ignored) {
+            } finally {
+                done.run();
+            }
+        }).start();
+    }
+
+    /** Confirm with the one-time token, then show a short result. */
+    static void confirm(Context app, Bundle x, Runnable done) {
+        DeliveryPopup.dismiss();
+        ((NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(PopupMessagingService.NOTIFICATION_ID);
+        String link = x.getString("link");
+        new Thread(() -> {
+            try {
+                JSONObject res = post(x.getString("url"), x.getString("key"), x.getString("token"));
                 if (res != null && res.optBoolean("ok")) {
                     int q = res.optInt("quantity", 0);
                     result(app, "Delivery confirmed ✓", q + (q == 1 ? " can" : " cans") + " added to your stock.", null);
@@ -50,12 +107,14 @@ public class ConfirmDeliveryReceiver extends BroadcastReceiver {
             } catch (Exception e) {
                 result(app, "Could not confirm", "No internet? Tap to open the app and confirm there.", link);
             } finally {
-                pending.finish();
+                if (done != null) done.run();
             }
         }).start();
     }
 
-    private static JSONObject post(String url, String key, String token) throws Exception {
+    private static String nn(String s, String d) { return s == null || s.isEmpty() ? d : s; }
+
+    static JSONObject post(String url, String key, String token) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(10000);
@@ -78,7 +137,7 @@ public class ConfirmDeliveryReceiver extends BroadcastReceiver {
         return new JSONObject(buf.toString("UTF-8"));
     }
 
-    private static void result(Context ctx, String title, String text, String link) {
+    static void result(Context ctx, String title, String text, String link) {
         PopupMessagingService.ensureChannel(ctx);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, PopupMessagingService.CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)

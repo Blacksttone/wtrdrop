@@ -26,6 +26,17 @@ public class PopupPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** The app's look (boy / girl) and language, so the native pop-up matches. */
+    @PluginMethod
+    public void setPrefs(PluginCall call) {
+        android.content.SharedPreferences.Editor e = getContext().getSharedPreferences(DeliveryPopup.PREFS, Context.MODE_PRIVATE).edit();
+        String look = call.getString("look"), lang = call.getString("lang");
+        if (look != null) e.putString("look", look);
+        if (lang != null) e.putString("lang", lang);
+        e.apply();
+        call.resolve(new JSObject());
+    }
+
     @PluginMethod
     public void openSettings(PluginCall call) {
         String which = call.getString("which", "overlay");

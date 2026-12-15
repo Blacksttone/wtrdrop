@@ -23,9 +23,12 @@ select tests.throws($q$select public.mint_delivery_confirm_token(gen_random_uuid
 select tests.throws($q$select * from public.delivery_confirm_tokens$q$, 'permission denied', 'anon cannot read tokens');
 select tests.eq(public.confirm_delivery_by_token('nope') ->> 'reason', 'invalid', 'bad token rejected');
 select tests.eq(public.confirm_delivery_by_token(repeat('a', 64)) ->> 'reason', 'expired', 'unknown token rejected');
+select tests.eq((public.delivery_token_waiting((select t from tok)) ->> 'waiting')::boolean, true, 'reminder check: still waiting');
+select tests.eq((public.delivery_token_waiting('nope') ->> 'waiting')::boolean, false, 'reminder check: bad token');
 -- Confirm button: no login needed
 select tests.eq((public.confirm_delivery_by_token((select t from tok)) ->> 'quantity')::int, 3, 'confirmed 3 cans from the notification');
 select tests.eq(public.confirm_delivery_by_token((select t from tok)) ->> 'reason', 'expired', 'token works only once');
+select tests.eq((public.delivery_token_waiting((select t from tok)) ->> 'waiting')::boolean, false, 'no reminder after confirming');
 reset role;
 select tests.eq((select status from public.deliveries where id = (select v from tests.ctx where k = 'd1')), 'confirmed', 'delivery confirmed');
 select tests.eq((select confirmed_by from public.deliveries where id = (select v from tests.ctx where k = 'd1')), (select v from tests.ctx where k = 'cust_user'), 'recorded as the customer');

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { syncPopupPrefs } from "./popup";
 
 /** App look chosen on first open: "boy" = blue theme + boy character, "girl" = pink theme + girl character. */
 export type Look = "boy" | "girl";
@@ -13,6 +14,7 @@ export const currentLook = (): Look => savedLook() ?? "boy";
 /** Applies the theme to <html> (CSS switches colours on data-look) and the phone's status-bar colour. */
 export function applyLook(l: Look = currentLook()) {
   document.documentElement.dataset.look = l;
+  syncPopupPrefs({ look: l });
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", l === "girl" ? "#db2777" : "#0b6bcb");
 }
 
