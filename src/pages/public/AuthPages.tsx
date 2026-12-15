@@ -1,9 +1,10 @@
-import { Building2, Home } from "lucide-react";
+import { Building2, Home, Lock, Mail, Phone, User } from "lucide-react";
 import * as React from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { Logo, TAGLINE, TAMIL_TAGLINE } from "@/components/brand/Logo";
+import { AuthMascotsBack, AuthMascotsFront } from "@/components/brand/AuthMascots";
 import { Button } from "@/components/ui/button";
 import { Field, Input, PasswordInput } from "@/components/ui/input";
 import { errorMessage } from "@/lib/errors";
@@ -106,24 +107,42 @@ function CodeForm({ email, type, onDone }: { email: string; type: "signup" | "em
   );
 }
 
-function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+/** Round blue icon badge at the start of a field (sign-in look). */
+function IconWrap({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen md:grid-cols-2">
-      <div className="water-gradient hidden flex-col justify-between p-10 text-white md:flex">
-        <Logo light size="md" />
-        <div>
-          <p className="text-4xl font-extrabold leading-tight">{TAGLINE}</p>
-          <p className="tamil mt-3 text-lg text-sky-100">{TAMIL_TAGLINE}</p>
-        </div>
-        <p className="text-sm text-sky-100">{tr("Accurate stock. On-time orders. Honest bills.")}</p>
+    <div className="relative">
+      {children}
+      <span aria-hidden className="pointer-events-none absolute left-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#0b6bcb] text-white shadow">{icon}</span>
+    </div>
+  );
+}
+
+function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+  // Soft water scene with clouds and bubbles; our mascots lean on the card (hands over its top edge).
+  return (
+    <div className="relative min-h-[100dvh] overflow-hidden bg-gradient-to-b from-sky-100 via-blue-50 to-sky-200">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-10 top-24 h-16 w-40 rounded-full bg-white/80 blur-[2px]" />
+        <div className="absolute left-6 top-16 h-12 w-24 rounded-full bg-white/80 blur-[2px]" />
+        <div className="absolute -right-8 top-40 h-14 w-36 rounded-full bg-white/70 blur-[2px]" />
+        <div className="absolute bottom-24 left-8 h-6 w-6 rounded-full border-2 border-sky-300/70" />
+        <div className="absolute bottom-48 right-10 h-9 w-9 rounded-full border-2 border-sky-300/60" />
+        <div className="absolute right-1/4 top-12 h-4 w-4 rounded-full border-2 border-sky-300/70" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-sky-300/40 to-transparent" />
       </div>
-      <div className="safe-top flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center justify-between gap-3"><span className="md:hidden"><Logo /></span><LanguageToggle className="ml-auto" /></div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
-          <div className="mt-6">{children}</div>
+      <div className="safe-top relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 pb-8 pt-4">
+        <div className="flex items-center justify-between gap-3"><Logo /><LanguageToggle /></div>
+        <div className="relative mt-4">
+          <AuthMascotsBack />
+          <AuthMascotsFront />
+          <div className="relative z-10 -mt-[36px] rounded-[2rem] border border-white bg-white/95 p-6 pt-9 shadow-[0_20px_60px_-20px_rgba(11,107,203,0.45)] backdrop-blur
+            [&_input]:h-12 [&_input]:rounded-2xl [&_input]:bg-slate-50">
+            <h1 className="text-center text-3xl font-extrabold text-[#0b6bcb]">{title}</h1>
+            {subtitle && <p className="mt-1 text-center text-sm text-muted-foreground">{subtitle}</p>}
+            <div className="mt-6">{children}</div>
+          </div>
         </div>
+        <p className="mt-6 text-center text-xs text-slate-500">{TAGLINE} · <span className="tamil">{TAMIL_TAGLINE}</span></p>
       </div>
     </div>
   );
@@ -178,11 +197,11 @@ export function Login() {
       <OrLine />
       <form onSubmit={submit} className="space-y-4">
         <Field label={tr("Email")} htmlFor="email">
-          <Input id="email" type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <IconWrap icon={<Mail className="h-4 w-4" />}><Input id="email" className="pl-12" type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)}/></IconWrap>
         </Field>
         {mode === "password" && (
           <Field label={tr("Password")} htmlFor="password">
-            <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <IconWrap icon={<Lock className="h-4 w-4" />}><PasswordInput id="password" className="pl-12" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}/></IconWrap>
           </Field>
         )}
         <Button type="submit" className="w-full" size="lg" loading={loading}>{mode === "code" ? tr("Email me a code") : tr("Sign in")}</Button>
@@ -257,16 +276,16 @@ export function Signup() {
       </div>
       <form onSubmit={submit} className="space-y-4">
         <Field label={role === "supplier" ? tr("Owner name") : tr("Your name")} htmlFor="name">
-          <Input id="name" required autoComplete="name" value={form.full_name} onChange={set("full_name")} />
+          <IconWrap icon={<User className="h-4 w-4" />}><Input id="name" className="pl-12" required autoComplete="name" value={form.full_name} onChange={set("full_name")}/></IconWrap>
         </Field>
         <Field label={tr("Mobile number")} htmlFor="phone">
-          <Input id="phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={form.phone} onChange={set("phone")} />
+          <IconWrap icon={<Phone className="h-4 w-4" />}><Input id="phone" className="pl-12" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={form.phone} onChange={set("phone")}/></IconWrap>
         </Field>
         <Field label={tr("Email")} htmlFor="email">
-          <Input id="email" required type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" value={form.email} onChange={set("email")} />
+          <IconWrap icon={<Mail className="h-4 w-4" />}><Input id="email" className="pl-12" required type="email" autoCapitalize="none" autoCorrect="off" autoComplete="email" value={form.email} onChange={set("email")}/></IconWrap>
         </Field>
         <Field label={tr("Password")} htmlFor="password" hint={tr("At least 8 characters")}>
-          <PasswordInput id="password" required autoComplete="new-password" minLength={8} value={form.password} onChange={set("password")} />
+          <IconWrap icon={<Lock className="h-4 w-4" />}><PasswordInput id="password" className="pl-12" required autoComplete="new-password" minLength={8} value={form.password} onChange={set("password")}/></IconWrap>
         </Field>
         <Button type="submit" size="lg" className="w-full" loading={loading}>{tr("Create account")}</Button>
       </form>
@@ -346,8 +365,8 @@ export function FirstTimeSetup() {
             </button>
           ))}
         </div>
-        <Field label={role === "supplier" ? tr("Owner name") : tr("Your name")} htmlFor="fts-name"><Input id="fts-name" required value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label={tr("Mobile number")} htmlFor="fts-phone"><Input id="fts-phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Field label={role === "supplier" ? tr("Owner name") : tr("Your name")} htmlFor="fts-name"><IconWrap icon={<User className="h-4 w-4" />}><Input id="fts-name" className="pl-12" required value={name} onChange={(e) => setName(e.target.value)}/></IconWrap></Field>
+        <Field label={tr("Mobile number")} htmlFor="fts-phone"><IconWrap icon={<Phone className="h-4 w-4" />}><Input id="fts-phone" className="pl-12" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)}/></IconWrap></Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>{tr("Continue")}</Button>
       </form>
     </AuthShell>
@@ -370,7 +389,7 @@ export function ForgotPassword() {
     <AuthShell title={tr("Reset password")} subtitle={sent ? tr("If that email has an account, a reset link is on its way.") : tr("We'll email you a reset link.")}>
       {!sent && (
         <form onSubmit={submit} className="space-y-4">
-          <Field label={tr("Email")} htmlFor="email"><Input id="email" type="email" autoCapitalize="none" autoCorrect="off" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Field label={tr("Email")} htmlFor="email"><IconWrap icon={<Mail className="h-4 w-4" />}><Input id="email" className="pl-12" type="email" autoCapitalize="none" autoCorrect="off" required value={email} onChange={(e) => setEmail(e.target.value)}/></IconWrap></Field>
           <Button type="submit" className="w-full" loading={loading}>{tr("Send reset link")}</Button>
         </form>
       )}
@@ -396,7 +415,7 @@ export function ResetPassword() {
   return (
     <AuthShell title={tr("Choose a new password")}>
       <form onSubmit={submit} className="space-y-4">
-        <Field label={tr("New password")} htmlFor="pw"><PasswordInput id="pw" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label={tr("New password")} htmlFor="pw"><IconWrap icon={<Lock className="h-4 w-4" />}><PasswordInput id="pw" className="pl-12" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)}/></IconWrap></Field>
         <Button type="submit" className="w-full" loading={loading}>{tr("Update password")}</Button>
       </form>
     </AuthShell>
