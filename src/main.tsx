@@ -6,6 +6,9 @@ import { Toaster } from "sonner";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import "./index.css";
+import { applyLook } from "./lib/look";
+
+applyLook(); // boy (blue) or girl (pink) look, picked on first open
 
 const queryClient = new QueryClient({
   defaultOptions: {

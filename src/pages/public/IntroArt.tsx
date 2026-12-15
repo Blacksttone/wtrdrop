@@ -104,8 +104,8 @@ export function ArtLow() {
           style={{ animation: "wd-i-road-run 3.2s linear 1.9s both" }} />
         <div className="absolute bottom-4 left-1/2 -ml-20 flex items-center gap-2"
           style={{ transform: "translateX(-62vw)", animation: "wd-i-truck-across 3.2s cubic-bezier(0.45,0,0.25,1) 1.9s both" }}>
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#0b6bcb] shadow-lg"><Truck className="h-7 w-7" /></span>
-          <span className="rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-[#0b6bcb] shadow">+ 6 cans</span>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-primary shadow-lg"><Truck className="h-7 w-7" /></span>
+          <span className="rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-primary shadow">+ 6 cans</span>
         </div>
       </div>
     </div>
@@ -182,7 +182,7 @@ export function ArtTeam() {
         <span key={s.pos} className={cn("absolute flex h-14 w-14 items-center justify-center rounded-full border-4 border-white text-white shadow-lg", s.pos, s.c)}
           style={A("wd-i-pop", ".5s", `${s.d}s`)}><User className="h-7 w-7" /></span>
       ))}
-      <span className="absolute bottom-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0b6bcb] shadow" style={A("wd-i-pop", ".4s", "1.5s")}>
+      <span className="absolute bottom-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-primary shadow" style={A("wd-i-pop", ".4s", "1.5s")}>
         <Check className="mr-1 inline h-3.5 w-3.5" />One account
       </span>
     </div>

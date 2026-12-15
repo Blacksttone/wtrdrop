@@ -113,7 +113,7 @@ function IconWrap({ icon, children }: { icon: React.ReactNode; children: React.R
   return (
     <div className="relative">
       {children}
-      <span aria-hidden className="pointer-events-none absolute left-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#0b6bcb] text-white shadow">{icon}</span>
+      <span aria-hidden className="pointer-events-none absolute left-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-white shadow">{icon}</span>
     </div>
   );
 }
@@ -121,7 +121,7 @@ function IconWrap({ icon, children }: { icon: React.ReactNode; children: React.R
 function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   // Soft water scene with clouds and bubbles; our mascots lean on the card (hands over its top edge).
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden bg-gradient-to-b from-sky-100 via-blue-50 to-sky-200">
+    <div className="relative min-h-[100dvh] overflow-hidden bg-gradient-to-b from-[var(--auth-from)] via-[var(--auth-via)] to-[var(--auth-to)]">
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -left-10 top-24 h-16 w-40 rounded-full bg-white/80 blur-[2px]" />
         <div className="absolute left-6 top-16 h-12 w-24 rounded-full bg-white/80 blur-[2px]" />
@@ -137,7 +137,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: st
           <AuthHero />
           <div className="relative z-10 -mt-[10px] rounded-[2rem] border border-white bg-white/95 p-6 pt-9 shadow-[0_20px_60px_-20px_rgba(11,107,203,0.45)] backdrop-blur
             [&_input]:h-12 [&_input]:rounded-2xl [&_input]:bg-slate-50">
-            <h1 className="text-center text-3xl font-extrabold text-[#0b6bcb]">{title}</h1>
+            <h1 className="text-center text-3xl font-extrabold text-primary">{title}</h1>
             {subtitle && <p className="mt-1 text-center text-sm text-muted-foreground">{subtitle}</p>}
             <div className="mt-6">{children}</div>
           </div>

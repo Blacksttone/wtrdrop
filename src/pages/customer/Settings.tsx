@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EditProfileDialog, ProfilePhoto } from "@/components/layout/ProfilePhoto";
 import { LanguageRow } from "@/components/layout/LanguagePicker";
+import { LookRow } from "@/components/brand/LookPicker";
 import { SupplierCard, useSupplierContact } from "@/components/water/SupplierContact";
 import { resetTours } from "@/components/tour/PageTour";
 import { toast } from "sonner";
@@ -228,6 +229,7 @@ export default function CustomerSettings() {
 
       <SettingsGroup title={tr("App")}>
         <LanguageRow />
+        <LookRow />
         <SettingsSheet icon={Bell} label={tr("Notifications")} onOpen={() => setPrefs(savedPrefs)} value={tr("{n} of 3 on", { n: onCount })} description={tr("Critical water alerts always show in the app.")}>
           {(close) => (
             <SheetForm close={close} onSave={() => savePrefs.mutateAsync(undefined)} saving={savePrefs.isPending}>

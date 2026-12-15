@@ -1000,4 +1000,11 @@ export const ta: Record<string, string> = {
   "Ocean waves": "கடல் அலைகள்",
   "Tamil kolam": "தமிழ் கோலம்",
   "Classic blue": "கிளாசிக் நீலம்",
+  "Boy": "ஆண்",
+  "Girl": "பெண்",
+  "Choose your look": "உங்கள் தோற்றத்தை தேர்வு செய்யவும்",
+  "App look": "ஆப் தோற்றம்",
+  "Who is using Waterdrop?": "Waterdrop-ஐ யார் பயன்படுத்துகிறார்கள்?",
+  "Pick one. The app's look changes for you.": "ஒன்றை தேர்வு செய்யுங்கள். ஆப்பின் தோற்றம் உங்களுக்காக மாறும்.",
+  "You can change this later in Settings.": "இதை பின்னர் Settings-ல் மாற்றலாம்.",
 };

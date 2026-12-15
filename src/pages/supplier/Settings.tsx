@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EditableSection } from "@/components/ui/editable-section";
 import { Avatar } from "@/components/ui/avatar";
 import { SettingsGroup, SettingsSheet } from "@/components/ui/settings-list";
+import { LookRow } from "@/components/brand/LookPicker";
 import { WaterQualityEditor } from "@/components/water/Quality";
 import { ProductsAdvanceEditor } from "@/components/water/ProductsAdvance";
 import { Field, Input, Switch, Textarea } from "@/components/ui/input";
@@ -171,6 +172,9 @@ export default function SupplierSettingsPage() {
           <p className="text-sm text-muted-foreground">Code <b className="tracking-widest text-primary">{supplier.business_code}</b> · {supplier.status}</p>
         </div>
       </div>
+      <SettingsGroup title="App">
+        <LookRow />
+      </SettingsGroup>
       <SettingsGroup title="Business">
         <SettingsSheet icon={Store} label="Business profile" value={supplier.owner_name}><BusinessCard part="profile" /></SettingsSheet>
         <SettingsSheet icon={Landmark} label="Payment & GST details" title="Payment & GST details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>

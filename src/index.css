@@ -112,3 +112,20 @@
 .wd-i-wave { animation: wd-i-wave 3.5s ease-in-out infinite; transform-box: view-box; transform-origin: 196px 196px; }
 @keyframes wd-i-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.012); } }
 .wd-i-breathe { animation: wd-i-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+
+/* App look: boy (blue, default) / girl (pink). Picked on first open, changeable in Settings. */
+:root {
+  --hero-from: #0b6bcb; --hero-via: #1e8fe0; --hero-to: #7dd3fc; --ink: #08345f;
+  --auth-from: #e0f2fe; --auth-via: #eff6ff; --auth-to: #bae6fd;
+}
+html[data-look="girl"] {
+  --primary: 330 74% 50%;
+  --ring: 330 74% 50%;
+  --secondary: 330 85% 96%;
+  --secondary-foreground: 330 60% 30%;
+  --accent: 330 80% 93%;
+  --accent-foreground: 330 60% 28%;
+  --hero-from: #db2777; --hero-via: #ec4899; --hero-to: #fbcfe8; --ink: #831843;
+  --auth-from: #fce7f3; --auth-via: #fdf2f8; --auth-to: #fbcfe8;
+}
+html[data-look="girl"] .water-gradient { background-image: linear-gradient(135deg, #db2777 0%, #ec4899 60%, #f9a8d4 100%); }

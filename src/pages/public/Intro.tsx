@@ -2,6 +2,8 @@ import { ChevronLeft, Mail } from "lucide-react";
 import * as React from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
+import { LookPicker } from "@/components/brand/LookPicker";
+import { savedLook } from "@/lib/look";
 import { ArtBill, ArtConfirm, ArtFill, ArtLogo, ArtLow, ArtTeam } from "./IntroArt";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
@@ -20,7 +22,7 @@ function markSeen() {
 /** Soft blue backdrop shared by every intro screen. */
 function Backdrop({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-gradient-to-b from-[#0b6bcb] via-[#1e8fe0] to-[#7dd3fc] text-white">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-gradient-to-b from-[var(--hero-from)] via-[var(--hero-via)] to-[var(--hero-to)] text-white">
       <div aria-hidden className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -right-20 bottom-24 h-80 w-80 rounded-full bg-cyan-200/25 blur-3xl" />
       <div className="relative flex flex-1 flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">{children}</div>
@@ -43,8 +45,8 @@ const SLIDES: { title: string; art: React.ReactNode }[] = [
 export default function Intro() {
   const { session } = useAuth();
   const navigate = useNavigate();
-  // -1 = welcome screen, 0..n-1 = slides, n = create account
-  const [step, setStep] = React.useState(-1);
+  // -2 = boy / girl picker (first open only), -1 = welcome screen, 0..n-1 = slides, n = create account
+  const [step, setStep] = React.useState(() => (savedLook() ? -1 : -2));
   const touchX = React.useRef<number | null>(null);
   const dir = React.useRef<1 | -1>(1); // slide in from the right going forward, from the left going back
   const n = SLIDES.length;
@@ -52,6 +54,19 @@ export default function Intro() {
 
   const go = (s: number) => { dir.current = s < step ? -1 : 1; setStep(Math.max(-1, Math.min(n, s))); };
   const toLogin = () => { markSeen(); navigate("/login", { replace: true }); };
+
+  if (step === -2) {
+    return (
+      <Backdrop>
+        <div className="flex flex-1 flex-col justify-center">
+          <h1 className="text-center text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .5s ease-out both" }}>{tr("Who is using Waterdrop?")}</h1>
+          <p className="mb-7 mt-2 text-center text-white/90">{tr("Pick one. The app's look changes for you.")}</p>
+          <LookPicker onPicked={() => setTimeout(() => setStep(-1), 450)} />
+          <p className="mt-6 text-center text-xs text-white/80">{tr("You can change this later in Settings.")}</p>
+        </div>
+      </Backdrop>
+    );
+  }
 
   if (step === -1) {
     return (
@@ -64,9 +79,9 @@ export default function Intro() {
         </div>
         <div className="space-y-3" style={{ animation: "wd-welcome-up .6s .5s ease-out both" }}>
           <button type="button" data-testid="intro-start" onClick={() => go(0)}
-            className="h-14 w-full rounded-2xl bg-[#08345f] text-lg font-bold text-white shadow-lg active:scale-[0.99]">{tr("Get started")}</button>
+            className="h-14 w-full rounded-2xl bg-[var(--ink)] text-lg font-bold text-white shadow-lg active:scale-[0.99]">{tr("Get started")}</button>
           <button type="button" data-testid="intro-login" onClick={toLogin}
-            className="h-14 w-full rounded-2xl bg-white/25 text-lg font-bold text-[#08345f] backdrop-blur active:scale-[0.99]">{tr("Already have an account?")}</button>
+            className="h-14 w-full rounded-2xl bg-white/25 text-lg font-bold text-[var(--ink)] backdrop-blur active:scale-[0.99]">{tr("Already have an account?")}</button>
         </div>
       </Backdrop>
     );
@@ -83,14 +98,14 @@ export default function Intro() {
           <h1 className="mt-8 text-3xl font-extrabold leading-tight" style={{ animation: "wd-welcome-up .6s .15s ease-out both" }}>{tr("Create an account to start ordering water")}</h1>
         </div>
         <div className="space-y-3" onClickCapture={markSeen} style={{ animation: "wd-welcome-up .6s .3s ease-out both" }}>
-          <div className="[&_button]:h-14 [&_button]:rounded-2xl [&_button]:border-0 [&_button]:bg-[#08345f] [&_button]:text-lg [&_button]:font-bold [&_button]:text-white">
+          <div className="[&_button]:h-14 [&_button]:rounded-2xl [&_button]:border-0 [&_button]:bg-[var(--ink)] [&_button]:text-lg [&_button]:font-bold [&_button]:text-white">
             <GoogleButton next="/home" />
           </div>
           <button type="button" data-testid="intro-email" onClick={() => { markSeen(); navigate("/signup"); }}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white/25 text-lg font-bold text-[#08345f] backdrop-blur">
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white/25 text-lg font-bold text-[var(--ink)] backdrop-blur">
             <Mail className="h-5 w-5" />{tr("Continue with Email")}
           </button>
-          <button type="button" onClick={toLogin} className="w-full py-2 text-sm font-semibold text-[#08345f] underline">{tr("Already have an account?")}</button>
+          <button type="button" onClick={toLogin} className="w-full py-2 text-sm font-semibold text-[var(--ink)] underline">{tr("Already have an account?")}</button>
         </div>
       </Backdrop>
     );
@@ -101,11 +116,11 @@ export default function Intro() {
   return (
     <Backdrop>
       <div className="flex items-center gap-3">
-        <button type="button" aria-label={tr("Back")} onClick={() => go(step - 1)} className="-ml-2 p-2"><ChevronLeft className="h-7 w-7 text-[#08345f]" /></button>
+        <button type="button" aria-label={tr("Back")} onClick={() => go(step - 1)} className="-ml-2 p-2"><ChevronLeft className="h-7 w-7 text-[var(--ink)]" /></button>
         <div className="flex flex-1 gap-2" role="progressbar" aria-valuemin={1} aria-valuemax={n} aria-valuenow={step + 1}>
           {SLIDES.map((_, i) => (
             <button key={i} type="button" aria-label={tr("Step {n}", { n: i + 1 })} onClick={() => go(i)}
-              className={cn("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-[#08345f]" : "bg-white/35")} />
+              className={cn("h-1.5 flex-1 rounded-full transition-colors", i <= step ? "bg-[var(--ink)]" : "bg-white/35")} />
           ))}
         </div>
       </div>
@@ -129,7 +144,7 @@ export default function Intro() {
       </div>
       {last && (
         <button type="button" data-testid="intro-next" onClick={() => go(n)} style={{ animation: "wd-welcome-up .5s .4s ease-out both" }}
-          className="mt-4 h-14 w-full rounded-2xl bg-[#08345f] text-lg font-bold text-white shadow-lg">{tr("Start now")} →</button>
+          className="mt-4 h-14 w-full rounded-2xl bg-[var(--ink)] text-lg font-bold text-white shadow-lg">{tr("Start now")} →</button>
       )}
     </Backdrop>
   );
