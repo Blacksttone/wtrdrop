@@ -60,7 +60,8 @@ export function GoogleButton({ next }: { next?: string | null }) {
   const navigate = useNavigate();
   const [busy, setBusy] = React.useState(false);
   const providers = useQuery({ queryKey: ["auth-providers"], queryFn: authProviders, staleTime: 10 * 60_000 });
-  if (!providers.data?.google) return null;
+  // Hide only when the server clearly says Google is off (not while loading or if the check fails).
+  if (providers.data && providers.data.google === false) return null;
   return (
     <Button type="button" variant="outline" size="lg" className="w-full gap-2" loading={busy} data-testid="google-signin"
       onClick={async () => {
@@ -78,7 +79,7 @@ export function GoogleButton({ next }: { next?: string | null }) {
 /** "or" divider, shown only when Google sign-in is on. */
 const OrLine = () => {
   const providers = useQuery({ queryKey: ["auth-providers"], queryFn: authProviders, staleTime: 10 * 60_000 });
-  return providers.data?.google ? <OrLineView /> : null;
+  return providers.data && providers.data.google === false ? null : <OrLineView />;
 };
 const OrLineView = () => (
   <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />{tr("or")}<span className="h-px flex-1 bg-border" /></div>
