@@ -7,7 +7,7 @@ import { SupplierBillPopup } from "@/components/water/BillPopup";
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { CalendarDays, ChevronRight, ClipboardList, CreditCard, Navigation, Phone } from "lucide-react";
+import { Clock, CalendarDays, ChevronRight, ClipboardList, CreditCard, Navigation, Phone } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -246,6 +246,11 @@ export default function SupplierOrders() {
                 <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
                   <CalendarDays className="h-4 w-4" />
                   {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : tr("Any day")}
+                </p>
+                {/* When the order was placed: exact date and time, plus how long ago. */}
+                <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground" data-testid="order-time">
+                  <Clock className="h-4 w-4" />
+                  {tr("Ordered")}{" "}<b className="font-semibold text-foreground">{formatDate(o.created_at, "d MMM, h:mm a")}</b>
                   <span className="ml-auto text-xs">{timeAgo(o.created_at)}</span>
                 </p>
                 {o.event_name && (
