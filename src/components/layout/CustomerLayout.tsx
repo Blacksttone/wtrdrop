@@ -1,8 +1,8 @@
-import { Droplets, FileText, Home, MapPin, Package, Settings, Truck, Users } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Droplets, FileText, Home, MapPin, Package, Settings, Truck, Users, type LucideIcon } from "lucide-react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ACCOUNT_TYPES, useAuth } from "@/auth/AuthProvider";
 import { BlockedScreen } from "@/auth/guards";
-import { Logo } from "@/components/brand/Logo";
+import { Logo, LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
 import { HeaderProfile } from "./HeaderProfile";
@@ -34,7 +34,7 @@ export function CustomerLayout() {
     );
   }
   return (
-    <div className="min-h-screen pb-24 md:pb-8">
+    <div className="min-h-screen pb-28 md:pb-8">
       <header className="safe-top sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-3 px-4">
           <Logo size="sm" />
@@ -53,17 +53,56 @@ export function CustomerLayout() {
       <main className="mx-auto w-full max-w-3xl px-4 py-5">
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
       </main>
-      <nav data-tour="tabs" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t bg-card md:hidden" aria-label={tr("Main")}>
-        <div className="mx-auto grid max-w-md grid-cols-5">
-          {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} end={t.end}
-              className={({ isActive }) => cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", isActive ? "text-primary" : "text-slate-500")}>
-              <t.icon className="h-5 w-5" />
-              {t.label}
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      <BottomBar tabs={tabs} />
     </div>
+  );
+}
+
+type Tab = { to: string; label: string; icon: LucideIcon; end?: boolean };
+
+/**
+ * Floating dark bar (phones): round drop button on the left = order water,
+ * the other screens as tabs; the open tab sits in a raised, glowing pocket that slides between tabs.
+ */
+function BottomBar({ tabs }: { tabs: Tab[] }) {
+  const { pathname } = useLocation();
+  const order = tabs.find((t) => t.to === "/app/orders")!;
+  const rest = tabs.filter((t) => t !== order);
+  const at = (t: Tab) => (t.end ? pathname === t.to || pathname === `${t.to}/` : pathname.startsWith(t.to));
+  const idx = rest.findIndex(at);
+  const orderOn = at(order);
+  return (
+    <nav data-tour="tabs" aria-label={tr("Main")}
+      className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 md:hidden print:hidden">
+      <div className="pointer-events-auto mx-auto flex h-[70px] max-w-md items-center gap-1.5 rounded-full bg-[#14171c] pl-2 pr-1.5 shadow-[0_14px_30px_-8px_rgba(15,23,42,0.55)] ring-1 ring-white/5">
+        <NavLink to={order.to} aria-label={order.label} data-testid="tab-order"
+          className={cn("relative flex h-[54px] w-[54px] shrink-0 flex-col items-center justify-center rounded-full bg-gradient-to-b from-[#2a2f37] to-[#1b1f25] shadow-[inset_0_2px_3px_rgba(255,255,255,0.08),inset_0_-3px_6px_rgba(0,0,0,0.5),0_4px_10px_rgba(0,0,0,0.45)] transition-transform active:scale-95",
+            orderOn && "ring-2 ring-primary shadow-[0_0_14px_hsl(var(--primary)/0.6)]")}>
+          <LogoMark className="h-6 w-6" title={order.label} />
+          <span className={cn("mt-0.5 text-[9px] font-semibold leading-none", orderOn ? "text-white" : "text-white/70")}>{order.label}</span>
+        </NavLink>
+        <div className="relative grid h-full flex-1" style={{ gridTemplateColumns: `repeat(${rest.length}, minmax(0, 1fr))` }}>
+          {idx >= 0 && (
+            <span aria-hidden className="pointer-events-none absolute inset-y-[5px] left-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ width: `${100 / rest.length}%`, transform: `translateX(${idx * 100}%)` }}>
+              <span className="absolute inset-x-0.5 inset-y-0 rounded-[26px] border-2 border-b-0 border-primary bg-gradient-to-b from-black/70 to-black/20 shadow-[0_-2px_14px_-2px_hsl(var(--primary)/0.55)]" />
+              <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
+            </span>
+          )}
+          {rest.map((t, i) => {
+            const on = i === idx;
+            return (
+              <NavLink key={t.to} to={t.to} end={t.end} data-testid={`tab-${t.to.split("/").pop()}`}
+                className="relative z-10 flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+                <t.icon className={cn("h-[22px] w-[22px] transition-colors", on ? "text-primary" : "text-white/75")} strokeWidth={on ? 2.4 : 1.8}
+                  fill={on ? "currentColor" : "none"} fillOpacity={on ? 0.25 : 0} />
+                <span className={cn("h-1 w-1 rounded-full", on ? "bg-primary" : "bg-transparent")} />
+                <span className={cn("max-w-full truncate px-0.5 leading-none", on ? "text-white" : "text-white/70")}>{t.label}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
   );
 }
