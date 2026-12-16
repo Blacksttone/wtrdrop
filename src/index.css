@@ -130,8 +130,13 @@ html[data-look="girl"] {
 }
 html[data-look="girl"] .water-gradient { background-image: linear-gradient(135deg, #db2777 0%, #ec4899 60%, #f9a8d4 100%); }
 /* Intro: a different move per slide for the character */
-@keyframes wd-k-hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px); } 45% { transform: translateY(0) scaleY(.96); } }
-@keyframes wd-k-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
-@keyframes wd-k-nod { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(4px) rotate(2deg); } 60% { transform: translateY(0) rotate(-1deg); } }
-@keyframes wd-k-sway { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(10px) rotate(2.5deg); } }
-@keyframes wd-k-jump { 0%, 100% { transform: translateY(0) scale(1); } 20% { transform: translateY(2px) scale(1.04, .95); } 45% { transform: translateY(-18px) scale(.98, 1.03); } 70% { transform: translateY(0) scale(1.02, .98); } }
+@keyframes wd-k-hop { 0%, 50%, 100% { transform: translateY(0); } 22% { transform: translateY(-7px); } 36% { transform: translateY(0) scaleY(.98); } }
+@keyframes wd-k-wiggle { 0%, 60%, 100% { transform: rotate(0); } 15% { transform: rotate(-2deg); } 38% { transform: rotate(2deg); } }
+@keyframes wd-k-nod { 0%, 60%, 100% { transform: translateY(0) rotate(0); } 20% { transform: translateY(3px) rotate(1.2deg); } 40% { transform: translateY(0) rotate(-.6deg); } }
+@keyframes wd-k-sway { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(4px) rotate(1.2deg); } }
+@keyframes wd-k-jump { 0%, 55%, 100% { transform: translateY(0) scale(1); } 12% { transform: translateY(1px) scale(1.02, .98); } 28% { transform: translateY(-9px) scale(.99, 1.015); } 42% { transform: translateY(0) scale(1.01, .99); } }
+/* tiny extras around the slide character */
+@keyframes wd-x-rise { 0% { transform: translateY(8px) scale(.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-34px) scale(1); opacity: 0; } }
+@keyframes wd-x-ping { 0%, 100% { transform: scale(1) rotate(0); } 10% { transform: scale(1.25) rotate(-12deg); } 20% { transform: scale(1.25) rotate(12deg); } 30% { transform: scale(1) rotate(0); } }
+@keyframes wd-x-twinkle { 0%, 100% { transform: scale(.5) rotate(0); opacity: 0; } 40% { transform: scale(1.1) rotate(20deg); opacity: 1; } 70% { transform: scale(.9) rotate(35deg); opacity: .9; } }
+@keyframes wd-x-bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-6px) rotate(6deg); } }

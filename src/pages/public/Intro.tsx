@@ -9,6 +9,16 @@ import { cn } from "@/lib/utils";
 import { langChosen, setLang, tr, useLang, type Lang } from "@/i18n";
 import { GoogleButton } from "./AuthPages";
 import { LeaningKid, type KidMove } from "@/components/brand/AuthMascots";
+import boy1 from "@/assets/kids/boy-1.webp";
+import boy2 from "@/assets/kids/boy-2.webp";
+import boy3 from "@/assets/kids/boy-3.webp";
+import boy4 from "@/assets/kids/boy-4.webp";
+import boy5 from "@/assets/kids/boy-5.webp";
+import girl1 from "@/assets/kids/girl-1.webp";
+import girl2 from "@/assets/kids/girl-2.webp";
+import girl3 from "@/assets/kids/girl-3.webp";
+import girl4 from "@/assets/kids/girl-4.webp";
+import girl5 from "@/assets/kids/girl-5.webp";
 
 const DONE_KEY = "wd-intro-done";
 
@@ -31,13 +41,26 @@ function Backdrop({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Each slide: its own move for the character (and, when ready, its own action picture in `kid`). */
-const SLIDES: { title: string; art: React.ReactNode; move: KidMove; kid?: React.ComponentProps<typeof LeaningKid>["art"] }[] = [
-  { title: "Welcome to Waterdrop! Your water cans, counted for you.", art: <ArtFill /> , move: "hop" },
-  { title: "When your cans run low, we order a refill for you.", art: <ArtLow /> , move: "wiggle" },
-  { title: "Confirm every delivery with one tap. Only cans you get are billed.", art: <ArtConfirm /> , move: "nod" },
-  { title: "Your monthly bill is always right. Pay when you are ready.", art: <ArtBill /> , move: "sway" },
-  { title: "Family, shop or company: everyone orders water from one account.", art: <ArtTeam /> , move: "jump" },
+type KidArt = React.ComponentProps<typeof LeaningKid>["art"];
+const kid = (b: [string, number], g: [string, number]): KidArt => ({ boy: { src: b[0], w: b[1], h: 620 }, girl: { src: g[0], w: g[1], h: 620 } });
+
+/** One little extra that floats near the character: `x`/`y` in % of the picture, `a` = animation. */
+function Fx({ x, y, a, children, size = 22 }: { x: number; y: number; a: string; children: React.ReactNode; size?: number }) {
+  return <span className="absolute select-none leading-none drop-shadow" style={{ left: `${x}%`, top: `${y}%`, fontSize: size, animation: a }}>{children}</span>;
+}
+
+/** Each slide: its own action picture, a small move and a tiny extra. */
+const SLIDES: { title: string; art: React.ReactNode; move: KidMove; kid: KidArt; fx: React.ReactNode }[] = [
+  { title: "Welcome to Waterdrop! Your water cans, counted for you.", art: <ArtFill />, move: "nod", kid: kid([boy1, 586], [girl1, 611]),
+    fx: <><Fx x={70} y={20} a="wd-x-rise 2.4s ease-out 1s infinite">💧</Fx><Fx x={84} y={34} size={16} a="wd-x-rise 2.4s ease-out 1.8s infinite">💧</Fx></> },
+  { title: "When your cans run low, we order a refill for you.", art: <ArtLow />, move: "wiggle", kid: kid([boy2, 643], [girl2, 583]),
+    fx: <Fx x={40} y={-14} a="wd-x-ping 2.2s ease-in-out 1s infinite">🔔</Fx> },
+  { title: "Confirm every delivery with one tap. Only cans you get are billed.", art: <ArtConfirm />, move: "hop", kid: kid([boy3, 562], [girl3, 529]),
+    fx: <><Fx x={4} y={8} a="wd-x-twinkle 1.8s ease-in-out 1s infinite">✨</Fx><Fx x={86} y={44} size={16} a="wd-x-twinkle 1.8s ease-in-out 1.9s infinite">✨</Fx></> },
+  { title: "Your monthly bill is always right. Pay when you are ready.", art: <ArtBill />, move: "sway", kid: kid([boy4, 484], [girl4, 448]),
+    fx: <Fx x={86} y={6} a="wd-x-bob 2s ease-in-out .8s infinite both"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 text-lg font-black text-white shadow">₹</span></Fx> },
+  { title: "Family, shop or company: everyone orders water from one account.", art: <ArtTeam />, move: "jump", kid: kid([boy5, 489], [girl5, 525]),
+    fx: <><Fx x={80} y={4} a="wd-x-rise 2.6s ease-out 1s infinite">❤️</Fx><Fx x={6} y={30} size={16} a="wd-x-rise 2.6s ease-out 2s infinite">❤️</Fx></> },
 ];
 
 /**
@@ -177,7 +200,7 @@ export default function Intro() {
         <h1 key={`t${step}`} className="mt-6 text-center text-[1.55rem] font-bold leading-snug" style={{ animation: "wd-welcome-up .45s ease-out both" }}>{tr(slide.title)}</h1>
         <div key={`a${step}`} className="flex min-h-0 flex-1 origin-center scale-[0.82] items-center justify-center"
           style={{ animation: `${dir.current > 0 ? "wd-i-in-r" : "wd-i-in-l"} .45s cubic-bezier(0.22,1,0.36,1) both` }}>{slide.art}</div>
-        <LeaningKid key={`k${step}`} width={170} move={slide.move} art={slide.kid}>
+        <LeaningKid key={`k${step}`} height={190} move={slide.move} art={slide.kid} accent={slide.fx}>
           <p className="text-sm font-semibold text-primary">{last ? tr("Ready? Let's start!") : tr("Tap to continue")} →</p>
         </LeaningKid>
       </div>
