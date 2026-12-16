@@ -200,14 +200,14 @@ export default function Intro() {
         <h1 key={`t${step}`} className="mt-6 text-center text-[1.55rem] font-bold leading-snug" style={{ animation: "wd-welcome-up .45s ease-out both" }}>{tr(slide.title)}</h1>
         <div key={`a${step}`} className="flex min-h-0 flex-1 origin-center scale-[0.82] items-center justify-center"
           style={{ animation: `${dir.current > 0 ? "wd-i-in-r" : "wd-i-in-l"} .45s cubic-bezier(0.22,1,0.36,1) both` }}>{slide.art}</div>
-        <LeaningKid key={`k${step}`} height={190} move={slide.move} art={slide.kid} accent={slide.fx}>
-          <p className="text-sm font-semibold text-primary">{last ? tr("Ready? Let's start!") : tr("Tap to continue")} →</p>
+        <LeaningKid key={`k${step}`} height={190} move={slide.move} art={slide.kid} accent={slide.fx}
+          card={last ? (
+            <button type="button" data-testid="intro-next" onClick={(e) => { e.stopPropagation(); go(n); }}
+              className="h-14 w-full rounded-2xl bg-[var(--ink)] text-lg font-bold text-white shadow-xl active:scale-[0.99]">{tr("Start now")} →</button>
+          ) : undefined}>
+          <p className="text-sm font-semibold text-primary">{tr("Tap to continue")} →</p>
         </LeaningKid>
       </div>
-      {last && (
-        <button type="button" data-testid="intro-next" onClick={() => go(n)} style={{ animation: "wd-welcome-up .5s .4s ease-out both" }}
-          className="mt-4 h-14 w-full rounded-2xl bg-[var(--ink)] text-lg font-bold text-white shadow-lg">{tr("Start now")} →</button>
-      )}
     </Backdrop>
   );
 }

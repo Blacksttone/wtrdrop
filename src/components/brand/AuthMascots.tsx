@@ -53,8 +53,10 @@ const MOVE: Record<KidMove, string> = {
  * `art` = a slide's own action picture (falls back to the leaning pose);
  * `move` = how the character moves; `accent` = little extras that float around the character.
  */
-export function LeaningKid({ width = 300, height, children, delay = 0, art: override, move = "breathe", accent }: {
+export function LeaningKid({ width = 300, height, children, delay = 0, art: override, move = "breathe", accent, card }: {
   width?: number; height?: number; children?: React.ReactNode; delay?: number; move?: KidMove; accent?: React.ReactNode;
+  /** Replace the white card (e.g. with a button the character stands on). */
+  card?: React.ReactNode;
   art?: Partial<Record<"boy" | "girl", { src: string; w: number; h: number }>>;
 }) {
   const look = useLook();
@@ -68,7 +70,8 @@ export function LeaningKid({ width = 300, height, children, delay = 0, art: over
             animation: `wd-i-pop .6s cubic-bezier(0.22,1,0.36,1) ${delay}s both, ${MOVE[move]} ${delay + 0.6}s infinite` }} />
         {accent && <div aria-hidden className="pointer-events-none absolute inset-0">{accent}</div>}
       </div>
-      <div className="relative z-10 -mt-3 rounded-[1.6rem] bg-white px-5 pb-4 pt-5 text-center text-slate-900 shadow-xl">{children}</div>
+      {card ? <div className="relative z-10 -mt-3">{card}</div>
+        : <div className="relative z-10 -mt-3 rounded-[1.6rem] bg-white px-5 pb-4 pt-5 text-center text-slate-900 shadow-xl">{children}</div>}
     </div>
   );
 }
