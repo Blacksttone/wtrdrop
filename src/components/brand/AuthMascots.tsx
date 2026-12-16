@@ -40,14 +40,28 @@ export function AuthHero() {
  * The chosen boy / girl leaning on a small white card (intro screens).
  * `width` = max picture width in px; the card holds `children` (a title or a hint).
  */
-export function LeaningKid({ width = 300, children, delay = 0 }: { width?: number; children?: React.ReactNode; delay?: number }) {
+export type KidMove = "breathe" | "hop" | "wiggle" | "nod" | "sway" | "jump";
+const MOVE: Record<KidMove, string> = {
+  breathe: "wd-i-breathe 3.6s ease-in-out", hop: "wd-k-hop 1.6s ease-in-out", wiggle: "wd-k-wiggle 1.8s ease-in-out",
+  nod: "wd-k-nod 1.5s ease-in-out", sway: "wd-k-sway 2.6s ease-in-out", jump: "wd-k-jump 1.9s ease-in-out",
+};
+
+/**
+ * The chosen boy / girl leaning on a small white card (intro screens).
+ * `width` = max picture width in px; `art` = a slide's own action picture (falls back to the leaning pose);
+ * `move` = how the character moves on this screen.
+ */
+export function LeaningKid({ width = 300, children, delay = 0, art: override, move = "breathe" }: {
+  width?: number; children?: React.ReactNode; delay?: number; move?: KidMove;
+  art?: Partial<Record<"boy" | "girl", { src: string; w: number; h: number }>>;
+}) {
   const look = useLook();
-  const art = LOOK_ART[look];
+  const art = override?.[look] ?? LOOK_ART[look];
   return (
     <div className="mx-auto w-full" style={{ maxWidth: width + 40 }}>
-      <img key={look} src={art.src} alt="" width={art.w} height={art.h} draggable={false}
+      <img key={`${look}-${art.src}-${move}`} src={art.src} alt="" width={art.w} height={art.h} draggable={false}
         className="relative z-20 mx-auto block select-none" style={{ width, maxWidth: "100%", transformOrigin: "50% 100%",
-          animation: `wd-i-pop .6s cubic-bezier(0.22,1,0.36,1) ${delay}s both, wd-i-breathe 3.6s ease-in-out ${delay + 0.6}s infinite` }} />
+          animation: `wd-i-pop .6s cubic-bezier(0.22,1,0.36,1) ${delay}s both, ${MOVE[move]} ${delay + 0.6}s infinite` }} />
       <div className="relative z-10 -mt-3 rounded-[1.6rem] bg-white px-5 pb-4 pt-5 text-center text-slate-900 shadow-xl">{children}</div>
     </div>
   );

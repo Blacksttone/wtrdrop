@@ -18,6 +18,7 @@ import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
 import { listenForAuthLinks } from "./lib/authFlow";
 import { IosInstallHint } from "./components/layout/IosInstallHint";
+import { PermissionsGate } from "./components/layout/PermissionsGate";
 import { toast } from "sonner";
 import { enablePush } from "./lib/push";
 import { useLang } from "@/i18n";
@@ -219,6 +220,7 @@ export default function App() {
       {isNativeApp && !isPlayBuild && <UpdatePrompt />}
       <WelcomeSplash />
       <IosInstallHint />
+      <PermissionsGate />
       <Routes>
         <Route path="/" element={isNativeApp ? <Navigate to="/home" replace /> : <HomeOrLanding />} />
         <Route path="/start" element={<Intro />} />

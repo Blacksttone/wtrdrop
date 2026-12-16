@@ -8,7 +8,7 @@ import { ArtBill, ArtConfirm, ArtFill, ArtLow, ArtTeam } from "./IntroArt";
 import { cn } from "@/lib/utils";
 import { langChosen, setLang, tr, useLang, type Lang } from "@/i18n";
 import { GoogleButton } from "./AuthPages";
-import { LeaningKid } from "@/components/brand/AuthMascots";
+import { LeaningKid, type KidMove } from "@/components/brand/AuthMascots";
 
 const DONE_KEY = "wd-intro-done";
 
@@ -31,12 +31,13 @@ function Backdrop({ children }: { children: React.ReactNode }) {
   );
 }
 
-const SLIDES: { title: string; art: React.ReactNode }[] = [
-  { title: "Welcome to Waterdrop! Your water cans, counted for you.", art: <ArtFill /> },
-  { title: "When your cans run low, we order a refill for you.", art: <ArtLow /> },
-  { title: "Confirm every delivery with one tap. Only cans you get are billed.", art: <ArtConfirm /> },
-  { title: "Your monthly bill is always right. Pay when you are ready.", art: <ArtBill /> },
-  { title: "Family, shop or company: everyone orders water from one account.", art: <ArtTeam /> },
+/** Each slide: its own move for the character (and, when ready, its own action picture in `kid`). */
+const SLIDES: { title: string; art: React.ReactNode; move: KidMove; kid?: React.ComponentProps<typeof LeaningKid>["art"] }[] = [
+  { title: "Welcome to Waterdrop! Your water cans, counted for you.", art: <ArtFill /> , move: "hop" },
+  { title: "When your cans run low, we order a refill for you.", art: <ArtLow /> , move: "wiggle" },
+  { title: "Confirm every delivery with one tap. Only cans you get are billed.", art: <ArtConfirm /> , move: "nod" },
+  { title: "Your monthly bill is always right. Pay when you are ready.", art: <ArtBill /> , move: "sway" },
+  { title: "Family, shop or company: everyone orders water from one account.", art: <ArtTeam /> , move: "jump" },
 ];
 
 /**
@@ -176,7 +177,7 @@ export default function Intro() {
         <h1 key={`t${step}`} className="mt-6 text-center text-[1.55rem] font-bold leading-snug" style={{ animation: "wd-welcome-up .45s ease-out both" }}>{tr(slide.title)}</h1>
         <div key={`a${step}`} className="flex min-h-0 flex-1 origin-center scale-[0.82] items-center justify-center"
           style={{ animation: `${dir.current > 0 ? "wd-i-in-r" : "wd-i-in-l"} .45s cubic-bezier(0.22,1,0.36,1) both` }}>{slide.art}</div>
-        <LeaningKid width={170}>
+        <LeaningKid key={`k${step}`} width={170} move={slide.move} art={slide.kid}>
           <p className="text-sm font-semibold text-primary">{last ? tr("Ready? Let's start!") : tr("Tap to continue")} →</p>
         </LeaningKid>
       </div>
