@@ -1,6 +1,7 @@
 import { TrialBanner } from "@/components/water/TrialBanner";
 import { TodayPlan } from "@/components/water/TodayPlan";
 import { RecordDeliveryDialog } from "./dialogs";
+import { CustomerSearch } from "./CustomerSearch";
 import { Avatar } from "@/components/ui/avatar";
 import { orderedByText } from "@/lib/orderedBy";
 import { SupplierBillPopup } from "@/components/water/BillPopup";
@@ -131,6 +132,7 @@ export default function SupplierOrders() {
     <div>
       <SupplierBillPopup />
       <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
+      <CustomerSearch qrScanned={qrScanned.data} />
       {(supplierRole === "owner" || supplierRole === "manager") && <div className="mb-4"><TrialBanner role="supplier" /></div>}
       <TodayPlan />
       {supplier.owner_id === profile?.id && !supplier.cashfree_vendor_id && (

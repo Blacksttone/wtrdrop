@@ -1021,4 +1021,11 @@ export const ta: Record<string, string> = {
   "Required": "அவசியம்",
   "Allow the required ones to continue": "தொடர அவசியமானவற்றை அனுமதிக்கவும்",
   "Skip for now": "இப்போது தவிர்",
+  "Search name, phone or area": "பெயர், போன் அல்லது பகுதி தேடு",
+  "No customer found": "வாடிக்கையாளர் இல்லை",
+  "Deliver": "டெலிவரி",
+  "Has": "உள்ளது",
+  "Order": "ஆர்டர்",
+  "Clear": "அழி",
+  "Loading…": "ஏற்றுகிறது…",
 };
