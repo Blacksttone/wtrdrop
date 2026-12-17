@@ -1,3 +1,4 @@
+import { waNumber } from "@/lib/reminder";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
@@ -31,7 +32,7 @@ export function useSupplierContact(supplierId: string | null | undefined) {
 
 const digits = (phone: string) => phone.replace(/[^\d+]/g, "");
 /** WhatsApp needs the country code; Indian 10-digit numbers get 91. */
-const waNumber = (phone: string) => { const d = phone.replace(/\D/g, ""); return d.length === 10 ? `91${d}` : d; };
+
 
 export function callSupplier(phone: string) { openExternal(`tel:${digits(phone)}`); }
 

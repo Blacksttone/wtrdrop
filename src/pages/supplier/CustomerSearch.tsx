@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 import { cansWord, tr } from "@/i18n";
 import type { CustomerListRow, Order } from "@/types/db";
 import { RecordDeliveryDialog, useCustomerList } from "./dialogs";
+import { RemindButton } from "@/components/water/RemindButton";
+import { formatMoney } from "@/lib/format";
+import { VoiceButton } from "@/components/water/VoiceButton";
 
 const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 const digits = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "");
@@ -30,6 +33,19 @@ export function searchCustomers(list: CustomerListRow[], text: string, max = 8):
   };
   return list.map((c) => ({ c, s: score(c) })).filter((x) => x.s >= 0)
     .sort((a, b) => a.s - b.s || a.c.customer_name.localeCompare(b.c.customer_name)).slice(0, max).map((x) => x.c);
+}
+
+/** Customers whose QR sticker has been scanned once: from then on, deliveries go through the scan. */
+export function useQrScanned() {
+  const supplier = useSupplier();
+  return useQuery({
+    queryKey: ["qr-verified", supplier.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("customers").select("id").eq("supplier_id", supplier.id).not("qr_verified_at", "is", null);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => r.id as string));
+    },
+  });
 }
 
 const LEVEL_DOT: Record<string, string> = { ok: "bg-stock-ok", low: "bg-amber-500", critical: "bg-red-500" };
@@ -74,11 +90,14 @@ export function CustomerSearch({ qrScanned }: { qrScanned?: Set<string> }) {
         <input type="text" inputMode="search" autoComplete="off" enterKeyHint="search" value={text} data-testid="customer-search"
           onChange={(e) => setText(e.target.value)} onFocus={() => setFocus(true)} onBlur={() => window.setTimeout(() => setFocus(false), 150)}
           placeholder={tr("Search name, phone or area")}
-          className="h-12 w-full rounded-full border bg-card pl-12 pr-11 text-base shadow-sm outline-none ring-primary/30 placeholder:text-muted-foreground focus:border-primary focus:ring-4" />
-        {text && (
-          <button type="button" aria-label={tr("Clear")} onMouseDown={(e) => e.preventDefault()} onClick={() => setText("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>
-        )}
+          className="h-12 w-full rounded-full border bg-card pl-12 pr-20 text-base shadow-sm outline-none ring-primary/30 placeholder:text-muted-foreground focus:border-primary focus:ring-4" />
+        <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center">
+          {text && (
+            <button type="button" aria-label={tr("Clear")} onMouseDown={(e) => e.preventDefault()} onClick={() => setText("")}
+              className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>
+          )}
+          <VoiceButton onText={(t) => { setText(t); setFocus(true); }} />
+        </div>
       </div>
       {showList && (
         <div className="absolute inset-x-0 top-[calc(100%+6px)] max-h-[60vh] overflow-y-auto rounded-2xl border bg-card p-1.5 shadow-xl" role="listbox" data-testid="customer-search-results">
@@ -103,6 +122,8 @@ export function CustomerSearch({ qrScanned }: { qrScanned?: Set<string> }) {
                       <span className="text-muted-foreground">{tr("Has")} {c.current_stock} {cansWord(c.current_stock)}</span>
                       {o && <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">{tr("Order")}: {o.quantity} {cansWord(o.quantity)}</span>}
                       {c.blocked && <span className="font-semibold text-red-600">{tr("Blocked")}</span>}
+                      {Number(c.balance) > 0 && <span className="font-semibold text-amber-700">{tr("Due")} {formatMoney(c.balance)}</span>}
+                      <RemindButton compact customer={c} due={c.balance} />
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-center text-[11px] font-semibold text-primary">
@@ -117,7 +138,7 @@ export function CustomerSearch({ qrScanned }: { qrScanned?: Set<string> }) {
       )}
       {deliver && (
         <RecordDeliveryDialog customerId={deliver.customerId}
-          order={deliver.order ? { id: deliver.order.id, customer_id: deliver.order.customer_id, quantity: deliver.order.quantity } : undefined}
+          order={deliver.order ? { id: deliver.order.id, customer_id: deliver.order.customer_id, quantity: deliver.order.quantity, status: deliver.order.status } : undefined}
           onClose={() => { setDeliver(null); setText(""); }} />
       )}
     </div>

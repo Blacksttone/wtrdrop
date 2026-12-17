@@ -17,6 +17,7 @@ import { useOrderItems, useProducts } from "@/lib/products";
 import { rpc, supabase } from "@/lib/supabase";
 import type { Customer, Delivery, Order } from "@/types/db";
 import { ScanCustomer } from "./Profile";
+import { CashField, saveCash } from "@/components/water/CashField";
 import { pl, tr } from "@/i18n";
 
 const OPEN = ["pending", "accepted", "preparing", "out_for_delivery"];
@@ -77,7 +78,8 @@ export default function ScanDelivery() {
   const [empty, setEmpty] = React.useState<number | null>(null);
   const [cases, setCases] = React.useState<Record<string, number>>({});
   const [busy, setBusy] = React.useState(false);
-  const [done, setDone] = React.useState<{ full: number; empty: number } | null>(null);
+  const [cash, setCash] = React.useState("");
+  const [done, setDone] = React.useState<{ full: number; empty: number; cash?: number } | null>(null);
 
   const c = customer.data;
   // First real scan of this customer's sticker: from now on, deliveries for them go through the scan.
@@ -108,8 +110,11 @@ export default function ScanDelivery() {
         const n = caseN(p.id);
         if (n > 0) await rpc("record_product_sale", { p_customer_id: c.id, p_product_id: p.id, p_quantity: n, p_order_id: o?.id ?? null, p_date: todayISO() });
       }
+      // The delivery is saved; a cash problem must not lose it.
+      let paid = 0;
+      try { paid = await saveCash(c.id, cash); } catch (e) { toast.error(`${tr("Delivery saved, but the cash was not:")} ${errorMessage(e)}`); }
       qc.invalidateQueries();
-      setDone({ full: fullN, empty: emptyN });
+      setDone({ full: fullN, empty: emptyN, cash: paid });
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -149,7 +154,7 @@ export default function ScanDelivery() {
       <div className="mx-auto max-w-md space-y-4 text-center">
         <CheckCircle2 className="mx-auto h-16 w-16 text-stock-ok" />
         <h1 className="text-2xl font-extrabold">{tr("Saved for")}{" "}{c.customer_name}</h1>
-        <p className="text-muted-foreground"><b className="text-foreground">{done.full}</b>{" "}{tr("full can")}{pl(done.full)}{" "}{tr("given ·")}{" "}<b className="text-foreground">{done.empty}</b>{" "}{tr("empty taken back.")}
+        <p className="text-muted-foreground"><b className="text-foreground">{done.full}</b>{" "}{tr("full can")}{pl(done.full)}{" "}{tr("given ·")}{" "}<b className="text-foreground">{done.empty}</b>{" "}{tr("empty taken back.")}{done.cash ? <> · <b className="text-foreground">₹{done.cash}</b>{" "}{tr("cash")}</> : null}
           {c.user_id || c.account_id ? tr(" The customer is asked to confirm in their app.") : ""}</p>
         <ScanCustomer onOpen={(cid) => navigate(`/supplier/scan/${cid}`, { replace: true, state: { scannedId: cid } })} label={tr("Scan next customer")} size="xl" variant="default" className="w-full" />
         <Button variant="outline" className="w-full" asChild><Link to="/supplier/orders"><ClipboardList />{" "}{tr("Back to orders")}</Link></Button>
@@ -194,6 +199,7 @@ export default function ScanDelivery() {
         </div>
       ))}
 
+      <CashField value={cash} onChange={setCash} due={list.data?.find((x: CustomerListRow) => x.id === c.id)?.balance} />
       <Button size="xl" className="w-full" loading={busy} disabled={fullN === 0 && emptyN === 0} onClick={save}><CheckCircle2 />{" "}{tr("Save delivery")}</Button>
       <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}><ScanLine />{" "}{tr("Cancel")}</Button>
     </div>

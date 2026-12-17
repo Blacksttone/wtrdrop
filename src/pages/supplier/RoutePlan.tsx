@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Crosshair, Navigation, Printer, Route as RouteIcon, Truck } from "lucide-react";
+import { Crosshair, Navigation, Phone, Printer, Route as RouteIcon, ScanLine, Truck } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { RecordDeliveryDialog } from "./dialogs";
+import { useQrScanned } from "./CustomerSearch";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -127,6 +130,10 @@ export default function RoutePlan() {
   const stops = React.useMemo(() => nearestNeighbourRoute(located, start), [located.map((s) => s.id).join(), start]); // eslint-disable-line react-hooks/exhaustive-deps
   const km = routeDistanceKm(stops, start);
   const legs = googleMapsRouteUrls(stops);
+  const qr = useQrScanned();
+  const navigate = useNavigate();
+  const [delivering, setDelivering] = React.useState<Order | null>(null);
+  const deliver = (o: Order) => (qr.data?.has(o.customer_id) ? navigate(`/supplier/scan/${o.customer_id}`) : setDelivering(o));
 
   const locate = async () => {
     setLocating(true);
@@ -178,15 +185,27 @@ export default function RoutePlan() {
                     <p className="truncate text-xs text-muted-foreground">{s.order.customers?.address}</p>
                   </div>
                   <span className="text-lg font-extrabold">{s.order.quantity}<span className="text-xs font-medium text-muted-foreground"> cans</span></span>
-                </CardContent></Card>
+                </CardContent>
+                <div className="flex gap-2 border-t px-3 py-2 print:hidden">
+                  <Button size="sm" className="flex-1" data-testid="route-deliver" onClick={() => deliver(s.order)}>{qr.data?.has(s.order.customer_id) ? <ScanLine /> : <Truck />} Deliver</Button>
+                  {s.order.customers?.phone && <Button size="sm" variant="outline" aria-label="Call" onClick={() => openExternal(`tel:${s.order.customers!.phone}`)}><Phone /></Button>}
+                  <Button size="sm" variant="outline" aria-label="Directions" onClick={() => openExternal(`https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}`)}><Navigation /></Button>
+                </div></Card>
               </li>
             ))}
           </ol>
+          {delivering && <RecordDeliveryDialog order={{ id: delivering.id, customer_id: delivering.customer_id, quantity: delivering.quantity, status: delivering.status }} onClose={() => setDelivering(null)} />}
           {missing.length > 0 && (
             <Card><CardContent className="p-4 text-sm">
               <p className="font-semibold">{missing.length} order{missing.length === 1 ? "" : "s"} without a saved location</p>
-              <ul className="mt-2 space-y-1">
-                {missing.map((o) => <li key={o.id}><Link className="text-primary underline" to={`/supplier/customers/${o.customer_id}`}>{o.customers?.customer_name}</Link> · {o.quantity} cans · {o.customers?.address}</li>)}
+              <ul className="mt-2 space-y-2">
+                {missing.map((o) => (
+                  <li key={o.id} className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1"><Link className="text-primary underline" to={`/supplier/customers/${o.customer_id}`}>{o.customers?.customer_name}</Link> · {o.quantity} cans · {o.customers?.address}</span>
+                    {o.customers?.phone && <Button size="sm" variant="outline" aria-label="Call" className="print:hidden" onClick={() => openExternal(`tel:${o.customers!.phone}`)}><Phone /></Button>}
+                    <Button size="sm" className="print:hidden" data-testid="route-deliver" onClick={() => deliver(o)}>{qr.data?.has(o.customer_id) ? <ScanLine /> : <Truck />} Deliver</Button>
+                  </li>
+                ))}
               </ul>
             </CardContent></Card>
           )}

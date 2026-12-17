@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Truck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Route as RouteIcon, Truck } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,10 @@ export function TodayPlan() {
       <CardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="font-bold">{tr("Today's water plan")}</p>
-          <Button size="sm" onClick={() => setLoading(true)} data-testid="add-load"><Truck />{" "}{tr("Add load")}</Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" asChild><Link to="/supplier/route" data-testid="open-route"><RouteIcon />{" "}{tr("Route")}</Link></Button>
+            <Button size="sm" onClick={() => setLoading(true)} data-testid="add-load"><Truck />{" "}{tr("Add load")}</Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2">

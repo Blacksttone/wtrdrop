@@ -1,3 +1,4 @@
+import { RemindButton } from "@/components/water/RemindButton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Boxes, FileMinus, Lock, Package, Pencil, Truck, Unlock, Wallet } from "lucide-react";
 import * as React from "react";
@@ -141,6 +142,7 @@ export default function CustomerDetail() {
           {!!products.data?.length && <Button variant="outline" onClick={() => setDialog("bottles")}><Package /> Bottle cases</Button>}
           {canManage && <>
             <Button variant="outline" onClick={() => setDialog("payment")}><Wallet /> Payment</Button>
+            <RemindButton customer={c} due={summary.data?.outstanding_balance} />
             <Button variant="outline" onClick={() => setDialog("movement")}><Boxes /> Stock movement</Button>
             <Button variant="outline" onClick={() => setDialog("credit")}><FileMinus /> Credit note</Button>
             {c.blocked_at

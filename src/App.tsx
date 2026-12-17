@@ -1,5 +1,5 @@
 import {
-  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon, MessageSquareWarning, Lightbulb,
+  Activity, BarChart3, Boxes, Building2, ClipboardList, CreditCard, FileText, LayoutDashboard, Package, Settings, Smartphone, Truck, UserCog, Users, Receipt, Wallet, Map as MapIcon, QrCode, Route as RouteIcon, MessageSquareWarning, Lightbulb, CalendarCheck, Recycle,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef } from "react";
@@ -76,6 +76,8 @@ const AdminEarnings = lazy(() => import("./pages/admin/Earnings"));
 const WaterdropBill = lazy(() => import("./pages/supplier/WaterdropBill"));
 const SupplierProfile = lazy(() => import("./pages/supplier/Profile"));
 const RoutePlan = lazy(() => import("./pages/supplier/RoutePlan"));
+const MyDay = lazy(() => import("./pages/supplier/MyDay"));
+const Empties = lazy(() => import("./pages/supplier/Empties"));
 const ScanDelivery = lazy(() => import("./pages/supplier/ScanDelivery"));
 const SupplierInsights = lazy(() => import("./pages/supplier/Insights"));
 const CustomerQr = lazy(() => import("./pages/public/CustomerQr"));
@@ -93,6 +95,8 @@ const supplierNav: (NavItem & { roles: Role[] })[] = [
   { to: "/supplier/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL },
   { to: "/supplier/customers", label: "Customers", icon: Users, roles: ALL },
   { to: "/supplier/route", label: "Today's route", icon: RouteIcon, roles: ALL },
+  { to: "/supplier/my-day", label: "My day", icon: CalendarCheck, roles: ALL },
+  { to: "/supplier/empties", label: "Empty cans to collect", icon: Recycle, roles: ALL },
   { to: "/supplier/map", label: "Map", icon: MapIcon, roles: ALL },
   { to: "/supplier/feedback", label: "Complaints & ratings", icon: MessageSquareWarning, roles: ALL },
   { to: "/supplier/deliveries", label: "Deliveries", icon: Truck, roles: ALL },
@@ -278,6 +282,8 @@ export default function App() {
               <Route path="orders" element={<SupplierOrders />} />
               <Route path="profile" element={<SupplierProfile />} />
               <Route path="route" element={<RoutePlan />} />
+              <Route path="my-day" element={<MyDay />} />
+              <Route path="empties" element={<Empties />} />
               <Route path="feedback" element={<SupplierFeedback />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="map" element={<CustomerMap />} />

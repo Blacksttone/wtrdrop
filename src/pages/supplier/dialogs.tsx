@@ -10,6 +10,8 @@ import { rpc } from "@/lib/supabase";
 import type { CustomerListRow, Delivery } from "@/types/db";
 import { useSupplier } from "@/auth/AuthProvider";
 import { useOrderItems, useProducts } from "@/lib/products";
+import { CashField, saveCash } from "@/components/water/CashField";
+import { toast } from "sonner";
 
 export const useCustomerList = () =>
   useQuery({ queryKey: ["supplier-customers"], queryFn: () => rpc<CustomerListRow[]>("list_supplier_customers") });
@@ -22,7 +24,7 @@ const useInvalidateAll = () => {
 export function RecordDeliveryDialog({ onClose, customerId, order }: {
   onClose: () => void;
   customerId?: string;
-  order?: { id: string; customer_id: string; quantity: number };
+  order?: { id: string; customer_id: string; quantity: number; status?: string };
 }) {
   const customers = useCustomerList();
   const invalidate = useInvalidateAll();
@@ -32,6 +34,7 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
   const [date, setDate] = React.useState(todayISO());
   const [notes, setNotes] = React.useState("");
   const [empty, setEmpty] = React.useState<string | null>(null); // null = same as delivered
+  const [cash, setCash] = React.useState("");
   const emptyValue = empty ?? actual;
   const selected = customers.data?.find((c) => c.id === cid);
   const supplier = useSupplier();
@@ -45,6 +48,10 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
         p_customer_id: cid, p_expected_quantity: Number(expected), p_actual_quantity: Number(actual),
         p_delivery_date: date, p_order_id: order?.id ?? null, p_notes: notes || null,
       };
+      // Delivering a still-pending order (from search or the route): accept it first, like the QR scan does.
+      if (order?.status === "pending") {
+        await rpc("update_order_status", { p_order_id: order.id, p_status: "accepted", p_scheduled_date: todayISO(), p_reason: null });
+      }
       let d: Delivery;
       try {
         d = await rpc<Delivery>("record_delivery", { ...args, p_empty_cans: Number(emptyValue) || 0 });
@@ -57,6 +64,9 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
         const n = Number(caseValue(p.id));
         if (n > 0) await rpc("record_product_sale", { p_customer_id: cid, p_product_id: p.id, p_quantity: n, p_order_id: order?.id ?? null, p_date: date });
       }
+      // The delivery is saved; a cash problem must not lose it.
+      try { const paid = await saveCash(cid, cash); if (paid) toast.success(`₹${paid} cash saved`); }
+      catch (e) { toast.error(`Delivery saved, but the cash was not: ${(e as Error).message}`); }
       return d;
     },
     {
@@ -98,6 +108,7 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
               ))}
             </div>
           )}
+          {date === todayISO() && <CashField value={cash} onChange={setCash} due={selected?.balance} />}
           <Field label="Delivery date" htmlFor="dd"><Input id="dd" type="date" max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Notes (optional)" htmlFor="nt"><Input id="nt" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
           {selected && !selected.has_app && <p className="rounded-lg bg-secondary p-3 text-xs">{selected.customer_name} has no app account, so this delivery will be confirmed on their behalf and flagged as supplier-confirmed.</p>}
