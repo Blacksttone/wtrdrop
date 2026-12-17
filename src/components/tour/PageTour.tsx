@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
+import { setOverlay, whenOff } from "@/lib/overlayBus";
 
 export interface TourStep {
   /** `data-tour` value of the element to point at; leave out for a centred card. */
@@ -51,18 +52,26 @@ export function PageTour({ id, steps, delay = 700 }: { id: string; steps: TourSt
 
   React.useEffect(() => {
     if (seen(id) || !toursAllowed()) return;
+    let cancelWait = () => {};
     const t = window.setTimeout(() => {
-      // Only the steps whose thing is on screen for this person (e.g. "your places" needs 2+ places).
-      const shown = steps.filter((s) => !s.target || findTarget(s.target));
-      if (!shown.length) return;
-      setList(shown);
-      setI(0);
+      // Never on top of the permissions screen: start once it is closed.
+      cancelWait = whenOff("gate", () => {
+        // Only the steps whose thing is on screen for this person (e.g. "your places" needs 2+ places).
+        const shown = steps.filter((s) => !s.target || findTarget(s.target));
+        if (!shown.length) return;
+        setOverlay("tour", true);
+        setList(shown);
+        setI(0);
+      });
     }, delay);
-    return () => window.clearTimeout(t);
+    return () => { window.clearTimeout(t); cancelWait(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, delay]);
 
   const step = i == null ? null : list[i];
+  const running = i != null;
+  // Leaving the page mid-guide must not keep the permissions screen waiting.
+  React.useEffect(() => { if (running) return () => setOverlay("tour", false); }, [running]);
 
   React.useLayoutEffect(() => {
     if (!step) return;
@@ -90,6 +99,7 @@ export function PageTour({ id, steps, delay = 700 }: { id: string; steps: TourSt
   if (!step || i == null) return null;
   const finish = () => {
     markSeen(id);
+    setOverlay("tour", false);
     setClosing(true);
     window.setTimeout(() => { setI(null); setClosing(false); }, 260);
   };

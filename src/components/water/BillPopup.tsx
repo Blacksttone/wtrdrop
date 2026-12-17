@@ -7,12 +7,14 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatDate, formatMoney } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { tr } from "@/i18n";
+import { useOverlaysFree } from "@/lib/overlayBus";
 import type { Invoice, PlatformInvoice } from "@/types/db";
 
 /** Shows once a day per bill until it is paid. Storage may be blocked: then it shows each visit. */
 function useOncePerDay(key: string | null): [boolean, () => void] {
   const today = new Date().toISOString().slice(0, 10);
   const [open, setOpen] = React.useState(false);
+  const free = useOverlaysFree();
   React.useEffect(() => {
     if (!key) return;
     let seen: string | null = null;
@@ -23,7 +25,7 @@ function useOncePerDay(key: string | null): [boolean, () => void] {
     setOpen(false);
     try { if (key) localStorage.setItem(key, today); } catch { /* storage blocked */ }
   };
-  return [open, close];
+  return [open && free, close];
 }
 
 const Row = ({ k, v, bold }: { k: string; v: string; bold?: boolean }) => (

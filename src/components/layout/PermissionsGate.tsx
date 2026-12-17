@@ -11,6 +11,7 @@ import { isNativeApp } from "@/lib/native";
 import { openPopupSettings, popupStatus } from "@/lib/popup";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
+import { setOverlay, whenOff } from "@/lib/overlayBus";
 
 const DONE_KEY = "wd-perms-done";
 type Key = "notifications" | "overlay" | "location";
@@ -38,7 +39,19 @@ export function PermissionsGate() {
   const [open, setOpen] = React.useState(() => (isNativeApp || preview()) && !seen());
   const [st, setSt] = React.useState<State | null>(null);
   const isSupplier = !!supplier;
-  const active = open && !!session && !!profile;
+  const signedIn = open && !!session && !!profile;
+  // Let the page guide go first: wait a moment (guides start ~0.7 s after a page opens),
+  // then wait for any guide on screen to finish before showing this screen (claiming the screen
+  // at once, so a guide that is just about to start waits for us instead).
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    if (!signedIn) return;
+    let cancelWait = () => {};
+    const t = window.setTimeout(() => { cancelWait = whenOff("tour", () => { setOverlay("gate", true); setReady(true); }); }, 1600);
+    return () => { window.clearTimeout(t); cancelWait(); };
+  }, [signedIn]);
+  const active = signedIn && ready;
+  React.useEffect(() => { setOverlay("gate", active); return () => setOverlay("gate", false); }, [active]);
 
   const refresh = React.useCallback(async () => setSt(await readState()), []);
   React.useEffect(() => {

@@ -6,9 +6,15 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { isNativeApp } from "@/lib/native";
 import { openPopupSettings, popupStatus, type PopupStatus } from "@/lib/popup";
 import { tr } from "@/i18n";
+import { useOverlaysFree } from "@/lib/overlayBus";
 
 const LATER_KEY = "wd-popup-ask-later";
 const ASK_AGAIN_MS = 3 * 24 * 3600 * 1000;
+
+/** The first-run permissions screen asks for the same things: never ask twice before it is done. */
+function permsScreenPending() {
+  try { return localStorage.getItem("wd-perms-done") !== "1"; } catch { return false; }
+}
 
 function askedRecently() {
   try { return Date.now() - Number(localStorage.getItem(LATER_KEY) || 0) < ASK_AGAIN_MS; } catch { return false; }
@@ -22,6 +28,7 @@ function askedRecently() {
 export function PopupPermissionAsk() {
   const [st, setSt] = React.useState<PopupStatus | null>(null);
   const [open, setOpen] = React.useState(false);
+  const free = useOverlaysFree();
 
   const check = React.useCallback(async () => {
     const s = await popupStatus();
@@ -32,12 +39,12 @@ export function PopupPermissionAsk() {
 
   React.useEffect(() => {
     if (!isNativeApp) return;
-    check().then((s) => { if (s && !(s.notifications && s.overlay) && !askedRecently()) setOpen(true); });
+    check().then((s) => { if (s && !(s.notifications && s.overlay) && !askedRecently() && !permsScreenPending()) setOpen(true); });
     const h = App.addListener("appStateChange", ({ isActive }) => { if (isActive) check(); });
     return () => { h.then((x) => x.remove()).catch(() => {}); };
   }, [check]);
 
-  if (!open || !st) return null;
+  if (!open || !st || !free) return null;
   const later = () => { try { localStorage.setItem(LATER_KEY, String(Date.now())); } catch { /* ignore */ } setOpen(false); };
   const Row = ({ ok, icon, title, hint, which }: { ok: boolean; icon: React.ReactNode; title: string; hint: string; which: "notifications" | "fullScreen" | "overlay" }) => (
     <div className="flex items-center gap-3 rounded-xl border p-3">
