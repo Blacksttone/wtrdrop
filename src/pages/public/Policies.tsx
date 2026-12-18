@@ -66,6 +66,7 @@ function Privacy({ b }: { b: BusinessInfo }) {
           <li><b>Account details:</b> name, mobile number, email address and password (stored encrypted by our login provider).</li>
           <li><b>Delivery details:</b> address, delivery instructions, household or business type, number of people, and the water supplier you connect with.</li>
           <li><b>Location:</b> only when you tap “Save current location” (your delivery point), and, for supplier staff who switch “On duty”, their location every 2 minutes while the app is open, so nearby orders go to them. We do not track location in the background.</li>
+          <li><b>Microphone and camera:</b> the microphone is used only when a supplier taps the mic to search a customer by voice. Your phone's speech service turns the words into text; Waterdrop does not record or store any audio. The camera is used only to scan Waterdrop QR codes; no photos are saved unless you choose a profile photo.</li>
           <li><b>Water records:</b> orders, deliveries, cans in stock, usage, complaints and ratings, bills and payments.</li>
           <li><b>Device data:</b> a notification token so we can send alerts to your phone, and basic app version information.</li>
         </ul>
