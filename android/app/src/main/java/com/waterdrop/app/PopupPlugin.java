@@ -3,6 +3,9 @@ package com.waterdrop.app;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -55,6 +58,14 @@ public class PopupPlugin extends Plugin {
             ctx.startActivity(i);
         } catch (Exception e) {
             ctx.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+        // Some phones (Xiaomi, Oppo...) ignore the package and show every app: leave a hint over Settings.
+        final String hint = call.getString("hint");
+        if (hint != null && !hint.isEmpty()) {
+            final Context app = ctx.getApplicationContext();
+            final Handler h = new Handler(Looper.getMainLooper());
+            h.postDelayed(() -> Toast.makeText(app, hint, Toast.LENGTH_LONG).show(), 700);
+            h.postDelayed(() -> Toast.makeText(app, hint, Toast.LENGTH_LONG).show(), 4400);
         }
         call.resolve(new JSObject());
     }

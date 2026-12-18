@@ -11,6 +11,7 @@ import { isNativeApp } from "@/lib/native";
 import { openPopupSettings, popupStatus } from "@/lib/popup";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
+import { OverlayGuide } from "./OverlayGuide";
 import { setOverlay, whenOff } from "@/lib/overlayBus";
 
 const DONE_KEY = "wd-perms-done";
@@ -43,6 +44,7 @@ export function PermissionsGate() {
   const { session, supplier, profile } = useAuth();
   const look = useLook();
   const [skipped, setSkipped] = React.useState(false);
+  const [guide, setGuide] = React.useState(false);
   const [st, setSt] = React.useState<State | null>(null);
   const isSupplier = !!supplier;
   const signedIn = (isNativeApp || preview()) && !!session && !!profile;
@@ -90,7 +92,7 @@ export function PermissionsGate() {
       key: "overlay" as Key, icon: <Layers className="h-6 w-6" />, required: true,
       title: tr("Show pop-up over other apps"),
       why: tr("Confirm deliveries from a small pop-up, without opening the app."),
-      ask: () => openPopupSettings("overlay"),
+      ask: async () => setGuide(true),
     }]),
     {
       key: "location", icon: <MapPin className="h-6 w-6" />, required: false,
@@ -135,6 +137,10 @@ export function PermissionsGate() {
           {!allRequired && <button type="button" className="mt-2 w-full py-1 text-xs text-slate-400 underline" onClick={finish}>{tr("Skip for now")}</button>}
         </div>
       </div>
+      {guide && (
+        <OverlayGuide onClose={() => setGuide(false)}
+          onOpen={() => { setGuide(false); openPopupSettings("overlay", tr("Find Waterdrop in the list → tap it → turn the switch ON → press back")); }} />
+      )}
     </div>
   );
 }

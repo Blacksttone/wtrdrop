@@ -4,7 +4,7 @@ import { isNativeApp } from "./native";
 export interface PopupStatus { notifications: boolean; fullScreen: boolean; overlay: boolean }
 interface WdPopupPlugin {
   status(): Promise<PopupStatus>;
-  openSettings(o: { which: "fullScreen" | "overlay" | "notifications" }): Promise<void>;
+  openSettings(o: { which: "fullScreen" | "overlay" | "notifications"; hint?: string }): Promise<void>;
   setPrefs(o: { look?: string; lang?: string }): Promise<void>;
 }
 const WdPopup = registerPlugin<WdPopupPlugin>("WdPopup");
@@ -15,8 +15,9 @@ export async function popupStatus(): Promise<PopupStatus | null> {
   try { return await WdPopup.status(); } catch { return null; }
 }
 
-export async function openPopupSettings(which: "fullScreen" | "overlay" | "notifications") {
-  await WdPopup.openSettings({ which }).catch(() => {});
+/** `hint` is shown as a short message over the Settings screen (for phones that open a list of all apps). */
+export async function openPopupSettings(which: "fullScreen" | "overlay" | "notifications", hint?: string) {
+  await WdPopup.openSettings({ which, hint }).catch(() => {});
 }
 
 /** In-app link from a pop-up URL: com.waterdrop.app://popup?link=/app/deliveries%3Fconfirm%3D1 */
