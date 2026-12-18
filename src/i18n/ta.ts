@@ -1070,4 +1070,7 @@ export const ta: Record<string, string> = {
   "Settings will open. Do this there:": "Settings திறக்கும். அங்கே இதைச் செய்யவும்:",
   "Open settings": "Settings திற",
   "Find Waterdrop in the list → tap it → turn the switch ON → press back": "பட்டியலில் Waterdrop-ஐ கண்டுபிடி → தட்டு → சுவிட்சை ON செய் → Back அழுத்து",
+  "Watch: 3 quick steps": "பாருங்கள்: 3 எளிய படிகள்",
+  "Watch again": "மீண்டும் பார்",
+  "Play": "இயக்கு",
 };

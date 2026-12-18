@@ -141,8 +141,43 @@ html[data-look="girl"] .water-gradient { background-image: linear-gradient(135de
 @keyframes wd-x-twinkle { 0%, 100% { transform: scale(.5) rotate(0); opacity: 0; } 40% { transform: scale(1.1) rotate(20deg); opacity: 1; } 70% { transform: scale(.9) rotate(35deg); opacity: .9; } }
 @keyframes wd-x-bob { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-6px) rotate(6deg); } }
 
-/* Permission guide: tapping hand, switch turning on, back arrow */
-@keyframes wd-g-tap { 0%, 100% { transform: translate(0, 0); } 45% { transform: translate(-1px, -3px) scale(.88); } }
-@keyframes wd-g-track { 0%, 35% { background: rgba(255,255,255,.3); } 55%, 100% { background: hsl(var(--primary)); } }
-@keyframes wd-g-knob { 0%, 35% { left: 2px; } 55%, 100% { left: 14px; } }
-@keyframes wd-g-back { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
+/* Permission walkthrough "video" (10 s loop). Phone screen 162 x 290.
+   0-40% list scrolls, finger taps Waterdrop · 40-72% switch turns on · 72-100% back in the app. */
+@keyframes wd-v-scene1 { 0%, 38% { opacity: 1; } 41%, 100% { opacity: 0; } }
+@keyframes wd-v-scene2 { 0%, 38% { opacity: 0; transform: translateX(30px); } 42%, 70% { opacity: 1; transform: translateX(0); } 74%, 100% { opacity: 0; transform: translateX(0); } }
+@keyframes wd-v-scene3 { 0%, 71% { opacity: 0; transform: scale(.92); } 76%, 97% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes wd-v-scroll { 0%, 6% { transform: translateY(0); } 24%, 100% { transform: translateY(-150px); } }
+@keyframes wd-v-rowtap { 0%, 30% { box-shadow: none; } 32%, 38% { box-shadow: 0 0 0 2px hsl(var(--primary)); background: hsl(var(--primary) / .35); } 40%, 100% { box-shadow: none; } }
+@keyframes wd-v-track { 0%, 54% { background: rgba(255,255,255,.3); } 58%, 100% { background: hsl(var(--primary)); } }
+@keyframes wd-v-knob { 0%, 54% { left: 3px; } 58%, 100% { left: 17px; } }
+@keyframes wd-v-finger {
+  0% { left: 120px; top: 250px; opacity: 0; }
+  5% { opacity: 1; }
+  8% { left: 110px; top: 210px; }      /* swipe up */
+  20% { left: 112px; top: 120px; }
+  28% { left: 85px; top: 212px; }      /* to Waterdrop */
+  32% { left: 85px; top: 212px; transform: scale(.85); }
+  36% { left: 85px; top: 212px; transform: scale(1); }
+  46% { left: 120px; top: 140px; }
+  54% { left: 120px; top: 107px; transform: scale(1); }  /* to the switch */
+  57% { left: 120px; top: 107px; transform: scale(.85); }
+  60% { left: 120px; top: 107px; transform: scale(1); }
+  66% { left: 30px; top: 60px; }
+  69% { left: 10px; top: 22px; transform: scale(1); }     /* back arrow */
+  71% { left: 10px; top: 22px; transform: scale(.85); opacity: 1; }
+  76%, 100% { left: 10px; top: 22px; transform: scale(1); opacity: 0; }
+}
+@keyframes wd-v-ripple {
+  0%, 30% { left: 79px; top: 198px; opacity: 0; transform: scale(.3); }
+  32% { left: 79px; top: 198px; opacity: .8; transform: scale(.4); }
+  37% { left: 79px; top: 198px; opacity: 0; transform: scale(1.4); }
+  55% { left: 114px; top: 93px; opacity: 0; transform: scale(.3); }
+  57% { left: 114px; top: 93px; opacity: .8; transform: scale(.4); }
+  62%, 70% { left: 114px; top: 93px; opacity: 0; transform: scale(1.4); }
+  71% { left: 4px; top: 8px; opacity: .8; transform: scale(.4); }
+  76%, 100% { left: 4px; top: 8px; opacity: 0; transform: scale(1.4); }
+}
+@keyframes wd-v-progress { from { width: 0; } to { width: 100%; } }
+@keyframes wd-v-cap1 { 0%, 38% { opacity: 1; transform: translateY(0); } 41%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes wd-v-cap2 { 0%, 38% { opacity: 0; transform: translateY(6px); } 42%, 70% { opacity: 1; transform: translateY(0); } 73%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes wd-v-cap3 { 0%, 71% { opacity: 0; transform: translateY(6px); } 75%, 100% { opacity: 1; transform: translateY(0); } }
