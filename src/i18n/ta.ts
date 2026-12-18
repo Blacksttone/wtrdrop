@@ -1054,4 +1054,9 @@ export const ta: Record<string, string> = {
   "empty": "காலி",
   "Route": "வழித்தடம்",
   "place": "இடத்தில்",
+  "Update now": "இப்போது புதுப்பி",
+  "Google Play installs it in a moment. Your data stays safe.": "Google Play சில நொடிகளில் நிறுவும். உங்கள் தகவல் பாதுகாப்பாக இருக்கும்.",
+  "Update available": "புதிய பதிப்பு உள்ளது",
+  "You have version": "உங்களிடம் உள்ள பதிப்பு",
+  "New features and fixes. Update to get them.": "புதிய வசதிகளும் திருத்தங்களும். பெற புதுப்பிக்கவும்.",
 };

@@ -28,38 +28,51 @@ async function readState(): Promise<State> {
   return { notifications: !!p?.notifications, overlay: !!p?.overlay, location };
 }
 
+/** Notifications for everyone; customers also need the pop-up over other apps (delivery confirmation). */
+const missingRequired = (st: State, isSupplier: boolean) => !st.notifications || (!isSupplier && !st.overlay);
+/** Back after this long in the background counts as opening the app again: ask again. */
+const REOPEN_MS = 30 * 60 * 1000;
+
 /**
- * First screen after the first sign-in in the app: asks for the permissions Waterdrop needs,
- * one tap each. Notifications (all), pop-up over other apps (customers: delivery confirmation),
- * location (address / delivery route). Shown once; re-checks when coming back from Settings.
+ * Asks for the permissions Waterdrop needs, one tap each: notifications (all), pop-up over other
+ * apps (customers: delivery confirmation), location (address / delivery route).
+ * First open after sign-in: always. After that: every time the app is opened while a required one
+ * is still off ("Skip for now" hides it until the next open). Re-checks when coming back from Settings.
  */
 export function PermissionsGate() {
   const { session, supplier, profile } = useAuth();
   const look = useLook();
-  const [open, setOpen] = React.useState(() => (isNativeApp || preview()) && !seen());
+  const [skipped, setSkipped] = React.useState(false);
   const [st, setSt] = React.useState<State | null>(null);
   const isSupplier = !!supplier;
-  const signedIn = open && !!session && !!profile;
-  // Let the page guide go first: wait a moment (guides start ~0.7 s after a page opens),
-  // then wait for any guide on screen to finish before showing this screen (claiming the screen
-  // at once, so a guide that is just about to start waits for us instead).
-  const [ready, setReady] = React.useState(false);
-  React.useEffect(() => {
-    if (!signedIn) return;
-    let cancelWait = () => {};
-    const t = window.setTimeout(() => { cancelWait = whenOff("tour", () => { setOverlay("gate", true); setReady(true); }); }, 1600);
-    return () => { window.clearTimeout(t); cancelWait(); };
-  }, [signedIn]);
-  const active = signedIn && ready;
-  React.useEffect(() => { setOverlay("gate", active); return () => setOverlay("gate", false); }, [active]);
+  const signedIn = (isNativeApp || preview()) && !!session && !!profile;
 
   const refresh = React.useCallback(async () => setSt(await readState()), []);
   React.useEffect(() => {
-    if (!active) return;
+    if (!signedIn) return;
     refresh();
-    const h = App.addListener("appStateChange", ({ isActive }) => { if (isActive) refresh(); });
+    let hiddenAt = 0;
+    const h = App.addListener("appStateChange", ({ isActive }) => {
+      if (!isActive) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt >= REOPEN_MS) setSkipped(false);
+      refresh();
+    });
     return () => { h.then((x) => x.remove()).catch(() => {}); };
-  }, [active, refresh]);
+  }, [signedIn, refresh]);
+
+  const needed = signedIn && !skipped && !!st && (!seen() || missingRequired(st, isSupplier));
+  // Let the update dialog and the page guide go first: wait a moment (guides start ~0.7 s after
+  // a page opens), then until neither is on screen, and claim the screen at once so a guide that
+  // is just about to start waits for us instead.
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    if (!needed) { setReady(false); return; }
+    let cancelWait = () => {};
+    const t = window.setTimeout(() => { cancelWait = whenOff(["tour", "update"], () => { setOverlay("gate", true); setReady(true); }); }, 1600);
+    return () => { window.clearTimeout(t); cancelWait(); };
+  }, [needed]);
+  const active = needed && ready;
+  React.useEffect(() => { setOverlay("gate", active); return () => setOverlay("gate", false); }, [active]);
 
   if (!active || !st) return null;
 
@@ -87,7 +100,7 @@ export function PermissionsGate() {
     },
   ];
   const allRequired = rows.filter((r) => r.required).every((r) => st[r.key]);
-  const finish = () => { try { localStorage.setItem(DONE_KEY, "1"); localStorage.setItem("wd-popup-ask-later", String(Date.now())); } catch { /* ignore */ } setOpen(false); };
+  const finish = () => { try { localStorage.setItem(DONE_KEY, "1"); localStorage.setItem("wd-popup-ask-later", String(Date.now())); } catch { /* ignore */ } setSkipped(true); };
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-gradient-to-b from-[var(--hero-from)] via-[var(--hero-via)] to-[var(--hero-to)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] text-white"

@@ -23,7 +23,6 @@ import { useCansWithCustomer } from "@/components/water/CanControls";
 import { tr } from "@/i18n";
 import { CustomerBillPopup } from "@/components/water/BillPopup";
 import { TrialBanner } from "@/components/water/TrialBanner";
-import { PopupPermissionAsk } from "@/components/water/PopupPermission";
 import { looksLikeAddress } from "./Orders";
 
 export default function CustomerHome() {
@@ -45,7 +44,6 @@ export default function CustomerHome() {
   return (
     <div className="space-y-4">
       <PageTour id="customer-home" steps={TOURS["customer-home"]} />
-      <PopupPermissionAsk />
       {s.pending_confirmations > 0 && (
         <Link to="/app/deliveries" className="flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
           <PackageCheck className="h-6 w-6 shrink-0" />

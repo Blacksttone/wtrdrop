@@ -54,8 +54,8 @@ export function PageTour({ id, steps, delay = 700 }: { id: string; steps: TourSt
     if (seen(id) || !toursAllowed()) return;
     let cancelWait = () => {};
     const t = window.setTimeout(() => {
-      // Never on top of the permissions screen: start once it is closed.
-      cancelWait = whenOff("gate", () => {
+      // Never on top of the permissions screen or the update dialog: start once they are closed.
+      cancelWait = whenOff(["gate", "update"], () => {
         // Only the steps whose thing is on screen for this person (e.g. "your places" needs 2+ places).
         const shown = steps.filter((s) => !s.target || findTarget(s.target));
         if (!shown.length) return;
