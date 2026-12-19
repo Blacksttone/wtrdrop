@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { formatDate } from "@/lib/format";
 import { openExternal } from "@/lib/native";
-import { rpc } from "@/lib/supabase";
+import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { QrStatusPill, type QrOrderStatus } from "../supplier/QrStickerOrders";
+import { DueTag, OPEN_QR, QrStatusPill, type QrOrderStatus } from "../supplier/QrStickerOrders";
 
 type Row = {
   id: string; customer_name: string; branch_name: string | null; phone: string | null; address: string; status: string; blocked: boolean;
@@ -20,10 +20,15 @@ type Show = "all" | "has" | "no" | "ordered";
 /** Admin: one supplier's customers — who has a QR sticker, who doesn't, who ordered one and where it stands. */
 export function SupplierQr({ supplierId, name }: { supplierId: string; name: string }) {
   const q = useQuery({ queryKey: ["admin-supplier-qr", supplierId], queryFn: () => rpc<Row[]>("admin_supplier_customers_qr", { p_supplier_id: supplierId }) });
+  const board = useQuery({
+    queryKey: ["admin-supplier-board", supplierId],
+    queryFn: async () => (await supabase.from("qr_sticker_orders").select("status, due_on, created_at").eq("supplier_id", supplierId).eq("kind", "supplier")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle()).data as { status: QrOrderStatus; due_on: string | null } | null,
+  });
   const [show, setShow] = React.useState<Show>("all");
   const [text, setText] = React.useState("");
   const rows = q.data ?? [];
-  const ordered = (r: Row) => r.qr_order_status === "requested" || r.qr_order_status === "printing";
+  const ordered = (r: Row) => !!r.qr_order_status && OPEN_QR.includes(r.qr_order_status);
   const counts = { all: rows.length, has: rows.filter((r) => r.has_qr).length, no: rows.filter((r) => !r.has_qr).length, ordered: rows.filter(ordered).length };
   const list = rows.filter((r) => (show === "all" || (show === "has" ? r.has_qr : show === "no" ? !r.has_qr : ordered(r)))
     && `${r.customer_name} ${r.branch_name ?? ""} ${r.phone ?? ""} ${r.address}`.toLowerCase().includes(text.toLowerCase()));
@@ -36,6 +41,10 @@ export function SupplierQr({ supplierId, name }: { supplierId: string; name: str
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title={name} description="Customers and QR stickers" />
+      <Card><CardContent className="flex flex-wrap items-center gap-2 p-3 text-sm">
+        <QrCode className="h-5 w-5 text-primary" /><span className="flex-1 font-semibold">Supplier QR board</span>
+        {board.data ? <><QrStatusPill status={board.data.status} /><DueTag due={board.data.due_on} open={OPEN_QR.includes(board.data.status)} /></> : <span className="text-muted-foreground">not ordered</span>}
+      </CardContent></Card>
       {q.isLoading ? <LoadingState rows={4} /> : q.error ? <ErrorState error={q.error} onRetry={q.refetch} /> : (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="qr-tiles">

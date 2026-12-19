@@ -73,6 +73,7 @@ const AdminActivity = lazy(() => Adm().then((m) => ({ default: m.AdminActivity }
 const AdminBusiness = lazy(() => Adm().then((m) => ({ default: m.AdminBusiness })));
 const AdminAppUpdates = lazy(() => import("./pages/admin/AppUpdates"));
 const AdminEarnings = lazy(() => import("./pages/admin/Earnings"));
+const AdminQrOrders = lazy(() => import("./pages/admin/QrOrders").then((m) => ({ default: m.AdminQrOrders })));
 const WaterdropBill = lazy(() => import("./pages/supplier/WaterdropBill"));
 const SupplierProfile = lazy(() => import("./pages/supplier/Profile"));
 const RoutePlan = lazy(() => import("./pages/supplier/RoutePlan"));
@@ -120,6 +121,7 @@ function SupplierShell() {
 const adminNav: NavItem[] = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
   { to: "/admin/suppliers", label: "Suppliers", icon: Building2 },
+  { to: "/admin/qr", label: "QR stickers", icon: QrCode },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/earnings", label: "Earnings", icon: Wallet },
   { to: "/admin/business", label: "Business & policies", icon: FileText },
@@ -306,6 +308,7 @@ export default function App() {
             <Route path="/admin" element={<DashboardLayout nav={adminNav} title="Platform admin" notificationsPath="/admin/notifications" />}>
               <Route index element={<AdminDashboard />} />
               <Route path="suppliers" element={<AdminSuppliers />} />
+              <Route path="qr" element={<AdminQrOrders />} />
               <Route path="customers" element={<AdminCustomers />} />
               <Route path="plans" element={<AdminPlans />} />
               <Route path="activity" element={<AdminActivity />} />

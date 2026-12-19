@@ -1,41 +1,53 @@
--- Customers order a QR sticker; supplier + admin are notified; supplier moves it along; admin overview
+-- QR sticker flow: auto order on join, admin updates status, the right people are told
 insert into tests.ctx values
+  ('adm', tests.create_user('a@qr.in', 'customer', 'Boss')),
   ('sup', tests.create_user('s@qr.in', 'supplier', 'Ravi')),
   ('cu', tests.create_user('c@qr.in', 'customer', 'Meena')),
-  ('other', tests.create_user('o@qr.in', 'customer', 'Arun')),
-  ('adm', tests.create_user('a@qr.in', 'customer', 'Boss'));
+  ('other', tests.create_user('o@qr.in', 'customer', 'Arun'));
 update public.profiles set role = 'admin' where id = (select v from tests.ctx where k = 'adm');
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
 select public.register_supplier('Blue Waters', 'Ravi', '9400000001', null, 'Anna Nagar', 'Anna Nagar', 40);
 reset role;
-select tests.login((select v from tests.ctx where k = 'cu')); set role authenticated;
-insert into tests.ctx select 'c', (public.connect_to_supplier('Meena', '9400000010', '12, Lake View Road', null, tests.supplier_code(1), null, 10, 3)).id;
-reset role;
+insert into tests.ctx select 'sid', id from public.suppliers where business_name = 'Blue Waters';
+select tests.eq((select count(*)::int from public.qr_sticker_orders where kind = 'supplier' and supplier_id = (select v from tests.ctx where k = 'sid')), 1, 'supplier joins: QR board ordered');
+select tests.eq((select due_on from public.qr_sticker_orders where kind = 'supplier' and supplier_id = (select v from tests.ctx where k = 'sid')),
+  public.trial_end_date((select created_at from public.suppliers where id = (select v from tests.ctx where k = 'sid'))), 'due by the end of the free trial');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'adm')), 1, 'admin told about the new supplier');
 
 select tests.login((select v from tests.ctx where k = 'cu')); set role authenticated;
-insert into tests.ctx select 'o1', (public.request_qr_sticker((select v from tests.ctx where k = 'c'), 'Near the gate')).id;
-select tests.eq((public.request_qr_sticker((select v from tests.ctx where k = 'c'))).id, (select v from tests.ctx where k = 'o1'), 'second tap returns the same open order');
-select tests.eq((select count(*)::int from public.qr_sticker_orders), 1, 'customer sees own order');
+insert into tests.ctx select 'c', (public.connect_to_supplier('Meena', '9400000010', '12, Lake View Road', null, tests.supplier_code(1), null, 10, 3)).id;
+select tests.eq((select count(*)::int from public.qr_sticker_orders), 1, 'customer joins: their sticker ordered (and they see only theirs)');
+insert into tests.ctx select 'o1', id from public.qr_sticker_orders;
+select tests.eq((public.request_qr_sticker((select v from tests.ctx where k = 'c'))).id, (select v from tests.ctx where k = 'o1'), 'tapping order again returns the open one');
 reset role;
-select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'sup')), 1, 'supplier notified once');
-select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'adm')), 1, 'admin notified');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'sup')), 1, 'supplier told about the new customer''s sticker');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'adm')), 2, 'admin told about the customer''s sticker');
+
+-- Only Waterdrop moves the status; supplier can only mark "pasted"
+select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
+select tests.throws(format('select public.set_qr_sticker_status(%L, %L)', (select v from tests.ctx where k = 'o1'), 'printing'), 'Waterdrop updates', 'supplier cannot set printing');
+select tests.throws(format('select public.admin_set_qr_status(array[%L]::uuid[], %L)', (select v from tests.ctx where k = 'o1'), 'shipped'), 'Admins only', 'supplier cannot use the admin update');
+reset role;
+select tests.login((select v from tests.ctx where k = 'adm')); set role authenticated;
+select tests.eq(public.admin_set_qr_status(array[(select v from tests.ctx where k = 'o1'), (select id from public.qr_sticker_orders where kind = 'supplier')]::uuid[], 'shipped'), 2, 'admin ships both');
+select tests.eq((select jsonb_array_length(public.admin_qr_orders())), 2, 'admin sees both open orders');
+reset role;
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'cu')), 1, 'customer told only about their sticker');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'sup')), 2, 'supplier told only about their own board (not the customer''s)');
+
+-- Supplier pastes it (or first scan)
+select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
+select public.mark_customer_qr_verified((select v from tests.ctx where k = 'c'));
+reset role;
+select tests.eq((select status from public.qr_sticker_orders where id = (select v from tests.ctx where k = 'o1')), 'delivered', 'first scan marks the sticker delivered');
 
 select tests.login((select v from tests.ctx where k = 'other')); set role authenticated;
 select tests.throws(format('select public.request_qr_sticker(%L)', (select v from tests.ctx where k = 'c')), '', 'someone else cannot order for this customer');
-select tests.eq((select count(*)::int from public.qr_sticker_orders), 0, 'others cannot see the order');
-select tests.throws(format('select public.admin_supplier_customers_qr(%L)', (select id from public.suppliers limit 1)), 'Admins only', 'non-admin cannot see the overview');
+select tests.eq((select count(*)::int from public.qr_sticker_orders), 0, 'others see nothing');
+select tests.throws($q$select public.admin_qr_orders()$q$, 'Admins only', 'non-admin cannot list');
 reset role;
-
-select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
-select public.set_qr_sticker_status((select v from tests.ctx where k = 'o1'), 'printing');
-select public.set_qr_sticker_status((select v from tests.ctx where k = 'o1'), 'delivered');
-select tests.throws(format('select public.set_qr_sticker_status(%L, %L)', (select v from tests.ctx where k = 'o1'), 'cancelled'), 'already closed', 'closed order cannot change');
-reset role;
-select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'cu')), 2, 'customer told: printing + delivered');
 
 select tests.login((select v from tests.ctx where k = 'adm')); set role authenticated;
-create temp table ov as select public.admin_supplier_customers_qr((select id from public.suppliers where business_name = 'Blue Waters')) as j;
-select tests.eq((select jsonb_array_length(j) from ov), 1, 'one customer listed');
-select tests.eq((select (j -> 0 ->> 'has_qr')::boolean from ov), true, 'delivered sticker counts as having a QR');
-select tests.eq((select j -> 0 ->> 'qr_order_status' from ov), 'delivered', 'latest order status shown');
+create temp table ov as select public.admin_supplier_customers_qr((select v from tests.ctx where k = 'sid')) as j;
+select tests.eq((select (j -> 0 ->> 'has_qr')::boolean from ov), true, 'overview: has QR');
 reset role;

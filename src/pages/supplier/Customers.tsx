@@ -185,7 +185,7 @@ export default function Customers() {
   const requests = useConnectionRequests();
   const pending = requests.data?.length ?? 0;
   const qrOrders = useQrStickerOrders();
-  const qrOpen = (qrOrders.data ?? []).filter((o) => o.status === "requested" || o.status === "printing").length;
+  const qrOpen = (qrOrders.data ?? []).filter((o) => o.kind === "customer" && o.status === "shipped").length; // stickers to paste
   const [show, setShow] = React.useState<"all" | "unpaid">(() => (params.get("show") === "unpaid" ? "unpaid" : "all"));
   const unpaid = (c: { balance: number | null; payment_hold: boolean }) => Number(c.balance) > 0 || c.payment_hold;
   const unpaidCount = (data ?? []).filter(unpaid).length;
