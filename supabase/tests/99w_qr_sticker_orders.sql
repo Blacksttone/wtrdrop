@@ -35,11 +35,18 @@ reset role;
 select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'cu')), 1, 'customer told only about their sticker');
 select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'sup')), 2, 'supplier told only about their own board (not the customer''s)');
 
--- Supplier pastes it (or first scan)
+-- First scan: the supplier is asked once; "Not now" keeps it to paste and does not ask again
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
 select public.mark_customer_qr_verified((select v from tests.ctx where k = 'c'));
+select tests.eq((select status from public.qr_sticker_orders where id = (select v from tests.ctx where k = 'o1')), 'shipped', 'scan alone does not mark it pasted');
+select tests.eq((public.qr_paste_question((select v from tests.ctx where k = 'c'))).id, (select v from tests.ctx where k = 'o1'), 'first scan asks "QR pasted?"');
+select public.answer_qr_pasted((select v from tests.ctx where k = 'c'), false);
+select tests.eq((public.qr_paste_question((select v from tests.ctx where k = 'c'))).id, null::uuid, 'after Not now: not asked again');
+select tests.eq((select status from public.qr_sticker_orders where id = (select v from tests.ctx where k = 'o1')), 'shipped', 'after Not now: still to paste');
+select public.answer_qr_pasted((select v from tests.ctx where k = 'c'), true);
 reset role;
-select tests.eq((select status from public.qr_sticker_orders where id = (select v from tests.ctx where k = 'o1')), 'delivered', 'first scan marks the sticker delivered');
+select tests.eq((select status from public.qr_sticker_orders where id = (select v from tests.ctx where k = 'o1')), 'delivered', 'confirmed: pasted');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and title = 'QR sticker pasted' and user_id = (select v from tests.ctx where k = 'cu')), 1, 'customer told it is pasted at home');
 
 select tests.login((select v from tests.ctx where k = 'other')); set role authenticated;
 select tests.throws(format('select public.request_qr_sticker(%L)', (select v from tests.ctx where k = 'c')), '', 'someone else cannot order for this customer');

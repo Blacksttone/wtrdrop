@@ -1105,4 +1105,10 @@ export const ta: Record<string, string> = {
   "Your QR sticker is in place": "உங்கள் QR ஸ்டிக்கர் ஒட்டப்பட்டுள்ளது",
   "Waterdrop prints it and sends it to your water supplier, who pastes it at your place.": "Waterdrop அச்சிட்டு உங்கள் சப்ளையருக்கு அனுப்பும்; அவர் உங்கள் இடத்தில் ஒட்டுவார்.",
   "Lost or damaged? Order a new sticker": "தொலைந்ததா / சேதமா? புதிய ஸ்டிக்கர் ஆர்டர் செய்",
+  "QR sticker pasted — the customer is told": "QR ஸ்டிக்கர் ஒட்டப்பட்டது — வாடிக்கையாளருக்கு தெரிவிக்கப்பட்டது",
+  "Saved: QR sticker still to paste": "சேமிக்கப்பட்டது: QR ஸ்டிக்கர் இன்னும் ஒட்ட வேண்டும்",
+  "QR sticker pasted successfully?": "QR ஸ்டிக்கர் வெற்றிகரமாக ஒட்டப்பட்டதா?",
+  "Confirm that you pasted this customer's Waterdrop QR sticker where they keep their cans. We will tell them.": "இந்த வாடிக்கையாளரின் QR ஸ்டிக்கரை கேன் வைக்கும் இடத்தில் ஒட்டியதை உறுதிசெய்யவும். நாங்கள் அவருக்கு தெரிவிப்போம்.",
+  "Yes, pasted": "ஆம், ஒட்டினேன்",
+  "Not now — paste later": "இப்போது இல்லை — பிறகு ஒட்டுவேன்",
 };

@@ -2,7 +2,7 @@ import { avgFromPrediction, DeliveryCanSummary } from "@/components/water/Delive
 import { useCustomerList } from "./dialogs";
 import type { CustomerListRow } from "@/types/db";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardList, MapPin, Minus, Plus, ScanLine, UserRound } from "lucide-react";
+import { CheckCircle2, ClipboardList, MapPin, Minus, Plus, QrCode, ScanLine, UserRound } from "lucide-react";
 import * as React from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -71,6 +71,30 @@ export default function ScanDelivery() {
     },
   });
   const cansOut = useCansWithCustomer(id);
+  // First scan with the customer's sticker still to paste: ask "QR pasted?" once.
+  const pasteQ = useQuery({
+    queryKey: ["qr-paste-question", id],
+    enabled: verified,
+    queryFn: async () => {
+      const r = await rpc<{ id: string | null } | null>("qr_paste_question", { p_customer_id: id }).catch(() => null);
+      return r?.id ? r : null;
+    },
+  });
+  const [pasteDone, setPasteDone] = React.useState(false);
+  const [pasteBusy, setPasteBusy] = React.useState<"yes" | "no" | null>(null);
+  const answerPaste = async (pasted: boolean) => {
+    setPasteBusy(pasted ? "yes" : "no");
+    try {
+      await rpc("answer_qr_pasted", { p_customer_id: id, p_pasted: pasted });
+      toast.success(pasted ? tr("QR sticker pasted — the customer is told") : tr("Saved: QR sticker still to paste"));
+      qc.invalidateQueries({ queryKey: ["qr-sticker-orders"] });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setPasteBusy(null);
+      setPasteDone(true);
+    }
+  };
   const list = useCustomerList();
   const products = useProducts(supplier.id);
   const asked = useOrderItems(order.data ? [order.data.id] : []);
@@ -144,6 +168,32 @@ export default function ScanDelivery() {
           <ScanCustomer label={tr("Scan QR to deliver")} size="xl" variant="default" className="w-full"
             onOpen={(cid) => (cid === c.id ? setVerified(true) : toast.error(tr("This QR belongs to another customer. Scan the sticker at this customer's place.")))} />
           <Button variant="ghost" className="w-full" onClick={() => navigate(-1)}>{tr("Back")}</Button>
+        </CardContent></Card>
+      </div>
+    );
+  }
+
+  if (verified && !done && !pasteDone && pasteQ.isLoading) return <LoadingState rows={2} />;
+  if (verified && !done && !pasteDone && pasteQ.data) {
+    return (
+      <div className="mx-auto max-w-md space-y-4" data-testid="qr-paste-confirm">
+        <Card><CardContent className="space-y-4 p-6 text-center">
+          <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-primary/10 text-primary">
+            <QrCode className="h-11 w-11" />
+            <CheckCircle2 className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full bg-white text-stock-ok" />
+          </span>
+          <div>
+            <p className="text-2xl font-extrabold">{c.customer_name}{c.branch_name ? ` · ${c.branch_name}` : ""}</p>
+            <p className="mt-1 flex items-start justify-center gap-1 text-sm text-muted-foreground"><MapPin className="mt-0.5 h-4 w-4 shrink-0" />{c.address}</p>
+          </div>
+          <p className="text-lg font-bold text-primary">{tr("QR sticker pasted successfully?")}</p>
+          <p className="text-sm text-muted-foreground">{tr("Confirm that you pasted this customer's Waterdrop QR sticker where they keep their cans. We will tell them.")}</p>
+          <Button size="xl" className="w-full" loading={pasteBusy === "yes"} disabled={pasteBusy !== null} onClick={() => answerPaste(true)} data-testid="qr-pasted-yes">
+            <CheckCircle2 />{" "}{tr("Yes, pasted")}
+          </Button>
+          <Button variant="outline" className="w-full" loading={pasteBusy === "no"} disabled={pasteBusy !== null} onClick={() => answerPaste(false)} data-testid="qr-pasted-later">
+            {tr("Not now — paste later")}
+          </Button>
         </CardContent></Card>
       </div>
     );
