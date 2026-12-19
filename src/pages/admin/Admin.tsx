@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertTriangle, BarChart3, BadgeCheck, BellOff, Building2, ExternalLink, FileText, IndianRupee, Moon, Users } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, QrCode, BadgeCheck, BellOff, Building2, ExternalLink, FileText, IndianRupee, Moon, Users } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import Reports from "../supplier/Reports";
+import { SupplierQr } from "./SupplierQr";
 import { MonthBars } from "@/components/ui/month-bars";
 import { usePublicInfo, type BusinessInfo } from "@/lib/business";
 import { POLICY_LINKS } from "../public/Policies";
@@ -134,6 +135,7 @@ export function AdminSuppliers() {
   const [target, setTarget] = React.useState<SupplierRow | null>(null);
   const [reason, setReason] = React.useState("");
   const [reportFor, setReportFor] = React.useState<string | null>(null);
+  const [qrFor, setQrFor] = React.useState<{ id: string; name: string } | null>(null);
   const toggle = useAction(() => rpc("admin_set_supplier_status", { p_supplier_id: target!.id, p_status: target!.status === "active" ? "suspended" : "active", p_reason: reason }), {
     success: "Supplier status updated", invalidate: [["admin-suppliers"], ["admin-stats"]], onSuccess: () => { setTarget(null); setReason(""); },
   });
@@ -143,6 +145,7 @@ export function AdminSuppliers() {
   const verify = useAction((v: { id: string; on: boolean }) => rpc("admin_set_supplier_verified", { p_supplier_id: v.id, p_verified: v.on, p_note: "Confirmed by phone" }), {
     success: "Updated", invalidate: [["admin-suppliers"], ["admin-growth"]],
   });
+  if (qrFor) return <div><Button variant="outline" className="mb-4" onClick={() => setQrFor(null)}>← Back to suppliers</Button><SupplierQr supplierId={qrFor.id} name={qrFor.name} /></div>;
   if (reportFor) return <div><Button variant="outline" className="mb-4" onClick={() => setReportFor(null)}>← Back to suppliers</Button><Reports supplierId={reportFor} /></div>;
   const rows = (list.data ?? []).filter((s) => !q || `${s.business_name} ${s.owner_name} ${s.phone} ${s.business_code}`.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -179,6 +182,7 @@ export function AdminSuppliers() {
                   </Button>
                   <Button variant="outline" onClick={() => setReportFor(s.id)}><BarChart3 /> Reports</Button>
                 </div>
+                <Button className="w-full" onClick={() => setQrFor({ id: s.id, name: s.business_name })} data-testid="supplier-qr"><QrCode /> Customers & QR stickers</Button>
                 <Button className="w-full" variant={s.status === "active" ? "destructive" : "success"} onClick={() => setTarget(s)}>{s.status === "active" ? "Suspend supplier" : "Activate supplier"}</Button>
               </div>
             </SettingsSheet>

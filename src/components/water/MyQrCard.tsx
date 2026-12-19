@@ -4,11 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { openExternal } from "@/lib/native";
 import { StickerButton } from "./QrSticker";
+import { QrOrderButton } from "./QrOrderButton";
 import { tr } from "@/i18n";
 
 /** A person's own QR code with their name, shown on their profile. */
-export function MyQrCard({ value, name, subtitle, hint, code, shareText, sticker }: {
+export function MyQrCard({ value, name, subtitle, hint, code, shareText, sticker, orderFor }: {
   value: string; name: string; subtitle?: string; hint: string; code?: string; shareText?: string; sticker?: boolean;
+  /** Customer id: shows "Order my QR sticker" (the supplier prints and brings it). */
+  orderFor?: string;
 }) {
   return (
     <Card className="overflow-hidden">
@@ -23,6 +26,7 @@ export function MyQrCard({ value, name, subtitle, hint, code, shareText, sticker
         </div>
         {code && <p className="text-xl font-extrabold tracking-[0.3em] text-primary">{code}</p>}
         <p className="text-center text-sm text-muted-foreground">{hint}</p>
+        {orderFor && <QrOrderButton customerId={orderFor} />}
         {sticker && <StickerButton url={value} name={name} line={subtitle} />}
         {shareText && (
           <Button variant="outline" className="w-full" onClick={() => openExternal(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${value}`)}`)}>

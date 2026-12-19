@@ -38,7 +38,7 @@ export function HeaderProfile() {
               ) : activeCustomer ? (
                 <MyQrCard value={customerQrUrl(siteUrl(), activeCustomer.id)} name={name}
                   subtitle={[activeAccount ? tr(ACCOUNT_TYPES[activeAccount.account_type].label) : null, activeCustomer.branch_name].filter(Boolean).join(" · ") || undefined}
-                  hint={tr("Show this to the delivery person, or stick it where your cans are kept.")} sticker />
+                  hint={tr("Show this to the delivery person, or stick it where your cans are kept.")} sticker orderFor={activeCustomer.id} />
               ) : (
                 <div className="flex items-center gap-3"><Avatar name={name} src={profile.avatar_url} /><p className="text-lg font-bold">{name}</p></div>
               )}

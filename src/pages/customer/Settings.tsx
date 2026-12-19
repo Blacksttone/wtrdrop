@@ -112,7 +112,7 @@ export default function CustomerSettings() {
         <SettingsSheet icon={QrCode} label={tr("My QR sticker")} title={tr("My QR sticker")}>
           <div><MyQrCard value={customerQrUrl(siteUrl(), customer.id)} name={profile?.full_name || customer.customer_name}
             subtitle={customer.branch_name ? `${customer.customer_name} · ${customer.branch_name}` : customer.address}
-            hint={tr("Stick it where your cans are kept. The delivery person scans it after refilling.")} sticker /></div>
+            hint={tr("Stick it where your cans are kept. The delivery person scans it after refilling.")} sticker orderFor={customer.id} /></div>
         </SettingsSheet>
         <SettingsSheet icon={CalendarRange} label={tr("Cans needed per week")} value={customer.weekly_required_cans ? tr("{n} cans", { n: customer.weekly_required_cans }) : tr("Not set")}>
           <WeeklyCansCard customerId={customer.id} value={customer.weekly_required_cans} onSaved={() => refresh()} />

@@ -27,6 +27,7 @@ import type { AccountType, ConnectionRequest, SupplierInvite } from "@/types/db"
 import { useCustomerList } from "./dialogs";
 import { Avatar } from "@/components/ui/avatar";
 import { ScanCustomer } from "./Profile";
+import { QrStickerOrders, useQrStickerOrders } from "./QrStickerOrders";
 
 export function InviteDialog({ onClose }: { onClose: () => void }) {
   const supplier = useSupplier();
@@ -180,28 +181,42 @@ export default function Customers() {
   const [q, setQ] = React.useState("");
   const [dialog, setDialog] = React.useState<"invite" | "add" | null>(null);
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "requests" ? "requests" : "list";
+  const tab = params.get("tab") === "requests" ? "requests" : params.get("tab") === "qr" || params.get("qr") === "1" ? "qr" : "list";
   const requests = useConnectionRequests();
   const pending = requests.data?.length ?? 0;
-  const filtered = (data ?? []).filter((c) => `${c.customer_name} ${c.account_name ?? ""} ${c.branch_name ?? ""} ${c.phone ?? ""} ${c.address}`.toLowerCase().includes(q.toLowerCase()));
+  const qrOrders = useQrStickerOrders();
+  const qrOpen = (qrOrders.data ?? []).filter((o) => o.status === "requested" || o.status === "printing").length;
+  const [show, setShow] = React.useState<"all" | "unpaid">(() => (params.get("show") === "unpaid" ? "unpaid" : "all"));
+  const unpaid = (c: { balance: number | null; payment_hold: boolean }) => Number(c.balance) > 0 || c.payment_hold;
+  const unpaidCount = (data ?? []).filter(unpaid).length;
+  const filtered = (data ?? []).filter((c) => (show === "all" || unpaid(c)) && `${c.customer_name} ${c.account_name ?? ""} ${c.branch_name ?? ""} ${c.phone ?? ""} ${c.address}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
       <PageHeader title="Customers" description={`${data?.length ?? 0} customers`}
         actions={<><ScanCustomer className="" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button data-tour="add-customer" onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
       <PageTour id="supplier-customers" steps={TOURS["supplier-customers"]} />
       <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="tablist">
-        {([["list", "Customers"], ["requests", "Requests"]] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setParams(k === "list" ? {} : { tab: k })}
-            className={cn("flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium", tab === k ? "bg-card shadow-sm" : "text-muted-foreground")}>
+        {([["list", "Customers"], ["requests", "Requests"], ["qr", "QR stickers"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`tab-${k}`} onClick={() => setParams(k === "list" ? {} : { tab: k })}
+            className={cn("flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium", tab === k ? "bg-card shadow-sm" : "text-muted-foreground")}>
             {label}{k === "requests" && pending > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-white">{pending}</span>}
+            {k === "qr" && qrOpen > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-xs text-white">{qrOpen}</span>}
           </button>
         ))}
       </div>
-      {tab === "requests" ? (
+      {tab === "qr" ? <QrStickerOrders /> : tab === "requests" ? (
         requests.isLoading ? <LoadingState /> : requests.error ? <ErrorState error={requests.error} onRetry={requests.refetch} /> : !pending ? (
           <EmptyState icon={Inbox} title="No new requests" description="Customers who find you in the Waterdrop search appear here for you to accept." />
         ) : <div className="grid gap-3 md:grid-cols-2">{requests.data!.map((r) => <RequestCard key={r.id} r={r} canManage={canManage} />)}</div>
       ) : <>
+      <div className="mb-3 flex gap-2" role="radiogroup" aria-label="Show">
+        {([["all", `All ${data?.length ?? 0}`], ["unpaid", `Unpaid ${unpaidCount}`]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="radio" aria-checked={show === k} data-testid={`show-${k}`} onClick={() => setShow(k)}
+            className={cn("rounded-full border px-4 py-1.5 text-sm font-semibold", show === k ? (k === "unpaid" ? "border-red-300 bg-red-50 text-red-700" : "border-primary bg-primary/10 text-primary") : "bg-card text-muted-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input data-tour="customer-search" aria-label="Search customers" placeholder="Search name, phone, address" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} />
