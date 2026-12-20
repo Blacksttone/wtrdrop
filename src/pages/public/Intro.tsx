@@ -95,10 +95,13 @@ export default function Intro() {
   }
 
   if (step === -2) {
-    const pick = (l: Lang) => { setLang(l); setTimeout(() => setStep(-1), 350); };
+    const pick = (l: Lang) => { void setLang(l).then(() => setTimeout(() => setStep(-1), 250)); };
     const opts: { code: Lang; big: string; name: string; sub: string; hello: string }[] = [
       { code: "ta", big: "அ", name: "தமிழ்", sub: "Tamil", hello: "வணக்கம்!" },
       { code: "en", big: "A", name: "English", sub: "ஆங்கிலம்", hello: "Hello!" },
+      { code: "hi", big: "अ", name: "हिन्दी", sub: "Hindi", hello: "नमस्ते!" },
+      { code: "te", big: "అ", name: "తెలుగు", sub: "Telugu", hello: "నమస్కారం!" },
+      { code: "ml", big: "അ", name: "മലയാളം", sub: "Malayalam", hello: "നമസ്കാരം!" },
     ];
     return (
       <Backdrop>

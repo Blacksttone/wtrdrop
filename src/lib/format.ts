@@ -1,8 +1,9 @@
 import { addDays, format, formatDistanceToNow, parseISO } from "date-fns";
 import { ta as taLocale } from "date-fns/locale/ta";
+import { hi as hiLocale } from "date-fns/locale/hi";
 import { getLang } from "@/i18n";
 
-const locale = () => (getLang() === "ta" ? { locale: taLocale } : undefined);
+const locale = () => (getLang() === "ta" ? { locale: taLocale } : getLang() === "hi" ? { locale: hiLocale } : undefined);
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
 

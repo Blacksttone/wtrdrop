@@ -3,9 +3,13 @@ import { SettingsSheet } from "@/components/ui/settings-list";
 import { getLang, setLang, useLang, type Lang } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-const LANGS: [Lang, string, string][] = [["ta", "தமிழ்", "Tamil"], ["en", "English", "ஆங்கிலம்"]];
+export const LANG_INFO: [Lang, string, string][] = [
+  ["ta", "தமிழ்", "Tamil"], ["en", "English", "ஆங்கிலம்"], ["hi", "हिन्दी", "Hindi"], ["te", "తెలుగు", "Telugu"], ["ml", "മലയാളം", "Malayalam"],
+];
+const LANGS = LANG_INFO;
+export const langName = (l: Lang) => LANG_INFO.find((x) => x[0] === l)?.[1] ?? "English";
 
-/** Two big buttons: தமிழ் / English. */
+/** Big buttons: தமிழ் / English / हिन्दी / తెలుగు / മലയാളം. */
 export function LanguageButtons({ onDone }: { onDone?: () => void }) {
   const lang = useLang();
   return (
@@ -25,18 +29,19 @@ export function LanguageButtons({ onDone }: { onDone?: () => void }) {
 /** Settings row "Language / மொழி". */
 export function LanguageRow() {
   return (
-    <SettingsSheet icon={Languages} label="Language / மொழி" value={getLang() === "ta" ? "தமிழ்" : "English"} title="Language / மொழி">
+    <SettingsSheet icon={Languages} label="Language / மொழி" value={langName(getLang())} title="Language / மொழி">
       {(close) => <LanguageButtons onDone={close} />}
     </SettingsSheet>
   );
 }
 
-/** Small "தமிழ் | English" switch for the sign-in pages. */
+/** Small "தமிழ் | English" switch for the sign-in pages (other languages: Settings). */
 export function LanguageToggle({ className }: { className?: string }) {
   const lang = useLang();
+  const shown = LANGS.filter(([c]) => c === "ta" || c === "en" || c === lang);
   return (
     <div className={cn("inline-flex rounded-full border bg-card p-0.5 text-sm", className)} role="radiogroup" aria-label="Language / மொழி">
-      {LANGS.map(([code, name]) => (
+      {shown.map(([code, name]) => (
         <button key={code} type="button" role="radio" aria-checked={lang === code} onClick={() => setLang(code)}
           className={cn("rounded-full px-3 py-1 font-medium", lang === code ? "bg-primary text-white" : "text-muted-foreground")}>{name}</button>
       ))}

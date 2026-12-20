@@ -34,9 +34,8 @@ const queryClient = new QueryClient({
 const KEEP = new Set(["supplier-customers", "orders", "qr-verified", "supplier-team", "supplier-today", "products"]);
 const persister = createSyncStoragePersister({ storage: typeof window !== "undefined" ? window.localStorage : undefined, key: CACHE_KEY, throttleTime: 2000 });
 
-startScreenTranslation();
-
-createRoot(document.getElementById("root")!).render(
+// Load the chosen language's words before the first screen (no flash of English).
+startScreenTranslation().finally(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PersistQueryClientProvider client={queryClient} persistOptions={{
       persister, maxAge: 24 * 3600 * 1000, buster: "v2",
@@ -50,4 +49,4 @@ createRoot(document.getElementById("root")!).render(
       </BrowserRouter>
     </PersistQueryClientProvider>
   </StrictMode>,
-);
+));

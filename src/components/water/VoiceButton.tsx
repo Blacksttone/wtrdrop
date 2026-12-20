@@ -3,7 +3,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { listenOnce, voiceAvailable } from "@/lib/voice";
 import { cn } from "@/lib/utils";
-import { getLang, tr } from "@/i18n";
+import { speechLocale, tr } from "@/i18n";
 
 /** Mic button: tap, say a name, the text goes into the search box. Hidden where the phone can't listen. */
 export function VoiceButton({ onText, className }: { onText: (t: string) => void; className?: string }) {
@@ -14,7 +14,7 @@ export function VoiceButton({ onText, className }: { onText: (t: string) => void
   const go = async () => {
     setListening(true);
     try {
-      const said = await listenOnce(getLang() === "ta" ? "ta-IN" : "en-IN");
+      const said = await listenOnce(speechLocale());
       if (said) onText(said.replace(/[.,!?।]+$/u, "").trim()); else toast(tr("Didn't catch that. Try again."));
     } catch (e) {
       toast.error((e as Error).message);
