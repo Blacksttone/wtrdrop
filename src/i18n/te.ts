@@ -1550,4 +1550,5 @@ export const te: Record<string, string> = {
   "Privacy": "గోప్యత",
   "Refund & cancellation": "రీఫండ్ & రద్దు",
   "Choose your language": "మీ భాష ఎంచుకోండి",
+  "· number = customer no. in the list below": "· సంఖ్య = కింది జాబితాలో కస్టమర్ నంబర్",
 };

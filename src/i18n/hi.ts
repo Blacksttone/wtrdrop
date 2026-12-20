@@ -1550,4 +1550,5 @@ export const hi: Record<string, string> = {
   "Privacy": "गोपनीयता",
   "Refund & cancellation": "रिफ़ंड और रद्द",
   "Choose your language": "अपनी भाषा चुनें",
+  "· number = customer no. in the list below": "· नंबर = नीचे सूची में ग्राहक नंबर",
 };

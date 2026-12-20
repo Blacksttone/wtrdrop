@@ -1551,4 +1551,5 @@ export const ta: Record<string, string> = {
   "Privacy": "தனியுரிமை",
   "Refund & cancellation": "பணம் திருப்புதல் & ரத்து",
   "Choose your language": "உங்கள் மொழியைத் தேர்வு செய்யவும்",
+  "· number = customer no. in the list below": "· எண் = கீழே உள்ள பட்டியலில் வாடிக்கையாளர் எண்",
 };

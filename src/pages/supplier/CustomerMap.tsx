@@ -9,6 +9,7 @@ import { directionsUrl } from "@/lib/location";
 import { openExternal } from "@/lib/native";
 import type { CustomerListRow, StockLevel } from "@/types/db";
 import { useCustomerList } from "./dialogs";
+import { cansWord, tr } from "@/i18n";
 
 /** Marker colour by stock level: green → amber → red (grey = stock not confirmed yet). */
 export const LEVEL_COLOR: Record<StockLevel | "unknown", string> = {
@@ -17,9 +18,9 @@ export const LEVEL_COLOR: Record<StockLevel | "unknown", string> = {
 
 const LEGEND: [StockLevel | "unknown", string][] = [["ok", "Enough"], ["low", "Low"], ["critical", "Critical / empty"], ["unknown", "Not confirmed"]];
 
-function markerIcon(c: CustomerListRow) {
+function markerIcon(c: CustomerListRow, no: number) {
   const color = LEVEL_COLOR[(c.level as StockLevel) ?? "unknown"] ?? LEVEL_COLOR.unknown;
-  const label = c.stock_confirmed ? String(c.current_stock) : "?";
+  const label = String(no);
   return L.divIcon({
     className: "",
     iconSize: [36, 44],
@@ -32,6 +33,9 @@ function markerIcon(c: CustomerListRow) {
   });
 }
 
+const RANK = { critical: 3, low: 2, unknown: 1, ok: 0 } as Record<string, number>;
+const nameOf = (c: CustomerListRow) => (c.account_name && c.account_type !== "home" ? `${c.account_name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name);
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
 /** All customers with a saved location on a map, coloured by how much water they have left. */
@@ -40,7 +44,18 @@ export default function CustomerMap() {
   const navigate = useNavigate();
   const el = React.useRef<HTMLDivElement>(null);
   const map = React.useRef<L.Map | null>(null);
-  const placed = React.useMemo(() => (data ?? []).filter((c) => c.latitude != null && c.longitude != null && c.status === "active"), [data]);
+  // Numbered 1, 2, 3… — most urgent (least water) first, then by name.
+  const placed = React.useMemo(() => (data ?? [])
+    .filter((c) => c.latitude != null && c.longitude != null && c.status === "active")
+    .sort((a, b) => (RANK[b.level] ?? 0) - (RANK[a.level] ?? 0) || nameOf(a).localeCompare(nameOf(b))), [data]);
+  const markers = React.useRef(new Map<string, L.Marker>());
+  const focus = (c: CustomerListRow) => {
+    const m = markers.current.get(c.id);
+    if (!m || !map.current) return;
+    el.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    map.current.setView(m.getLatLng(), Math.max(map.current.getZoom(), 16));
+    m.openPopup();
+  };
   const missing = React.useMemo(() => (data ?? []).filter((c) => c.latitude == null && c.status === "active"), [data]);
   const fitted = React.useRef(false);
 
@@ -53,10 +68,11 @@ export default function CustomerMap() {
       }).addTo(map.current);
     }
     const layer = L.layerGroup().addTo(map.current);
-    // Most urgent on top.
-    const rank = { critical: 3, low: 2, unknown: 1, ok: 0 } as Record<string, number>;
-    for (const c of [...placed].sort((a, b) => (rank[a.level] ?? 0) - (rank[b.level] ?? 0))) {
-      const name = c.account_name && c.account_type !== "home" ? `${c.account_name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name;
+    markers.current.clear();
+    // Draw from the last number to the first, so the most urgent sit on top.
+    for (let i = placed.length - 1; i >= 0; i--) {
+      const c = placed[i], no = i + 1;
+      const name = `${no}. ${nameOf(c)}`;
       const popup = document.createElement("div");
       popup.innerHTML = `<p style="font-weight:700;margin:0">${esc(name)}</p>
         <p style="margin:2px 0;color:#64748b;font-size:12px">${esc(c.address)}</p>
@@ -75,7 +91,7 @@ export default function CustomerMap() {
         btn("Open", false, () => navigate(`/supplier/customers/${c.id}`)),
       );
       popup.append(row);
-      L.marker([c.latitude!, c.longitude!], { icon: markerIcon(c), title: name }).bindPopup(popup).addTo(layer);
+      markers.current.set(c.id, L.marker([c.latitude!, c.longitude!], { icon: markerIcon(c, no), title: name }).bindPopup(popup).addTo(layer));
     }
     if (!fitted.current) {
       map.current.fitBounds(L.latLngBounds(placed.map((c) => [c.latitude!, c.longitude!] as [number, number])), { padding: [40, 40], maxZoom: 16 });
@@ -95,7 +111,7 @@ export default function CustomerMap() {
         {LEGEND.map(([k, label]) => (
           <span key={k} className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: LEVEL_COLOR[k] }} /> {label}</span>
         ))}
-        <span className="text-muted-foreground">· number = full cans left</span>
+        <span className="text-muted-foreground">· number = customer no. in the list below</span>
       </div>
       {!placed.length ? (
         <EmptyState icon={MapPin} title="No locations saved yet"
@@ -103,15 +119,41 @@ export default function CustomerMap() {
       ) : (
         <Card className="relative isolate z-0 overflow-hidden"><div ref={el} className="relative z-0 h-[65vh] min-h-[360px] w-full" aria-label="Customer map" /></Card>
       )}
+      {placed.length > 0 && (
+        <Card className="p-0">
+          <p className="border-b px-4 py-3 text-sm font-semibold">{tr("Customers ({n})", { n: placed.length })}</p>
+          <ol className="divide-y">
+            {placed.map((c, i) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => focus(c)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: LEVEL_COLOR[c.level as StockLevel] ?? LEVEL_COLOR.unknown }}>{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium" data-no-translate>{nameOf(c)}</span>
+                    <span className="block truncate text-xs text-muted-foreground" data-no-translate>{c.address}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-sm font-semibold" style={{ color: LEVEL_COLOR[c.level as StockLevel] ?? LEVEL_COLOR.unknown }}>
+                    {c.stock_confirmed ? `${c.current_stock} ${cansWord(c.current_stock)}` : "?"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
       {missing.length > 0 && (
         <Card className="p-4 text-sm">
           <p className="font-semibold">{missing.length} customer{missing.length === 1 ? "" : "s"} without a location</p>
           <p className="mb-2 text-muted-foreground">Save it when you are at their door.</p>
-          <ul className="flex flex-wrap gap-2">
-            {missing.slice(0, 30).map((c) => (
-              <li key={c.id}><Link className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary" to={`/supplier/customers/${c.id}`}>{c.customer_name}</Link></li>
+          <ol className="divide-y rounded-lg border">
+            {missing.map((c, i) => (
+              <li key={c.id}>
+                <Link className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50" to={`/supplier/customers/${c.id}`}>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">{placed.length + i + 1}</span>
+                  <span className="flex-1 truncate font-medium" data-no-translate>{nameOf(c)}</span>
+                </Link>
+              </li>
             ))}
-          </ul>
+          </ol>
         </Card>
       )}
     </div>

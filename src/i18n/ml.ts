@@ -1550,4 +1550,5 @@ export const ml: Record<string, string> = {
   "Privacy": "സ്വകാര്യത",
   "Refund & cancellation": "റീഫണ്ട് & റദ്ദാക്കൽ",
   "Choose your language": "നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക",
+  "· number = customer no. in the list below": "· നമ്പർ = താഴെ പട്ടികയിലെ ഉപഭോക്തൃ നമ്പർ",
 };
