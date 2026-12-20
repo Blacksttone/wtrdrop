@@ -1555,4 +1555,10 @@ export const ta: Record<string, string> = {
   "Price per can for this customer (₹)": "இந்த வாடிக்கையாளருக்கு ஒரு கேன் விலை (₹)",
   "Your usual price is ₹{p}. Change it for this customer if needed.": "உங்கள் வழக்கமான விலை ₹{p}. தேவைப்பட்டால் இந்த வாடிக்கையாளருக்கு மாற்றவும்.",
   "Use this phone's number": "இந்த போனின் எண்ணைப் பயன்படுத்து",
+  "Single plan": "சிங்கிள் திட்டம்",
+  "Family plan": "குடும்ப திட்டம்",
+  "bulk order +{fee}": "மொத்த ஆர்டர் +{fee}",
+  "Single (living alone / bachelors)": "சிங்கிள் (தனியாக / பேச்சிலர்ஸ்)",
+  "Family: first {n} cans a month free, above that {fee} a month.": "குடும்பம்: மாதம் முதல் {n} கேன்கள் இலவசம், அதற்கு மேல் மாதம் {fee}.",
+  "Bulk order: {fee} extra in a month you place a bulk order.": "மொத்த ஆர்டர்: மொத்த ஆர்டர் செய்யும் மாதத்தில் {fee} கூடுதல்.",
 };

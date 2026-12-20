@@ -8,16 +8,19 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { rpc } from "@/lib/supabase";
 import { ACCOUNT_TYPES } from "@/auth/AuthProvider";
 import { cansWord, tr } from "@/i18n";
-import { slabLines } from "@/lib/plans";
+import { homePlanLines, slabLines } from "@/lib/plans";
 import type { FeePlace, WaterdropFee as Fee } from "@/types/db";
 
 function placeLine(p: FeePlace, prices: Fee["prices"]): string {
   if (p.free_month) return tr("Free (free trial)");
   if (p.account_type === "home") {
     const free = p.free_cans ?? prices.home_free_cans;
-    return p.cans <= free
+    const plan = p.home_plan === "single" ? tr("Single plan") : p.home_plan === "family" ? tr("Family plan") : null;
+    const used = p.cans <= free
       ? tr("{n} of {free} free {cans} used", { n: p.cans, free, cans: cansWord(free) })
-      : tr("{n} extra {cans} × {fee}", { n: p.cans - free, cans: cansWord(p.cans - free), fee: formatMoney(prices.home_per_extra_can) });
+      : tr("{n} {cans} this month", { n: p.cans, cans: cansWord(p.cans) });
+    const bulk = Number(p.bulk_fee ?? 0) > 0 ? ` · ${tr("bulk order +{fee}", { fee: formatMoney(p.bulk_fee!) })}` : "";
+    return `${plan ? `${plan} · ` : ""}${used}${bulk}`;
   }
   if (p.cans === 0) return tr("No cans yet: free");
   return tr("{n} {cans} this month", { n: p.cans, cans: cansWord(p.cans) });
@@ -29,6 +32,8 @@ export default function WaterdropFee() {
   if (fee.isLoading) return <LoadingState rows={4} />;
   if (fee.error || !fee.data) return <ErrorState error={fee.error} onRetry={fee.refetch} />;
   const f = fee.data;
+  const hp = homePlanLines({ single_tiers: f.prices.home_single_tiers, single_top_fee: f.prices.home_single_top_fee,
+    family_free_cans: f.prices.home_family_free_cans, family_fee: f.prices.home_family_fee, bulk_order_fee: f.prices.bulk_order_fee });
   const monthTotal = f.places.reduce((t, p) => t + Number(p.amount), 0);
   return (
     <div className="space-y-5">
@@ -57,7 +62,9 @@ export default function WaterdropFee() {
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Info className="h-4 w-4" /> {tr("How it works")}</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>• {tr("Home: first {n} cans a month free, then {fee} for each extra can.", { n: f.prices.home_free_cans, fee: formatMoney(f.prices.home_per_extra_can) })}</p>
+          <p>• {tr("Single (living alone / bachelors)")}: {hp.single.map((l) => `${l.cans} ${tr("cans")} ${l.fee ? formatMoney(l.fee) : tr("free")}`).join(" · ")}</p>
+          <p>• {tr("Family: first {n} cans a month free, above that {fee} a month.", { n: hp.familyFree, fee: formatMoney(hp.familyFee) })}</p>
+          <p>• {tr("Bulk order: {fee} extra in a month you place a bulk order.", { fee: formatMoney(hp.bulkFee) })}</p>
           <p>• {tr("Shop")}: {slabLines(f.prices.store_slabs).map((l) => `${tr(l.range)} ${l.rate}`).join(" · ")}</p>
           <p>• {tr("Company")}: {slabLines(f.prices.company_slabs).map((l) => `${tr(l.range)} ${l.rate}`).join(" · ")}</p>
           <p>• {tr("Each rate applies only to the cans in its slab, so more cans never costs less.")}</p>

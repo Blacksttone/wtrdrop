@@ -4,7 +4,7 @@ import { Logo } from "@/components/brand/Logo";
 import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/states";
-import { slabLines, supplierPlanLines } from "@/lib/plans";
+import { homePlanLines, slabLines, supplierPlanLines } from "@/lib/plans";
 import { usePublicInfo, usePublicPlans, type BusinessInfo } from "@/lib/business";
 import { formatDate, formatMoney } from "@/lib/format";
 
@@ -179,10 +179,12 @@ function Pricing() {
     <div className="space-y-5">
       <p>Free trial: your first {p.trial_days ?? 50} days are free. Bills come on the 1st of each month and are due by the 10th.</p>
       {table("Water suppliers (by active customers)", supplierPlanLines(sp).map((l): [string, string] => [`Plan ${l.plan}: ${l.who}`, l.price]))}
-      {table("Home customers (added to the monthly water bill)", [
-        [`Up to ${p.home.free_cans} cans a month`, "Free"],
-        ["Each extra can", formatMoney(p.home.per_extra_can)],
+      {table("Home customers: Single (living alone / bachelors), a month", homePlanLines(p.home).single.map((l): [string, string] => [`${l.cans} cans`, l.fee ? formatMoney(l.fee) : "Free"]))}
+      {table("Home customers: Family, a month", [
+        [`Up to ${homePlanLines(p.home).familyFree} cans`, "Free"],
+        [`Above ${homePlanLines(p.home).familyFree} cans`, formatMoney(homePlanLines(p.home).familyFee)],
       ])}
+      {table("Bulk orders (home customers)", [["Any month with a bulk order", `${formatMoney(homePlanLines(p.home).bulkFee)} extra`]])}
       {table("Shops (each rate applies only to the cans in its slab)", slabLines(p.store_slabs).map((l): [string, string] => [l.range, l.rate]))}
       {table("Companies (each rate applies only to the cans in its slab)", slabLines(p.company_slabs).map((l): [string, string] => [l.range, l.rate]))}
       <p className="text-xs text-muted-foreground">Prices in Indian rupees. GST will be added once registered. The water itself is billed by your supplier.</p>

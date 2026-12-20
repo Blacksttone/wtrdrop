@@ -55,6 +55,7 @@ update public.suppliers set created_at = now() - interval '62 days';
 create temp table _m as select (date_trunc('month', current_date) - interval '1 month')::date as lm, date_trunc('month', current_date)::date as tm;
 grant select on _m to authenticated;
 
+update public.customers set household_type = 'single' where id = (select v from tests.ctx where k = 'h');  -- single plan
 -- Last month's deliveries: home 12 cans, home2 6 cans, store 60 cans, small company 7 cans.
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
 insert into tests.ctx select 'dh', (public.record_delivery((select v from tests.ctx where k = 'h'), 12, 12, (select lm from _m) + 5)).id;
@@ -81,8 +82,8 @@ select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'si
 select tests.eq((public.supplier_plan_for((select v from tests.ctx where k = 'sid'), (select lm from _m)) ->> 'total')::numeric, 0::numeric, 'plan 1 is free');
 
 -- Customer fees for last month
-select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h'), (select lm from _m)) ->> 'amount')::numeric, 2::numeric, 'home 12 cans: 2 extra × ₹1');
-select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h2'), (select lm from _m)) ->> 'amount')::numeric, 0::numeric, 'home 6 cans: free');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h'), (select lm from _m)) ->> 'amount')::numeric, 10::numeric, 'single home 12 cans: 11–19 step ₹10');
+select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'h2'), (select lm from _m)) ->> 'amount')::numeric, 0::numeric, 'family home 6 cans: free');
 select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 's1'), (select lm from _m)) ->> 'amount')::numeric, 80::numeric, 'store 60 cans: 30×1.5 + 20×1.25 + 10×1 = ₹80');
 select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'c1'), (select lm from _m)) ->> 'amount')::numeric, 14::numeric, 'company 7 cans × ₹2');
 select tests.eq(public.slab_fee(20, (select company_slabs from public.platform_pricing)), 40::numeric, 'company 20 cans ₹40');
@@ -94,7 +95,7 @@ select tests.eq((public.customer_fee_for((select v from tests.ctx where k = 'n')
 
 -- The water bill carries the app fee (one bill, one payment)
 select public.generate_invoice_for_customer((select v from tests.ctx where k = 'h'), (select lm from _m), ((select tm from _m) - 1), current_date);
-select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 2::numeric, 'app fee ₹2 on the water bill');
+select tests.eq((select platform_fee from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 10::numeric, 'app fee ₹10 on the water bill');
 select tests.eq((select count(*)::int from public.invoice_items ii join public.invoices i on i.id = ii.invoice_id
                   where i.customer_id = (select v from tests.ctx where k = 'h') and ii.fee_month is not null), 1, 'one fee line');
 
@@ -103,12 +104,10 @@ select public.run_platform_billing(current_date);
 select tests.eq((select count(*)::int from public.customer_fee_bills), 0, 'no separate customer fee bills');
 select tests.eq((select total from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid') and month = (select lm from _m)), 0::numeric, 'supplier on the free plan');
 select tests.eq((select plan from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid') and month = (select lm from _m)), 1::smallint, 'bill shows the plan');
-select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))), 2::numeric,
+select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))), 10::numeric,
                 'app fees collected this month are on the supplier bill');
 -- Older fee bills (if any) can still be paid online
-update public.platform_pricing set home_per_extra_can = 5;
 select public.generate_customer_fee_bill((select v from tests.ctx where k = 'h'), (select lm from _m));
-update public.platform_pricing set home_per_extra_can = 1;
 
 -- Who sees what
 select tests.login((select v from tests.ctx where k = 'home')); set role authenticated;

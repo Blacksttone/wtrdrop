@@ -1554,4 +1554,10 @@ export const ml: Record<string, string> = {
   "Price per can for this customer (₹)": "ഈ ഉപഭോക്താവിന് ഒരു കാനിന്റെ വില (₹)",
   "Your usual price is ₹{p}. Change it for this customer if needed.": "നിങ്ങളുടെ സാധാരണ വില ₹{p}. ആവശ്യമെങ്കിൽ ഈ ഉപഭോക്താവിന് മാറ്റുക.",
   "Use this phone's number": "ഈ ഫോണിന്റെ നമ്പർ ഉപയോഗിക്കുക",
+  "Single plan": "സിംഗിൾ പ്ലാൻ",
+  "Family plan": "ഫാമിലി പ്ലാൻ",
+  "bulk order +{fee}": "ബൾക്ക് ഓർഡർ +{fee}",
+  "Single (living alone / bachelors)": "സിംഗിൾ (ഒറ്റയ്ക്ക് / ബാച്ചിലർമാർ)",
+  "Family: first {n} cans a month free, above that {fee} a month.": "കുടുംബം: മാസം ആദ്യ {n} കാൻ സൗജന്യം, അതിനു മുകളിൽ മാസം {fee}.",
+  "Bulk order: {fee} extra in a month you place a bulk order.": "ബൾക്ക് ഓർഡർ: ബൾക്ക് ഓർഡർ ചെയ്യുന്ന മാസം {fee} അധികം.",
 };

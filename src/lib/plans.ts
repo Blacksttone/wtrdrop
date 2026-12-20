@@ -36,3 +36,23 @@ export function slabFee(cans: number, slabs: FeeSlab[]) {
   }
   return Math.round(total * 100) / 100;
 }
+
+/** Home plan lines: single steps by cans a month, family free cans then a flat fee, bulk order extra. */
+export function homePlanLines(h: {
+  single_tiers?: { max: number; fee: number }[]; single_top_fee?: number; family_free_cans?: number; family_fee?: number; bulk_order_fee?: number;
+}) {
+  const tiers = h.single_tiers ?? [];
+  const single = tiers.map((t, i) => {
+    const from = i === 0 ? 1 : tiers[i - 1].max + 1;
+    return { cans: from === t.max ? `${t.max}` : `${from}–${t.max}`, fee: Number(t.fee) };
+  });
+  const last = tiers[tiers.length - 1];
+  if (last && h.single_top_fee != null) single.push({ cans: `${last.max + 1}+`, fee: Number(h.single_top_fee) });
+  return { single, familyFree: h.family_free_cans ?? 15, familyFee: Number(h.family_fee ?? 29), bulkFee: Number(h.bulk_order_fee ?? 10) };
+}
+
+/** Same rule as the server's tier_fee(): the step whose "max" covers the cans; above the last → top fee. */
+export function tierFee(cans: number, tiers: { max: number; fee: number }[], top: number) {
+  const t = [...tiers].sort((a, b) => a.max - b.max).find((x) => cans <= x.max);
+  return t ? Number(t.fee) : Number(top);
+}

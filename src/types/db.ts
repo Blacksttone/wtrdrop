@@ -485,6 +485,11 @@ export interface PlatformPricing {
   sup_extra_per_customer: number;
   home_free_cans: number;
   home_per_extra_can: number;
+  home_single_tiers?: { max: number; fee: number }[];
+  home_single_top_fee?: number;
+  home_family_free_cans?: number;
+  home_family_fee?: number;
+  bulk_order_fee?: number;
   store_slabs: FeeSlab[];
   company_slabs: FeeSlab[];
   trial_days?: number;
@@ -549,9 +554,20 @@ export interface FeePlace {
   free_cans: number | null;
   free_month: boolean;
   amount: number;
+  home_plan?: "single" | "family" | null;
+  plan_fee?: number;
+  bulk_fee?: number;
 }
 
-export interface CustomerFeePrices {
+export interface HomePlanPrices {
+  home_single_tiers: { max: number; fee: number }[];
+  home_single_top_fee: number;
+  home_family_free_cans: number;
+  home_family_fee: number;
+  bulk_order_fee: number;
+}
+
+export interface CustomerFeePrices extends Partial<HomePlanPrices> {
   home_free_cans: number;
   home_per_extra_can: number;
   store_slabs: FeeSlab[];
@@ -586,7 +602,8 @@ export interface CustomerFeeBill {
 
 export interface PublicPlans {
   supplier: SupplierPlanPrices;
-  home: { free_cans: number; per_extra_can: number };
+  home: { free_cans: number; per_extra_can: number; single_tiers?: { max: number; fee: number }[]; single_top_fee?: number;
+    family_free_cans?: number; family_fee?: number; bulk_order_fee?: number };
   store_slabs: FeeSlab[];
   company_slabs: FeeSlab[];
   trial_days?: number;

@@ -14,12 +14,14 @@ import type { PlatformInvoiceRow, PlatformPricing } from "@/types/db";
 
 type Row = Record<string, string>;
 interface PriceForm {
-  tiers: Row[]; top: string; extra: string; trial: string; homeFree: string; homeRate: string; store: Row[]; company: Row[]; upi: string; payee: string;
+  tiers: Row[]; top: string; extra: string; trial: string; single: Row[]; singleTop: string; famFree: string; famFee: string; bulk: string; store: Row[]; company: Row[]; upi: string; payee: string;
 }
 const str = (v: unknown) => (v == null ? "" : String(v));
 const toForm = (p?: PlatformPricing): PriceForm => ({
   tiers: (p?.sup_tiers ?? []).map((t) => ({ max: str(t.max), fee: str(t.fee) })),
-  top: str(p?.sup_top_fee), extra: str(p?.sup_extra_per_customer), trial: str(p?.trial_days ?? 50), homeFree: str(p?.home_free_cans), homeRate: str(p?.home_per_extra_can),
+  top: str(p?.sup_top_fee), extra: str(p?.sup_extra_per_customer), trial: str(p?.trial_days ?? 50), 
+  single: (p?.home_single_tiers ?? []).map((t) => ({ max: str(t.max), fee: str(t.fee) })), singleTop: str(p?.home_single_top_fee),
+  famFree: str(p?.home_family_free_cans), famFee: str(p?.home_family_fee), bulk: str(p?.bulk_order_fee),
   store: (p?.store_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
   company: (p?.company_slabs ?? []).map((s) => ({ upto: str(s.upto), rate: str(s.rate) })),
   upi: p?.owner_upi_id ?? "", payee: p?.owner_payee_name ?? "",
@@ -70,7 +72,9 @@ export function PricingCard() {
     return rpc("admin_update_pricing", {
     p: {
       sup_tiers: f.tiers.map((t) => ({ max: Number(t.max), fee: Number(t.fee) })),
-      sup_top_fee: Number(f.top), sup_extra_per_customer: Number(f.extra), home_free_cans: Number(f.homeFree), home_per_extra_can: Number(f.homeRate),
+      sup_top_fee: Number(f.top), sup_extra_per_customer: Number(f.extra), 
+      home_single_tiers: f.single.map((t) => ({ max: Number(t.max), fee: Number(t.fee) })), home_single_top_fee: Number(f.singleTop),
+      home_family_free_cans: Number(f.famFree), home_family_fee: Number(f.famFee), bulk_order_fee: Number(f.bulk),
       store_slabs: toSlabs(f.store), company_slabs: toSlabs(f.company),
       fees_enabled: enabled, owner_upi_id: f.upi, owner_payee_name: f.payee,
     },
@@ -100,10 +104,14 @@ export function PricingCard() {
         </div>
       </div>
       <div className="space-y-2">
-        {head("Home customers")}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Free cans a month" htmlFor="pr-hf"><Input id="pr-hf" type="number" min={0} value={f.homeFree} onChange={(e) => setF({ ...f, homeFree: e.target.value })} /></Field>
-          <Field label="₹ for each extra can" htmlFor="pr-hr"><Input id="pr-hr" type="number" min={0} step="0.01" value={f.homeRate} onChange={(e) => setF({ ...f, homeRate: e.target.value })} /></Field>
+        {head("Home: Single plan", "Living alone or bachelors. Flat fee by cans a month. Fee 0 = free.")}
+        <RowsEditor id="single" rows={f.single} cols={[["max", "Up to cans"], ["fee", "Fee ₹/month"]]} onChange={(single) => setF({ ...f, single })} />
+        <Field label="Above the last limit: fee ₹/month" htmlFor="pr-st"><Input id="pr-st" type="number" min={0} step="1" value={f.singleTop} onChange={(e) => setF({ ...f, singleTop: e.target.value })} /></Field>
+        {head("Home: Family plan", "Everyone else at home.")}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="Free cans a month" htmlFor="pr-ff"><Input id="pr-ff" type="number" min={0} value={f.famFree} onChange={(e) => setF({ ...f, famFree: e.target.value })} /></Field>
+          <Field label="Above that: fee ₹/month" htmlFor="pr-fe"><Input id="pr-fe" type="number" min={0} step="1" value={f.famFee} onChange={(e) => setF({ ...f, famFee: e.target.value })} /></Field>
+          <Field label="Bulk order month: extra ₹" htmlFor="pr-bk"><Input id="pr-bk" type="number" min={0} step="1" value={f.bulk} onChange={(e) => setF({ ...f, bulk: e.target.value })} /></Field>
         </div>
       </div>
       <div className="space-y-2">

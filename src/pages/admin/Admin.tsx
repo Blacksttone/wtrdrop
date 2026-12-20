@@ -20,7 +20,7 @@ import { MonthBars } from "@/components/ui/month-bars";
 import { usePublicInfo, type BusinessInfo } from "@/lib/business";
 import { POLICY_LINKS } from "../public/Policies";
 import { PricingCard } from "./Earnings";
-import { slabLines, supplierPlanLines } from "@/lib/plans";
+import { homePlanLines, slabLines, supplierPlanLines } from "@/lib/plans";
 import type { PlatformPricing } from "@/types/db";
 
 interface Stats { suppliers: number; active_suppliers: number; suspended_suppliers: number; customers: number; users: number; orders_30d: number; cans_delivered_30d: number; billed_30d: number; collected_30d: number; failed_jobs_7d: number; failed_notifications_7d: number }
@@ -263,10 +263,15 @@ export function AdminPlans() {
           <div className="grid gap-4 md:grid-cols-2">
             {box("Supplier", "By number of active customers (homes, shops, companies)",
               supplierPlanLines({ tiers: p.sup_tiers, top_fee: p.sup_top_fee, extra_per_customer: p.sup_extra_per_customer }).map((l) => <><b>Plan {l.plan}</b> · {l.who} · <b>{l.price}</b></>))}
-            {box("Home customer", "Added to the water bill", [
-              <>Up to <b>{p.home_free_cans}</b> cans a month: free</>,
-              <>Each extra can: <b>{formatMoney(p.home_per_extra_can)}</b></>,
-            ])}
+            {(() => {
+              const hp = homePlanLines({ single_tiers: p.home_single_tiers, single_top_fee: p.home_single_top_fee,
+                family_free_cans: p.home_family_free_cans, family_fee: p.home_family_fee, bulk_order_fee: p.bulk_order_fee });
+              return box("Home customer", "Added to the water bill, by cans a month", [
+                <><b>Single</b> (alone / bachelors): {hp.single.map((l) => `${l.cans}: ${l.fee ? formatMoney(l.fee) : "free"}`).join(" · ")}</>,
+                <><b>Family</b>: up to {hp.familyFree} cans free · above: <b>{formatMoney(hp.familyFee)}</b> a month</>,
+                <><b>Bulk order</b>: <b>{formatMoney(hp.bulkFee)}</b> extra in that month</>,
+              ]);
+            })()}
             {box("Shop", "Slabs: each rate applies only to the cans in it", slabLines(p.store_slabs).map((l) => <>{l.range}: <b>{l.rate}</b></>))}
             {box("Company", "Slabs: each rate applies only to the cans in it", slabLines(p.company_slabs).map((l) => <>{l.range}: <b>{l.rate}</b></>))}
           </div>

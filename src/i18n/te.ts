@@ -1554,4 +1554,10 @@ export const te: Record<string, string> = {
   "Price per can for this customer (₹)": "ఈ కస్టమర్‌కు ఒక్క క్యాన్ ధర (₹)",
   "Your usual price is ₹{p}. Change it for this customer if needed.": "మీ సాధారణ ధర ₹{p}. అవసరమైతే ఈ కస్టమర్‌కు మార్చండి.",
   "Use this phone's number": "ఈ ఫోన్ నంబర్ వాడండి",
+  "Single plan": "సింగిల్ ప్లాన్",
+  "Family plan": "ఫ్యామిలీ ప్లాన్",
+  "bulk order +{fee}": "బల్క్ ఆర్డర్ +{fee}",
+  "Single (living alone / bachelors)": "సింగిల్ (ఒంటరిగా / బ్యాచిలర్స్)",
+  "Family: first {n} cans a month free, above that {fee} a month.": "కుటుంబం: నెలకు మొదటి {n} క్యాన్లు ఉచితం, దాని పైన నెలకు {fee}.",
+  "Bulk order: {fee} extra in a month you place a bulk order.": "బల్క్ ఆర్డర్: బల్క్ ఆర్డర్ చేసిన నెలలో {fee} అదనం.",
 };

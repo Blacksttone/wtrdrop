@@ -1554,4 +1554,10 @@ export const hi: Record<string, string> = {
   "Price per can for this customer (₹)": "इस ग्राहक के लिए प्रति कैन कीमत (₹)",
   "Your usual price is ₹{p}. Change it for this customer if needed.": "आपकी सामान्य कीमत ₹{p} है। ज़रूरत हो तो इस ग्राहक के लिए बदलें।",
   "Use this phone's number": "इस फ़ोन का नंबर इस्तेमाल करें",
+  "Single plan": "सिंगल प्लान",
+  "Family plan": "फ़ैमिली प्लान",
+  "bulk order +{fee}": "थोक ऑर्डर +{fee}",
+  "Single (living alone / bachelors)": "सिंगल (अकेले / बैचलर)",
+  "Family: first {n} cans a month free, above that {fee} a month.": "परिवार: महीने के पहले {n} कैन मुफ़्त, उससे ऊपर महीने के {fee}।",
+  "Bulk order: {fee} extra in a month you place a bulk order.": "थोक ऑर्डर: जिस महीने थोक ऑर्डर करें, उस महीने {fee} अतिरिक्त।",
 };
