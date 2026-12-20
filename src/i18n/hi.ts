@@ -1551,4 +1551,7 @@ export const hi: Record<string, string> = {
   "Refund & cancellation": "रिफ़ंड और रद्द",
   "Choose your language": "अपनी भाषा चुनें",
   "· number = customer no. in the list below": "· नंबर = नीचे सूची में ग्राहक नंबर",
+  "Price per can for this customer (₹)": "इस ग्राहक के लिए प्रति कैन कीमत (₹)",
+  "Your usual price is ₹{p}. Change it for this customer if needed.": "आपकी सामान्य कीमत ₹{p} है। ज़रूरत हो तो इस ग्राहक के लिए बदलें।",
+  "Use this phone's number": "इस फ़ोन का नंबर इस्तेमाल करें",
 };

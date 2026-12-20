@@ -25,6 +25,8 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import type { AccountType, ConnectionRequest, SupplierInvite } from "@/types/db";
 import { useCustomerList } from "./dialogs";
+import { useSupplierSettings } from "@/lib/queries";
+import { tr } from "@/i18n";
 import { Avatar } from "@/components/ui/avatar";
 import { ScanCustomer } from "./Profile";
 import { QrStickerOrders, useQrStickerOrders } from "./QrStickerOrders";
@@ -129,8 +131,14 @@ export function useConnectionRequests() {
 
 function RequestCard({ r, canManage }: { r: ConnectionRequest; canManage: boolean }) {
   const [rejecting, setRejecting] = React.useState(false);
+  const [pricing, setPricing] = React.useState(false);
   const [reason, setReason] = React.useState("");
-  const decide = useAction((approve: boolean) => rpc("decide_connection_request", { p_request_id: r.id, p_approve: approve, p_reason: approve ? null : reason || null }), {
+  const settings = useSupplierSettings(r.supplier_id);
+  const [price, setPrice] = React.useState("");
+  const priceOk = price.trim() !== "" && Number(price) >= 0 && Number(price) <= 100000;
+  const decide = useAction((approve: boolean) => rpc("decide_connection_request", {
+    p_request_id: r.id, p_approve: approve, p_reason: approve ? null : reason || null, p_can_price: approve ? Number(price) : null,
+  }), {
     success: "Done", invalidate: [["connection-requests"], ["supplier-customers"]],
   });
   const type = r.customer_accounts?.account_type ?? "home";
@@ -157,7 +165,18 @@ function RequestCard({ r, canManage }: { r: ConnectionRequest; canManage: boolea
             </p>
           </div>
         </div>
-        {canManage ? (rejecting ? (
+        {canManage ? (pricing ? (
+          <div className="space-y-2 rounded-xl border-2 border-primary/30 bg-primary/5 p-3">
+            <Field label={tr("Price per can for this customer (₹)")} htmlFor={`price-${r.id}`}
+              hint={settings.data ? tr("Your usual price is ₹{p}. Change it for this customer if needed.", { p: settings.data.default_can_price }) : undefined}>
+              <Input id={`price-${r.id}`} type="number" inputMode="decimal" min={0} step="0.5" autoFocus value={price} onChange={(e) => setPrice(e.target.value)} />
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="ghost" onClick={() => setPricing(false)}>{tr("Back")}</Button>
+              <Button variant="success" disabled={!priceOk} loading={decide.isPending} onClick={() => decide.mutate(true)}><Check /> {tr("Approve")}</Button>
+            </div>
+          </div>
+        ) : rejecting ? (
           <div className="flex gap-2">
             <Input aria-label="Reason" placeholder="Reason, e.g. outside our delivery area" value={reason} onChange={(e) => setReason(e.target.value)} />
             <Button variant="destructive" disabled={reason.trim().length < 3} loading={decide.isPending} onClick={() => decide.mutate(false)}>Decline</Button>
@@ -166,7 +185,7 @@ function RequestCard({ r, canManage }: { r: ConnectionRequest; canManage: boolea
         ) : (
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" onClick={() => setRejecting(true)}><X /> Decline</Button>
-            <Button variant="success" loading={decide.isPending} onClick={() => decide.mutate(true)}><Check /> Accept</Button>
+            <Button variant="success" onClick={() => { setPrice(price || String(settings.data?.default_can_price ?? "")); setPricing(true); }}><Check /> Accept</Button>
           </div>
         )) : <p className="text-xs text-muted-foreground">An owner or manager can accept this request.</p>}
       </CardContent>

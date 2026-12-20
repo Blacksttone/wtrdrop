@@ -1551,4 +1551,7 @@ export const te: Record<string, string> = {
   "Refund & cancellation": "రీఫండ్ & రద్దు",
   "Choose your language": "మీ భాష ఎంచుకోండి",
   "· number = customer no. in the list below": "· సంఖ్య = కింది జాబితాలో కస్టమర్ నంబర్",
+  "Price per can for this customer (₹)": "ఈ కస్టమర్‌కు ఒక్క క్యాన్ ధర (₹)",
+  "Your usual price is ₹{p}. Change it for this customer if needed.": "మీ సాధారణ ధర ₹{p}. అవసరమైతే ఈ కస్టమర్‌కు మార్చండి.",
+  "Use this phone's number": "ఈ ఫోన్ నంబర్ వాడండి",
 };

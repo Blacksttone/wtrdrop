@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WaterWidgetPlugin.class);
         registerPlugin(PopupPlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
+        registerPlugin(PhoneHintPlugin.class);
         super.onCreate(savedInstanceState);
         clearPopupNotification(getIntent());
     }

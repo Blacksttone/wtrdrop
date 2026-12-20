@@ -24,6 +24,7 @@ import { useCustomerOrders, useCustomerSummary } from "@/lib/queries";
 import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { pl, tr } from "@/i18n";
+import { PhoneHintButton, useAutoPhoneHint } from "@/lib/phoneHint";
 
 /** Cans sent with a refill request: the customer's weekly required cans (else last order, else 2), so they never pick a number. */
 export function usualRefill(weeklyCans: number | null | undefined, lastOrderQty?: number | null, recommended?: number | null): number {
@@ -399,6 +400,7 @@ function CompleteDetails({ customer, needAddress = true }: { customer: Customer;
   const [name, setName] = React.useState((profile?.full_name ?? "").includes("@") ? "" : profile?.full_name ?? "");
   const [phone, setPhone] = React.useState(profile?.phone ?? customer.phone ?? "");
   const [address, setAddress] = React.useState(customer.address ?? "");
+  useAutoPhoneHint(phone, setPhone);
   const save = useAction(async () => {
     if (name.trim().length < 2) throw new Error(tr("Enter your name"));
     if (!/^\+?[0-9 ]{7,16}$/.test(phone.trim())) throw new Error(tr("Enter a valid mobile number"));
@@ -413,7 +415,7 @@ function CompleteDetails({ customer, needAddress = true }: { customer: Customer;
     <div className="space-y-3 text-sm" data-testid="complete-details">
       <p className="rounded-xl bg-amber-50 p-3 text-amber-900">{tr("Before your first order, please complete your details so the supplier can reach you and find your place.")}</p>
       <Field label={tr("Your name")} htmlFor="cd-name"><Input id="cd-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <Field label={tr("Mobile number")} htmlFor="cd-phone"><Input id="cd-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+      <Field label={tr("Mobile number")} htmlFor="cd-phone"><Input id="cd-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} /><PhoneHintButton onPick={setPhone} /></Field>
       {needAddress && (
         <Field label={tr("Full delivery address")} htmlFor="cd-addr" hint={tr("Door number, street, area, landmark")}>
           <Textarea id="cd-addr" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} />

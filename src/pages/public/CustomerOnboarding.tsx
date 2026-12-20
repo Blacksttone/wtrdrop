@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import type { AccountType, ConnectionRequest, CustomerAccount } from "@/types/db";
 import { clearInvite, readInvite, Shell } from "./Onboarding";
 import { tr } from "@/i18n";
+import { PhoneHintButton } from "@/lib/phoneHint";
 
 type SupplierHit = { supplier_id: string; business_name: string; delivery_area: string | null; address: string; logo_url: string | null; verified?: boolean };
 
@@ -320,7 +321,7 @@ export function CustomerOnboarding() {
               <Field label={tr("Branch name")} htmlFor="bn" className="sm:col-span-2"><Input id="bn" maxLength={80} value={f.branch} placeholder={tr("e.g. Anna Nagar branch")} onChange={set("branch")} /></Field>
             )}
             <Field label={tr("Contact person")} htmlFor="n"><Input id="n" required minLength={2} value={f.name} onChange={set("name")} /></Field>
-            <Field label={tr("Mobile number")} htmlFor="p"><Input id="p" type="tel" pattern="\+?[0-9 ]{7,16}" value={f.phone} onChange={set("phone")} /></Field>
+            <Field label={tr("Mobile number")} htmlFor="p"><Input id="p" type="tel" inputMode="tel" pattern="\+?[0-9 ]{7,16}" value={f.phone} onChange={set("phone")} /><PhoneHintButton onPick={(p) => setF((x) => ({ ...x, phone: p }))} /></Field>
             <Field label={tr("Delivery address")} htmlFor="a" className="sm:col-span-2"><Textarea id="a" required minLength={3} value={f.address} onChange={set("address")} /></Field>
             <Field label={tr("Delivery instructions (optional)")} htmlFor="i" className="sm:col-span-2"><Input id="i" placeholder={tr("e.g. 2nd floor, ring the bell")} value={f.instructions} onChange={set("instructions")} /></Field>
             <div className="sm:col-span-2">

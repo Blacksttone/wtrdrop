@@ -1551,4 +1551,7 @@ export const ml: Record<string, string> = {
   "Refund & cancellation": "റീഫണ്ട് & റദ്ദാക്കൽ",
   "Choose your language": "നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക",
   "· number = customer no. in the list below": "· നമ്പർ = താഴെ പട്ടികയിലെ ഉപഭോക്തൃ നമ്പർ",
+  "Price per can for this customer (₹)": "ഈ ഉപഭോക്താവിന് ഒരു കാനിന്റെ വില (₹)",
+  "Your usual price is ₹{p}. Change it for this customer if needed.": "നിങ്ങളുടെ സാധാരണ വില ₹{p}. ആവശ്യമെങ്കിൽ ഈ ഉപഭോക്താവിന് മാറ്റുക.",
+  "Use this phone's number": "ഈ ഫോണിന്റെ നമ്പർ ഉപയോഗിക്കുക",
 };

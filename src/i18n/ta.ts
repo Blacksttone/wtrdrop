@@ -1552,4 +1552,7 @@ export const ta: Record<string, string> = {
   "Refund & cancellation": "பணம் திருப்புதல் & ரத்து",
   "Choose your language": "உங்கள் மொழியைத் தேர்வு செய்யவும்",
   "· number = customer no. in the list below": "· எண் = கீழே உள்ள பட்டியலில் வாடிக்கையாளர் எண்",
+  "Price per can for this customer (₹)": "இந்த வாடிக்கையாளருக்கு ஒரு கேன் விலை (₹)",
+  "Your usual price is ₹{p}. Change it for this customer if needed.": "உங்கள் வழக்கமான விலை ₹{p}. தேவைப்பட்டால் இந்த வாடிக்கையாளருக்கு மாற்றவும்.",
+  "Use this phone's number": "இந்த போனின் எண்ணைப் பயன்படுத்து",
 };

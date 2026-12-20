@@ -17,6 +17,7 @@ import { LanguageToggle } from "@/components/layout/LanguagePicker";
 import { authRedirect, signInWithGoogle } from "@/lib/authFlow";
 import { isNativeApp } from "@/lib/native";
 import { App as CapApp } from "@capacitor/app";
+import { PhoneHintButton, useAutoPhoneHint } from "@/lib/phoneHint";
 
 const introSeenNow = () => { try { return localStorage.getItem("wd-intro-done") === "1"; } catch { return true; } };
 
@@ -336,6 +337,7 @@ export function FirstTimeSetup() {
   const [name, setName] = React.useState(profile?.full_name ?? "");
   const [phone, setPhone] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  useAutoPhoneHint(phone, setPhone);
   React.useEffect(() => { if (profile?.full_name && !name) setName(profile.full_name); }, [profile?.full_name, name]);
   if (!session) return <Navigate to="/login" replace />;
   const save = async (e: React.FormEvent) => {
@@ -366,7 +368,7 @@ export function FirstTimeSetup() {
           ))}
         </div>
         <Field label={role === "supplier" ? tr("Owner name") : tr("Your name")} htmlFor="fts-name"><IconWrap icon={<User className="h-4 w-4" />}><Input id="fts-name" className="pl-12" required value={name} onChange={(e) => setName(e.target.value)}/></IconWrap></Field>
-        <Field label={tr("Mobile number")} htmlFor="fts-phone"><IconWrap icon={<Phone className="h-4 w-4" />}><Input id="fts-phone" className="pl-12" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)}/></IconWrap></Field>
+        <Field label={tr("Mobile number")} htmlFor="fts-phone"><IconWrap icon={<Phone className="h-4 w-4" />}><Input id="fts-phone" className="pl-12" required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)}/></IconWrap><PhoneHintButton onPick={setPhone} /></Field>
         <Button type="submit" size="lg" className="w-full" loading={busy}>{tr("Continue")}</Button>
       </form>
     </AuthShell>
