@@ -59,7 +59,8 @@ final class DeliveryPopup {
         dismiss();
         SharedPreferences p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean girl = "girl".equals(p.getString("look", "boy"));
-        boolean ta = "ta".equals(p.getString("lang", "en"));
+        String lang = p.getString("lang", "en");
+        boolean ta = "ta".equals(lang);
         int primary = girl ? Color.parseColor("#DB2777") : Color.parseColor("#0B6BCB");
         int soft = girl ? Color.parseColor("#FCE7F3") : Color.parseColor("#E0F2FE");
         String qty = x.getString("qty");
@@ -78,7 +79,7 @@ final class DeliveryPopup {
         icon.setPadding(dp(app, 6), dp(app, 6), dp(app, 6), dp(app, 6));
         head.addView(icon, new LinearLayout.LayoutParams(dp(app, 46), dp(app, 46)));
         TextView title = new TextView(app);
-        title.setText(x.getString("title") == null ? (ta ? "டெலிவரியை உறுதிப்படுத்தவும்" : "Please confirm your water delivery") : x.getString("title"));
+        title.setText(x.getString("title") == null ? (ta ? "டெலிவரியை உறுதிப்படுத்தவும்" : "hi".equals(lang) ? "कृपया अपनी पानी डिलीवरी की पुष्टि करें" : "te".equals(lang) ? "దయచేసి మీ నీటి డెలివరీని నిర్ధారించండి" : "ml".equals(lang) ? "നിങ്ങളുടെ വെള്ളം ഡെലിവറി ഉറപ്പാക്കുക" : "Please confirm your water delivery") : x.getString("title"));
         title.setTextColor(Color.parseColor("#0F172A"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -108,7 +109,7 @@ final class DeliveryPopup {
         rl.topMargin = dp(app, 16);
         Button later = new Button(app);
         later.setAllCaps(false);
-        later.setText(ta ? "பிறகு (2 மணி)" : "Later (2 hrs)");
+        later.setText(ta ? "பிறகு (2 மணி)" : "hi".equals(lang) ? "बाद में (2 घंटे)" : "te".equals(lang) ? "తర్వాత (2 గం.)" : "ml".equals(lang) ? "പിന്നീട് (2 മണി.)" : "Later (2 hrs)");
         later.setTextColor(primary);
         later.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         later.setBackground(round(soft, dp(app, 16), 0, 0));
@@ -116,7 +117,7 @@ final class DeliveryPopup {
         Button ok = new Button(app);
         ok.setAllCaps(false);
         String n = qty == null ? "" : qty;
-        ok.setText(ta ? ("உறுதி " + n + " கேன்").trim() : ("1".equals(n) ? "Confirm 1 can" : ("Confirm " + n + " cans").replace("  ", " ")));
+        ok.setText(ta ? ("உறுதி " + n + " கேன்").trim() : "hi".equals(lang) ? (n + " कैन पुष्टि करें").trim() : "te".equals(lang) ? (n + " క్యాన్ నిర్ధారించు").trim() : "ml".equals(lang) ? (n + " കാൻ ഉറപ്പാക്കുക").trim() : ("1".equals(n) ? "Confirm 1 can" : ("Confirm " + n + " cans").replace("  ", " ")));
         ok.setTextColor(Color.WHITE);
         ok.setTypeface(Typeface.DEFAULT_BOLD);
         ok.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
