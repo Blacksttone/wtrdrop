@@ -1,3 +1,4 @@
+import { clearOfflineData } from "@/lib/offline";
 import type { Session } from "@supabase/supabase-js";
 import { clearWidget } from "@/lib/widget";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -154,6 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await clearWidget();
       await supabase.auth.signOut();
       qc.clear();
+      clearOfflineData();
     },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,3 +1,4 @@
+import { OfflineBanner } from "./OfflineBanner";
 import { LogOut, Menu, X } from "lucide-react";
 import * as React from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
@@ -26,6 +27,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
 }) {
   const [open, setOpen] = React.useState(false);
   const loc = useLocation();
+  const isSupplierArea = loc.pathname.startsWith("/supplier");
   const { profile, signOut } = useAuth();
   React.useEffect(() => setOpen(false), [loc.pathname]);
 
@@ -91,6 +93,7 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
         </header>
         {banner}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-28 lg:p-8 lg:pb-28">
+          {isSupplierArea && <OfflineBanner />}
           <PageErrorBoundary><Outlet /></PageErrorBoundary>
         </main>
       </div>

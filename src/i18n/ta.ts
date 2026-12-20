@@ -1111,4 +1111,11 @@ export const ta: Record<string, string> = {
   "Confirm that you pasted this customer's Waterdrop QR sticker where they keep their cans. We will tell them.": "இந்த வாடிக்கையாளரின் QR ஸ்டிக்கரை கேன் வைக்கும் இடத்தில் ஒட்டியதை உறுதிசெய்யவும். நாங்கள் அவருக்கு தெரிவிப்போம்.",
   "Yes, pasted": "ஆம், ஒட்டினேன்",
   "Not now — paste later": "இப்போது இல்லை — பிறகு ஒட்டுவேன்",
+  "{n} offline deliveries sent": "{n} ஆஃப்லைன் டெலிவரிகள் அனுப்பப்பட்டன",
+  "You're offline. Deliveries you save stay on this phone and are sent when the network is back.": "நீங்கள் ஆஃப்லைனில் இருக்கிறீர்கள். சேமிக்கும் டெலிவரிகள் இந்த போனில் இருக்கும்; நெட்வொர்க் வந்ததும் அனுப்பப்படும்.",
+  "{n} deliveries waiting to send": "{n} டெலிவரிகள் அனுப்ப காத்திருக்கின்றன",
+  "Send now": "இப்போது அனுப்பு",
+  "Discard": "நீக்கு",
+  "Discard this offline delivery?": "இந்த ஆஃப்லைன் டெலிவரியை நீக்கவா?",
+  "Saved on this phone — it is sent when the network is back": "இந்த போனில் சேமிக்கப்பட்டது — நெட்வொர்க் வந்ததும் அனுப்பப்படும்",
 };

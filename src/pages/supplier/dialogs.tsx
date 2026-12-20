@@ -11,6 +11,8 @@ import type { CustomerListRow, Delivery } from "@/types/db";
 import { useSupplier } from "@/auth/AuthProvider";
 import { useOrderItems, useProducts } from "@/lib/products";
 import { CashField, saveCash } from "@/components/water/CashField";
+import { isNetworkError, queueDelivery } from "@/lib/offline";
+import { tr } from "@/i18n";
 import { toast } from "sonner";
 
 export const useCustomerList = () =>
@@ -42,35 +44,49 @@ export function RecordDeliveryDialog({ onClose, customerId, order }: {
   const asked = useOrderItems(order ? [order.id] : []);
   const [cases, setCases] = React.useState<Record<string, string>>({});
   const caseValue = (pid: string) => cases[pid] ?? String(asked.data?.find((i) => i.product_id === pid)?.quantity ?? "");
+  const saveOffline = (): Delivery => {
+    queueDelivery({
+      customerId: cid, customerName: selected?.customer_name ?? "Customer", orderId: order?.id ?? null,
+      expected: Number(expected), full: Number(actual), empty: Number(emptyValue) || 0, cash: Number(cash) || 0, date,
+    });
+    return { status: "offline" } as unknown as Delivery;
+  };
   const save = useAction(
     async () => {
+      if (!navigator.onLine) return saveOffline();
       const args = {
         p_customer_id: cid, p_expected_quantity: Number(expected), p_actual_quantity: Number(actual),
         p_delivery_date: date, p_order_id: order?.id ?? null, p_notes: notes || null,
       };
-      // Delivering a still-pending order (from search or the route): accept it first, like the QR scan does.
-      if (order?.status === "pending") {
-        await rpc("update_order_status", { p_order_id: order.id, p_status: "accepted", p_scheduled_date: todayISO(), p_reason: null });
-      }
       let d: Delivery;
       try {
-        d = await rpc<Delivery>("record_delivery", { ...args, p_empty_cans: Number(emptyValue) || 0 });
+        // Delivering a still-pending order (from search or the route): accept it first, like the QR scan does.
+        if (order?.status === "pending") {
+          await rpc("update_order_status", { p_order_id: order.id, p_status: "accepted", p_scheduled_date: todayISO(), p_reason: null });
+        }
+        try {
+          d = await rpc<Delivery>("record_delivery", { ...args, p_empty_cans: Number(emptyValue) || 0 });
+        } catch (e) {
+          // Server not yet updated with empty-can tracking: save the delivery without it.
+          if ((e as { code?: string }).code !== "PGRST202") throw e;
+          d = await rpc<Delivery>("record_delivery", args);
+        }
       } catch (e) {
-        // Server not yet updated with empty-can tracking: save the delivery without it.
-        if ((e as { code?: string }).code !== "PGRST202") throw e;
-        d = await rpc<Delivery>("record_delivery", args);
+        if (isNetworkError(e)) return saveOffline();  // network dropped: keep it on the phone
+        throw e;
       }
       for (const p of products.data ?? []) {
         const n = Number(caseValue(p.id));
         if (n > 0) await rpc("record_product_sale", { p_customer_id: cid, p_product_id: p.id, p_quantity: n, p_order_id: order?.id ?? null, p_date: date });
       }
       // The delivery is saved; a cash problem must not lose it.
+      if ((d.status as string) === "offline") return d;
       try { const paid = await saveCash(cid, cash); if (paid) toast.success(`₹${paid} cash saved`); }
       catch (e) { toast.error(`Delivery saved, but the cash was not: ${(e as Error).message}`); }
       return d;
     },
     {
-      success: (d) => (d.status === "confirmed" ? "Delivery recorded and confirmed (offline customer)" : "Delivery recorded — customer asked to confirm"),
+      success: (d) => ((d.status as string) === "offline" ? tr("Saved on this phone — it is sent when the network is back") : d.status === "confirmed" ? "Delivery recorded and confirmed (offline customer)" : "Delivery recorded — customer asked to confirm"),
       onSuccess: () => { invalidate(); onClose(); },
     },
   );

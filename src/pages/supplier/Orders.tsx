@@ -75,8 +75,9 @@ export default function SupplierOrders() {
     queryFn: async () => {
       const { data, error } = await supabase.from("customers").select("id").eq("supplier_id", supplier.id).not("qr_verified_at", "is", null);
       if (error) throw error;
-      return new Set((data ?? []).map((r) => r.id as string));
+      return (data ?? []).map((r) => r.id as string);  // a plain list: it is kept on the phone for offline use
     },
+    select: (ids: string[]) => new Set(Array.isArray(ids) ? ids : []),
   });
   const canManage = useCanManage();
   const team = useTeam();

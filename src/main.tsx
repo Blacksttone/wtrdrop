@@ -1,4 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { CACHE_KEY } from "./lib/offline";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -21,18 +24,28 @@ const queryClient = new QueryClient({
       retry: (count, err) => count < 2 && !String((err as { code?: string })?.code ?? "").startsWith("42"),
       refetchOnWindowFocus: true,
     },
+    // Saves always run: offline ones are kept on the phone by the app (offline mode), not paused.
+    mutations: { networkMode: "always" },
   },
 });
 
+// Offline mode: the lists delivery staff need (customers, orders, route, team) are kept on the
+// phone for a day, so the app still opens and shows them without network. Cleared on sign-out.
+const KEEP = new Set(["supplier-customers", "orders", "qr-verified", "supplier-team", "supplier-today", "products"]);
+const persister = createSyncStoragePersister({ storage: typeof window !== "undefined" ? window.localStorage : undefined, key: CACHE_KEY, throttleTime: 2000 });
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{
+      persister, maxAge: 24 * 3600 * 1000, buster: "v2",
+      dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && KEEP.has(String(q.queryKey[0])) },
+    }}>
       <BrowserRouter>
         <AuthProvider>
           <App />
           <Toaster richColors position="top-center" closeButton />
         </AuthProvider>
       </BrowserRouter>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   </StrictMode>,
 );

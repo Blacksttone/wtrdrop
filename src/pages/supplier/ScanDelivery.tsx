@@ -18,6 +18,7 @@ import { rpc, supabase } from "@/lib/supabase";
 import type { Customer, Delivery, Order } from "@/types/db";
 import { ScanCustomer } from "./Profile";
 import { CashField, saveCash } from "@/components/water/CashField";
+import { isNetworkError, queueDelivery } from "@/lib/offline";
 import { pl, tr } from "@/i18n";
 
 const OPEN = ["pending", "accepted", "preparing", "out_for_delivery"];
@@ -105,7 +106,13 @@ export default function ScanDelivery() {
   const [cash, setCash] = React.useState("");
   const [done, setDone] = React.useState<{ full: number; empty: number; cash?: number } | null>(null);
 
-  const c = customer.data;
+  // Offline: the customer comes from the list kept on the phone.
+  const offlineRow = !customer.data && !customer.isLoading ? list.data?.find((x: CustomerListRow) => x.id === id) : undefined;
+  const c = React.useMemo(() => customer.data ?? (offlineRow ? ({
+    id: offlineRow.id, customer_name: offlineRow.customer_name, address: offlineRow.address, branch_name: offlineRow.branch_name,
+    phone: offlineRow.phone, weekly_required_cans: offlineRow.weekly_required_cans, user_id: offlineRow.has_app ? "app" : null,
+    account_id: null, blocked_at: offlineRow.blocked ? "blocked" : null, payment_hold_at: offlineRow.payment_hold ? "hold" : null,
+  } as unknown as Customer) : undefined), [customer.data, offlineRow]);
   // First real scan of this customer's sticker: from now on, deliveries for them go through the scan.
   const markedRef = React.useRef(false);
   React.useEffect(() => {
@@ -121,8 +128,14 @@ export default function ScanDelivery() {
   const save = async () => {
     if (!c) return;
     setBusy(true);
+    const o = order.data;
+    const keepOffline = () => {
+      queueDelivery({ customerId: c.id, customerName: c.customer_name, orderId: o?.id ?? null, expected: o?.quantity ?? fullN, full: fullN, empty: emptyN, cash: Number(cash) || 0, date: todayISO() });
+      toast.success(tr("Saved on this phone — it is sent when the network is back"));
+      setDone({ full: fullN, empty: emptyN, cash: Number(cash) || 0 });
+    };
+    if (!navigator.onLine) { keepOffline(); setBusy(false); return; }
     try {
-      const o = order.data;
       if (o?.status === "pending") {
         await rpc("update_order_status", { p_order_id: o.id, p_status: "accepted", p_scheduled_date: todayISO(), p_reason: null });
       }
@@ -140,14 +153,14 @@ export default function ScanDelivery() {
       qc.invalidateQueries();
       setDone({ full: fullN, empty: emptyN, cash: paid });
     } catch (e) {
-      toast.error(errorMessage(e));
+      if (isNetworkError(e)) keepOffline(); else toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
 
   if (customer.isLoading || order.isLoading) return <LoadingState rows={3} />;
-  if (customer.error) return <ErrorState error={customer.error} onRetry={customer.refetch} />;
+  if (customer.error && !c) return <ErrorState error={customer.error} onRetry={customer.refetch} />;
   if (!c) {
     return (
       <Card className="mx-auto max-w-md"><CardContent className="space-y-3 p-5 text-center">
