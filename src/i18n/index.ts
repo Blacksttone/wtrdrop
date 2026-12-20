@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ta } from "./ta";
+import { setDomDictionary } from "./domTranslate";
 
 export type Lang = "en" | "ta";
 const KEY = "wd-lang";
@@ -21,6 +22,7 @@ export function setLang(l: Lang) {
   document.documentElement.lang = l;
   window.dispatchEvent(new CustomEvent("wd-lang-native", { detail: l })); // native pop-up language
   listeners.forEach((f) => f());
+  setDomDictionary(l === "en" ? null : ta);
 }
 
 export function useLang(): Lang {
@@ -42,3 +44,8 @@ export const cansWord = (n: number) => (lang === "ta" ? "கேன்" : n === 1
 
 /** English plural "s" (Tamil has none): `can{pl(n)}`. */
 export const pl = (n: number) => (lang === "ta" || n === 1 ? "" : "s");
+
+/** Start translating the screen's fixed English text (called once when the app starts). */
+export function startScreenTranslation() {
+  if (lang !== "en") setDomDictionary(ta);
+}

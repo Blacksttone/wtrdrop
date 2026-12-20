@@ -11,7 +11,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import "./index.css";
 import { applyLook } from "./lib/look";
 import { syncPopupPrefs } from "./lib/popup";
-import { getLang } from "./i18n";
+import { getLang, startScreenTranslation } from "./i18n";
 
 applyLook(); // boy (blue) or girl (pink) look, picked on first open
 syncPopupPrefs({ lang: getLang() });
@@ -33,6 +33,8 @@ const queryClient = new QueryClient({
 // phone for a day, so the app still opens and shows them without network. Cleared on sign-out.
 const KEEP = new Set(["supplier-customers", "orders", "qr-verified", "supplier-team", "supplier-today", "products"]);
 const persister = createSyncStoragePersister({ storage: typeof window !== "undefined" ? window.localStorage : undefined, key: CACHE_KEY, throttleTime: 2000 });
+
+startScreenTranslation();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

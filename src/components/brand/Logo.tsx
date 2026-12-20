@@ -25,7 +25,7 @@ export function Logo({ className, size = "md", light = false }: { className?: st
   const dims = { sm: "h-7 w-7", md: "h-9 w-9", lg: "h-14 w-14" }[size];
   const text = { sm: "text-lg", md: "text-xl", lg: "text-3xl" }[size];
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2", className)} data-no-translate>
       <LogoMark className={dims} />
       <span className={cn("font-extrabold tracking-tight", text, light ? "text-white" : "text-slate-900")}>
         Water<span className={light ? "text-sky-200" : "text-primary"}>drop</span>

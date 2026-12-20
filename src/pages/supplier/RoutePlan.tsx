@@ -22,6 +22,7 @@ import { googleMapsRouteUrls, nearestNeighbourRoute, routeDistanceKm } from "@/l
 import { rpc, supabase } from "@/lib/supabase";
 import { firstWord, useTeam } from "@/lib/team";
 import { cn } from "@/lib/utils";
+import { tr } from "@/i18n";
 import type { Order } from "@/types/db";
 
 interface LoadRow { user_id: string | null; orders: number; full_cans: number; empty_cans_expected: number }
@@ -56,7 +57,7 @@ function LoadSheet() {
   return (
     <Card className="print:shadow-none">
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5 text-primary" /> Load sheet · {formatDate(todayISO(), "EEE d MMM")}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Truck className="h-5 w-5 text-primary" /> {tr("Load sheet · {d}", { d: formatDate(todayISO(), "EEE d MMM") })}</CardTitle>
         <Button size="sm" variant="outline" className="print:hidden" onClick={() => window.print()}><Printer /> Print</Button>
       </CardHeader>
       <CardContent>
@@ -167,7 +168,7 @@ export default function RoutePlan() {
           {stops.length > 0 && <RouteMap stops={stops} start={start} />}
           {stops.length > 0 && (
             <Card className="print:hidden"><CardContent className="space-y-2 p-4">
-              <p className="text-sm"><b>{stops.length} stop{stops.length === 1 ? "" : "s"}</b> · about <b>{km} km</b> {start ? "from where you are" : "(tap “Start from my location” for a better order)"}</p>
+              <p className="text-sm">{tr(stops.length === 1 ? "{n} stop · about {km} km" : "{n} stops · about {km} km", { n: stops.length, km })} {start ? tr("from where you are") : tr("(tap “Start from my location” for a better order)")}</p>
               <div className="flex flex-wrap gap-2">
                 {legs.map((u, i) => (
                   <Button key={u} onClick={() => openExternal(u)}><Navigation /> {legs.length === 1 ? "Start navigation" : `Navigate stops ${i * 10 + 1}–${Math.min((i + 1) * 10, stops.length)}`}</Button>
@@ -197,7 +198,7 @@ export default function RoutePlan() {
           {delivering && <RecordDeliveryDialog order={{ id: delivering.id, customer_id: delivering.customer_id, quantity: delivering.quantity, status: delivering.status }} onClose={() => setDelivering(null)} />}
           {missing.length > 0 && (
             <Card><CardContent className="p-4 text-sm">
-              <p className="font-semibold">{missing.length} order{missing.length === 1 ? "" : "s"} without a saved location</p>
+              <p className="font-semibold">{tr(missing.length === 1 ? "{n} order without a saved location" : "{n} orders without a saved location", { n: missing.length })}</p>
               <ul className="mt-2 space-y-2">
                 {missing.map((o) => (
                   <li key={o.id} className="flex items-center gap-2">
