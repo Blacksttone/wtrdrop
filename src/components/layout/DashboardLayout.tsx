@@ -30,6 +30,14 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
   const isSupplierArea = loc.pathname.startsWith("/supplier");
   const { profile, signOut } = useAuth();
   React.useEffect(() => setOpen(false), [loc.pathname]);
+  // While the menu is open, the page behind it must not scroll.
+  React.useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement, body = document.body;
+    const prev = [html.style.overflow, body.style.overflow];
+    html.style.overflow = "hidden"; body.style.overflow = "hidden";
+    return () => { html.style.overflow = prev[0]; body.style.overflow = prev[1]; };
+  }, [open]);
 
   const links = (
     <nav className="flex flex-col gap-1 p-3" aria-label={tr("Main")}>
@@ -65,15 +73,15 @@ export function DashboardLayout({ nav, title, notificationsPath, banner }: {
       </aside>
 
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} aria-hidden />
+        <div className="fixed inset-0 z-40 overscroll-none lg:hidden" data-testid="mobile-menu">
+          <div className="absolute inset-0 touch-none bg-slate-900/40" onClick={() => setOpen(false)} aria-hidden />
           <div className="safe-top absolute inset-y-0 left-0 flex w-72 flex-col bg-card shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b px-5">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b px-5">
               <Logo size="sm" />
               <button onClick={() => setOpen(false)} aria-label={tr("Close menu")} className="rounded p-1 hover:bg-secondary"><X className="h-5 w-5" /></button>
             </div>
-            {links}
-            <div className="mt-auto border-t p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mobile-menu-list">{links}</div>
+            <div className="shrink-0 border-t p-3" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
               <Button variant="ghost" className="w-full justify-start" onClick={signOut}><LogOut />{" "}{tr("Sign out")}</Button>
             </div>
           </div>
