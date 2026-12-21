@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertTriangle, BarChart3, QrCode, BadgeCheck, BellOff, Building2, ExternalLink, FileText, IndianRupee, Moon, Users } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, QrCode, BadgeCheck, BellOff, Building2, ChevronRight, ExternalLink, FileText, IndianRupee, Moon, Users } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -135,7 +135,7 @@ export function AdminSuppliers() {
   const [target, setTarget] = React.useState<SupplierRow | null>(null);
   const [reason, setReason] = React.useState("");
   const [reportFor, setReportFor] = React.useState<string | null>(null);
-  const [qrFor, setQrFor] = React.useState<{ id: string; name: string } | null>(null);
+  const [qrFor, setQrFor] = React.useState<SupplierRow | null>(null);
   const toggle = useAction(() => rpc("admin_set_supplier_status", { p_supplier_id: target!.id, p_status: target!.status === "active" ? "suspended" : "active", p_reason: reason }), {
     success: "Supplier status updated", invalidate: [["admin-suppliers"], ["admin-stats"]], onSuccess: () => { setTarget(null); setReason(""); },
   });
@@ -145,7 +145,7 @@ export function AdminSuppliers() {
   const verify = useAction((v: { id: string; on: boolean }) => rpc("admin_set_supplier_verified", { p_supplier_id: v.id, p_verified: v.on, p_note: "Confirmed by phone" }), {
     success: "Updated", invalidate: [["admin-suppliers"], ["admin-growth"]],
   });
-  if (qrFor) return <div><Button variant="outline" className="mb-4" onClick={() => setQrFor(null)}>← Back to suppliers</Button><SupplierQr supplierId={qrFor.id} name={qrFor.name} /></div>;
+  if (qrFor) return <div><Button variant="outline" className="mb-4" onClick={() => setQrFor(null)}>← Back to suppliers</Button><SupplierQr supplier={qrFor} /></div>;
   if (reportFor) return <div><Button variant="outline" className="mb-4" onClick={() => setReportFor(null)}>← Back to suppliers</Button><Reports supplierId={reportFor} /></div>;
   const rows = (list.data ?? []).filter((s) => !q || `${s.business_name} ${s.owner_name} ${s.phone} ${s.business_code}`.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -182,7 +182,7 @@ export function AdminSuppliers() {
                   </Button>
                   <Button variant="outline" onClick={() => setReportFor(s.id)}><BarChart3 /> Reports</Button>
                 </div>
-                <Button className="w-full" onClick={() => setQrFor({ id: s.id, name: s.business_name })} data-testid="supplier-qr"><QrCode /> Customers & QR stickers</Button>
+                <Button className="w-full" onClick={() => setQrFor(s)} data-testid="supplier-qr"><QrCode /> Customers & QR stickers</Button>
                 <Button className="w-full" variant={s.status === "active" ? "destructive" : "success"} onClick={() => setTarget(s)}>{s.status === "active" ? "Suspend supplier" : "Activate supplier"}</Button>
               </div>
             </SettingsSheet>
@@ -210,13 +210,33 @@ export function AdminCustomers() {
   const toggle = useAction((r: AdminCustomerRow) => rpc("admin_set_user_disabled", { p_user_id: r.user_id, p_disabled: !r.user_disabled, p_reason: "Admin action" }), {
     success: "Account updated", invalidate: [["admin-customers"]],
   });
+  const suppliers = useQuery({ queryKey: ["admin-suppliers"], queryFn: () => rpc<SupplierRow[]>("admin_list_suppliers") });
+  const [open, setOpen] = React.useState<SupplierRow | null>(null);
+  if (open) return <div><Button variant="outline" className="mb-4" onClick={() => setOpen(null)}>← All suppliers</Button><SupplierQr supplier={open} /></div>;
+  const sups = (suppliers.data ?? []).filter((x) => !q || search || `${x.business_name} ${x.owner_name} ${x.phone} ${x.business_code}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader title="Customers" />
+      <PageHeader title="Customers" description="Pick a supplier to see their customers and QR stickers, or search a customer." />
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); }}>
-        <Input aria-label="Search" placeholder="Name or phone" value={q} onChange={(e) => setQ(e.target.value)} /><Button type="submit" variant="secondary">Search</Button>
+        <Input aria-label="Search" placeholder="Supplier, customer name or phone" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) setSearch(""); }} /><Button type="submit" variant="secondary">Search customers</Button>
       </form>
-      {list.isLoading ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={list.refetch} /> : !list.data?.length ? <EmptyState title="No customers found" /> : (
+      {!search && (suppliers.isLoading ? <LoadingState /> : suppliers.error ? <ErrorState error={suppliers.error} onRetry={suppliers.refetch} /> : !sups.length ? <EmptyState title="No suppliers found" /> : (
+        <div className="grid gap-3 sm:grid-cols-2" data-testid="supplier-cards">
+          {sups.map((x) => (
+            <button key={x.id} type="button" onClick={() => setOpen(x)} className="flex items-center gap-3 rounded-2xl border bg-card p-4 text-left shadow-sm transition hover:border-primary hover:shadow-md">
+              <Avatar name={x.business_name} className="h-12 w-12 text-base" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{x.business_name}{x.verified_at && <BadgeCheck className="ml-1 inline h-4 w-4 text-primary" aria-label="Verified" />}</span>
+                <span className="block truncate text-xs text-muted-foreground">{x.owner_name} · {x.phone}</span>
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-primary"><Users className="h-3 w-3" />{x.customers} customers</span>
+                {x.status !== "active" && <Pill tone="bad">suspended</Pill>}
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
+      ))}
+      {!search ? null : list.isLoading ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={list.refetch} /> : !list.data?.length ? <EmptyState title="No customers found" /> : (
         <SettingsGroup>
           {list.data.map((r) => (
             <SettingsSheet key={r.id} title={r.customer_name}

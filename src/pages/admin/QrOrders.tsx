@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Home, MapPin, Phone, Printer, QrCode, Search, Truck, X } from "lucide-react";
+import { Building2, Check, Home, MapPin, Phone, Printer, QrCode, Search, Truck, Wrench, X } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,8 +18,10 @@ type Row = {
   supplier_id: string; business_name: string; supplier_phone: string | null; supplier_address: string | null;
   customer_id: string | null; customer_name: string | null; branch_name: string | null; address: string | null; phone: string | null;
 };
-const NEXT: Partial<Record<QrOrderStatus, { to: QrOrderStatus; label: string; icon: typeof Printer }>> = {
-  requested: { to: "printing", label: "Printing", icon: Printer },
+export const NEXT: Partial<Record<QrOrderStatus, { to: QrOrderStatus; label: string; icon: typeof Printer }>> = {
+  requested: { to: "accepted", label: "Accept", icon: Check },
+  accepted: { to: "preparing", label: "Preparing", icon: Wrench },
+  preparing: { to: "printing", label: "Printing", icon: Printer },
   printing: { to: "shipped", label: "Sent to supplier", icon: Truck },
   shipped: { to: "delivered", label: "Delivered", icon: Home },
 };
@@ -47,8 +49,8 @@ export function AdminQrOrders() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title="QR stickers" description="Print, send to the supplier, update the status. Every new supplier and customer is ordered automatically." />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="admin-qr-tiles">
-        {([["requested", "To print", "bg-amber-50 text-amber-900"], ["printing", "Printing", "bg-sky-50 text-sky-900"], ["shipped", "Sent to supplier", "bg-violet-50 text-violet-900"]] as const).map(([s, label, tone]) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="admin-qr-tiles">
+        {([["requested", "Waiting list", "bg-amber-50 text-amber-900"], ["accepted", "Accepted", "bg-lime-50 text-lime-900"], ["preparing", "Preparing", "bg-cyan-50 text-cyan-900"], ["printing", "Printing", "bg-sky-50 text-sky-900"], ["shipped", "Sent to supplier", "bg-violet-50 text-violet-900"]] as const).map(([s, label, tone]) => (
           <div key={s} className={cn("rounded-2xl p-3", tone)}><p className="text-2xl font-extrabold tabular-nums">{count(s)}</p><p className="text-sm font-medium">{label}</p></div>
         ))}
         <div className={cn("rounded-2xl p-3", late ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900")}><p className="text-2xl font-extrabold tabular-nums">{late}</p><p className="text-sm font-medium">Late (past trial end)</p></div>
@@ -77,8 +79,11 @@ export function AdminQrOrders() {
                 {s.supplier_phone && <Button size="sm" variant="outline" aria-label="Call supplier" onClick={() => openExternal(`tel:${s.supplier_phone}`)}><Phone /></Button>}
               </div>
               <div className="flex flex-wrap gap-2">
-                {openIds("requested").length > 0 && <Button size="sm" variant="outline" loading={move.isPending} onClick={() => move.mutate({ ids: openIds("requested"), to: "printing" })}><Printer /> All {openIds("requested").length} → Printing</Button>}
-                {openIds("printing").length > 0 && <Button size="sm" loading={move.isPending} onClick={() => move.mutate({ ids: openIds("printing"), to: "shipped" })}><Truck /> All {openIds("printing").length} → Sent to supplier</Button>}
+                {(["requested", "accepted", "preparing", "printing"] as const).map((st) => openIds(st).length > 0 && (
+                  <Button key={st} size="sm" variant={st === "printing" ? "default" : "outline"} loading={move.isPending} onClick={() => move.mutate({ ids: openIds(st), to: NEXT[st]!.to })}>
+                    All {openIds(st).length} → {NEXT[st]!.label}
+                  </Button>
+                ))}
               </div>
               <ul className="divide-y">
                 {g.map((r) => {

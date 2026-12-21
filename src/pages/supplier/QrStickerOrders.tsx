@@ -13,16 +13,18 @@ import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { tr } from "@/i18n";
 
-export type QrOrderStatus = "requested" | "printing" | "shipped" | "delivered" | "cancelled";
+export type QrOrderStatus = "requested" | "accepted" | "preparing" | "printing" | "shipped" | "delivered" | "cancelled";
 export type QrStickerOrder = {
   id: string; kind: "customer" | "supplier"; customer_id: string | null; status: QrOrderStatus; note: string | null;
   due_on: string | null; created_at: string; delivered_at: string | null;
   customers?: { customer_name: string; branch_name: string | null; address: string; phone: string | null } | null;
 };
-export const OPEN_QR: QrOrderStatus[] = ["requested", "printing", "shipped"];
+export const OPEN_QR: QrOrderStatus[] = ["requested", "accepted", "preparing", "printing", "shipped"];
 
 export const QR_STATUS: Record<QrOrderStatus, { label: string; tone: string }> = {
   requested: { label: "Ordered", tone: "bg-amber-100 text-amber-900" },
+  accepted: { label: "Accepted", tone: "bg-lime-100 text-lime-900" },
+  preparing: { label: "Preparing", tone: "bg-cyan-100 text-cyan-900" },
   printing: { label: "Printing", tone: "bg-sky-100 text-sky-900" },
   shipped: { label: "Sent to supplier", tone: "bg-violet-100 text-violet-900" },
   delivered: { label: "Delivered", tone: "bg-emerald-100 text-emerald-800" },
@@ -53,7 +55,7 @@ export function useQrStickerOrders() {
         .select("id, kind, customer_id, status, note, due_on, created_at, delivered_at, customers(customer_name, branch_name, address, phone)")
         .eq("supplier_id", supplier.id).order("created_at", { ascending: false }).limit(300);
       if (error) throw error;
-      const rank = (s: QrOrderStatus) => (s === "shipped" ? 0 : s === "requested" || s === "printing" ? 1 : 2);
+      const rank = (s: QrOrderStatus) => (s === "shipped" ? 0 : s === "requested" || s === "accepted" || s === "preparing" || s === "printing" ? 1 : 2);
       return ((data ?? []) as unknown as QrStickerOrder[]).sort((a, b) => rank(a.status) - rank(b.status) || (a.due_on ?? "").localeCompare(b.due_on ?? ""));
     },
     refetchInterval: 60_000,

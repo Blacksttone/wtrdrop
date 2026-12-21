@@ -9,18 +9,18 @@ import { useAction } from "@/lib/hooks";
 import { rpc, supabase } from "@/lib/supabase";
 import { tr } from "@/i18n";
 
-type Status = "requested" | "printing" | "shipped" | "delivered" | "cancelled";
+type Status = "requested" | "accepted" | "preparing" | "printing" | "shipped" | "delivered" | "cancelled";
 type Row = { id: string; status: Status; due_on: string | null; created_at: string; delivered_at: string | null };
 
 /** Ordered → Printing → On the way → In place, as four dots. */
 export function QrProgress({ status, shippedLabel, doneLabel }: { status: Status; shippedLabel?: string; doneLabel?: string }) {
   const steps = [
     { icon: Package, label: tr("Ordered") },
-    { icon: Printer, label: tr("Printing") },
+    { icon: Printer, label: status === "accepted" || status === "preparing" ? tr("Preparing") : tr("Printing") },
     { icon: Truck, label: shippedLabel ?? tr("On the way") },
     { icon: Home, label: doneLabel ?? tr("In place") },
   ];
-  const at = status === "delivered" ? 3 : status === "shipped" ? 2 : status === "printing" ? 1 : 0;
+  const at = status === "delivered" ? 3 : status === "shipped" ? 2 : status === "printing" || status === "preparing" || status === "accepted" ? 1 : 0;
   return (
     <div className="flex items-center" data-testid="qr-progress">
       {steps.map((s, i) => (
@@ -60,7 +60,7 @@ export function QrOrderButton({ customerId }: { customerId: string }) {
     onSuccess: () => { setAsking(false); setNote(""); qc.invalidateQueries({ queryKey: ["my-qr-order", customerId] }); },
   });
   const o = last.data;
-  const open = o && (o.status === "requested" || o.status === "printing" || o.status === "shipped");
+  const open = o && (["requested", "accepted", "preparing", "printing", "shipped"].includes(o.status));
 
   return (
     <div className="w-full space-y-2" data-testid="qr-order">

@@ -34,17 +34,17 @@ export function stickerSvg(o: { url: string; name: string; line?: string; design
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 /** Printable sticker (PNG, 800 × 1060): prints at 75 × 99.5 mm. */
-export async function makeStickerPng(o: { url: string; name: string; line?: string; design?: string }): Promise<Blob> {
+export async function makeStickerPng(o: { url: string; name: string; line?: string; design?: string }, type: "image/png" | "image/jpeg" = "image/png"): Promise<Blob> {
   const img = await loadImage(svgUrl(stickerSvg(o)));
   const c = document.createElement("canvas");
   c.width = STICKER_W; c.height = STICKER_H;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, 0, c.width, c.height);
-  return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error(tr("Could not make the image")))), "image/png"));
+  return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error(tr("Could not make the image")))), type, 0.9));
 }
 
-function savedDesign() {
+export function savedDesign() {
   try { const v = localStorage.getItem(PICK_KEY); return STICKER_DESIGNS.some((d) => d.id === v) ? v! : DEFAULT_STICKER; } catch { return DEFAULT_STICKER; }
 }
 

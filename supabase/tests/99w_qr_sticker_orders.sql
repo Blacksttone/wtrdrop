@@ -29,10 +29,14 @@ select tests.throws(format('select public.set_qr_sticker_status(%L, %L)', (selec
 select tests.throws(format('select public.admin_set_qr_status(array[%L]::uuid[], %L)', (select v from tests.ctx where k = 'o1'), 'shipped'), 'Admins only', 'supplier cannot use the admin update');
 reset role;
 select tests.login((select v from tests.ctx where k = 'adm')); set role authenticated;
+select tests.eq(public.admin_set_qr_status(array[(select v from tests.ctx where k = 'o1')]::uuid[], 'accepted'), 1, 'admin accepts from the waiting list');
+select tests.eq(public.admin_set_qr_status(array[(select v from tests.ctx where k = 'o1')]::uuid[], 'preparing'), 1, 'admin: preparing');
+select tests.eq((select status from public.qr_sticker_orders where id = (select v from tests.ctx where k = 'o1')), 'preparing', 'order is preparing');
 select tests.eq(public.admin_set_qr_status(array[(select v from tests.ctx where k = 'o1'), (select id from public.qr_sticker_orders where kind = 'supplier')]::uuid[], 'shipped'), 2, 'admin ships both');
 select tests.eq((select jsonb_array_length(public.admin_qr_orders())), 2, 'admin sees both open orders');
 reset role;
-select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'cu')), 1, 'customer told only about their sticker');
+select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'cu')), 3, 'customer told only about their sticker (accepted, preparing, sent)');
+select tests.eq((select count(*)::int from public.notifications where user_id = (select v from tests.ctx where k = 'cu') and message = 'Waterdrop accepted your QR sticker order.'), 1, 'customer told it was accepted');
 select tests.eq((select count(*)::int from public.notifications where notification_type = 'qr_sticker' and user_id = (select v from tests.ctx where k = 'sup')), 2, 'supplier told only about their own board (not the customer''s)');
 
 -- First scan: the supplier is asked once; "Not now" keeps it to paste and does not ask again
