@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { NotificationBell } from "./NotificationBell";
 import { HeaderProfile } from "./HeaderProfile";
 import { PageErrorBoundary } from "./PageErrorBoundary";
+import { PendingConfirmPrompt } from "@/components/water/PendingConfirmPrompt";
 import { tr } from "@/i18n";
 
 const baseTabs = (money: boolean) => [
@@ -21,6 +22,7 @@ const baseTabs = (money: boolean) => [
 export function CustomerLayout() {
   const { customers, activeCustomer, activeAccount, canSeeMoney } = useAuth();
   const tabs = baseTabs(canSeeMoney);
+  const { pathname } = useLocation();
   const extra = [
     { to: "/app/branches", label: tr("Branches"), icon: MapPin },
     ...(activeAccount ? [{ to: "/app/team", label: tr(ACCOUNT_TYPES[activeAccount.account_type].teamLabel), icon: Users }] : []),
@@ -52,6 +54,7 @@ export function CustomerLayout() {
       </header>
       <main className="mx-auto w-full max-w-3xl px-4 py-5">
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
+        {activeCustomer && pathname !== "/app/deliveries" && <PendingConfirmPrompt customerId={activeCustomer.id} />}
       </main>
       <BottomBar tabs={tabs} />
     </div>

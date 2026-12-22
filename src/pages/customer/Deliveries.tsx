@@ -18,7 +18,7 @@ import { Stars } from "@/components/water/Stars";
 import { useCustomerFeedback } from "@/lib/feedback";
 import { cansWord, tr } from "@/i18n";
 
-function ConfirmDialog({ delivery, onClose }: { delivery: Delivery; onClose: () => void }) {
+export function ConfirmDialog({ delivery, onClose, later }: { delivery: Delivery; onClose: () => void; later?: boolean }) {
   const qc = useQueryClient();
   const sent = delivery.actual_quantity;
   // Most of the time the count is right: one tap. Only if it differs, type the number you got.
@@ -45,6 +45,7 @@ function ConfirmDialog({ delivery, onClose }: { delivery: Delivery; onClose: () 
               <CheckCircle2 />{" "}{tr("Yes, I got {n} {cans}", { n: sent, cans: cansWord(sent) })}
             </Button>
             <Button variant="ghost" className="mt-1 w-full" onClick={() => setDifferent(true)}>{tr("The count is different")}</Button>
+            {later && <Button variant="ghost" className="w-full text-muted-foreground" onClick={onClose} data-testid="confirm-later">{tr("Later")}</Button>}
           </>
         ) : (
           <div className="mt-4 space-y-3">
