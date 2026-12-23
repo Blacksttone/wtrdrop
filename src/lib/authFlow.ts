@@ -9,6 +9,7 @@
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { registerPlugin } from "@capacitor/core";
+import { toast } from "sonner";
 import { isNativeApp, siteUrl } from "@/lib/native";
 import { supabase } from "@/lib/supabase";
 
@@ -104,6 +105,9 @@ export async function nativeGoogleSignIn(): Promise<"done" | "cancelled" | "unav
     const code = (e as { code?: string }).code;
     if (code === "cancelled") return "cancelled";
     console.warn("native Google sign-in unavailable, using the browser", e);
+    // Show why, so a setup problem (wrong SHA-1, client not active yet) can be fixed; then use the browser.
+    const msg = (e as { message?: string }).message ?? String(e);
+    toast.error(`Google sign-in: ${msg.slice(0, 160)}`, { duration: 15000 });
     return "unavailable";
   }
 }

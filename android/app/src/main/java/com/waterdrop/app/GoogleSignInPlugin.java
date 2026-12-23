@@ -60,7 +60,7 @@ public class GoogleSignInPlugin extends Plugin {
                 public void onError(GetCredentialException e) {
                     String code = e instanceof GetCredentialCancellationException ? "cancelled"
                         : e instanceof NoCredentialException ? "no_account" : "failed";
-                    call.reject(e.getMessage() == null ? code : e.getMessage(), code);
+                    call.reject(e.getClass().getSimpleName() + ": " + (e.getMessage() == null ? code : e.getMessage()), code);
                 }
             });
     }
