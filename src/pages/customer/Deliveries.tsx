@@ -128,7 +128,8 @@ export default function CustomerDeliveries() {
                           {d.adjusted_quantity !== 0 && ` · Corrected ${d.adjusted_quantity > 0 ? "+" : ""}${d.adjusted_quantity}`}
                           {d.empty_cans_collected > 0 && ` · ${d.empty_cans_collected} empty taken back`}
                         </p>
-                        {d.customer_note && <p className="text-xs text-muted-foreground">“{d.customer_note}”</p>}
+                        {d.auto_confirmed_at ? <p className="text-xs text-amber-700">{tr("Confirmed automatically after 3 days")}</p>
+                          : d.customer_note && <p className="text-xs text-muted-foreground">“{d.customer_note}”</p>}
                       </div>
                       <div className="text-right">
                         {d.status === "confirmed" ? <p className="text-lg font-bold">{(d.confirmed_quantity ?? 0) + d.adjusted_quantity}</p> : null}

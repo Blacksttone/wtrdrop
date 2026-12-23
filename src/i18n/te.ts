@@ -1560,4 +1560,5 @@ export const te: Record<string, string> = {
   "Single (living alone / bachelors)": "సింగిల్ (ఒంటరిగా / బ్యాచిలర్స్)",
   "Family: first {n} cans a month free, above that {fee} a month.": "కుటుంబం: నెలకు మొదటి {n} క్యాన్లు ఉచితం, దాని పైన నెలకు {fee}.",
   "Bulk order: {fee} extra in a month you place a bulk order.": "బల్క్ ఆర్డర్: బల్క్ ఆర్డర్ చేసిన నెలలో {fee} అదనం.",
+  "Confirmed automatically after 3 days": "3 రోజుల తర్వాత ఆటోమేటిక్‌గా నిర్ధారించబడింది",
 };

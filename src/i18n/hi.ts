@@ -1560,4 +1560,5 @@ export const hi: Record<string, string> = {
   "Single (living alone / bachelors)": "सिंगल (अकेले / बैचलर)",
   "Family: first {n} cans a month free, above that {fee} a month.": "परिवार: महीने के पहले {n} कैन मुफ़्त, उससे ऊपर महीने के {fee}।",
   "Bulk order: {fee} extra in a month you place a bulk order.": "थोक ऑर्डर: जिस महीने थोक ऑर्डर करें, उस महीने {fee} अतिरिक्त।",
+  "Confirmed automatically after 3 days": "3 दिन बाद अपने आप पुष्ट",
 };

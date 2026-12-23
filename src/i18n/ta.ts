@@ -1561,4 +1561,5 @@ export const ta: Record<string, string> = {
   "Single (living alone / bachelors)": "சிங்கிள் (தனியாக / பேச்சிலர்ஸ்)",
   "Family: first {n} cans a month free, above that {fee} a month.": "குடும்பம்: மாதம் முதல் {n} கேன்கள் இலவசம், அதற்கு மேல் மாதம் {fee}.",
   "Bulk order: {fee} extra in a month you place a bulk order.": "மொத்த ஆர்டர்: மொத்த ஆர்டர் செய்யும் மாதத்தில் {fee} கூடுதல்.",
+  "Confirmed automatically after 3 days": "3 நாட்களுக்குப் பிறகு தானாக உறுதிசெய்யப்பட்டது",
 };

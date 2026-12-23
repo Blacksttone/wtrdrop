@@ -189,6 +189,7 @@ export interface Order {
 
 export interface Delivery {
   id: string;
+  auto_confirmed_at?: string | null;
   supplier_id: string;
   customer_id: string;
   order_id: string | null;
