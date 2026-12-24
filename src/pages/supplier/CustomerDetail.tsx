@@ -13,7 +13,7 @@ import { ErrorState, LoadingState, PageHeader, StatCard } from "@/components/ui/
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { LevelPill } from "@/components/water/StockGauge";
 import { StatusBadge } from "@/components/water/StatusBadge";
-import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
+import { customerNo, formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { LocationCard } from "@/components/water/LocationControls";
 import { GstinCard, MinimumCansCard, WeeklyCansCard } from "@/components/water/WeeklyCans";
@@ -135,7 +135,7 @@ export default function CustomerDetail() {
     <div className="space-y-5">
       <Link to="/supplier/customers" className="inline-flex items-center gap-1 text-sm text-primary"><ArrowLeft className="h-4 w-4" /> Customers</Link>
       <PageHeader
-        title={c.customer_accounts && c.customer_accounts.account_type !== "home" ? `${c.customer_accounts.name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name}
+        title={`${c.customer_no ? `${customerNo(c.customer_no)} · ` : ""}${c.customer_accounts && c.customer_accounts.account_type !== "home" ? `${c.customer_accounts.name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name}`}
         description={`${c.customer_accounts ? `${c.customer_accounts.account_type[0].toUpperCase()}${c.customer_accounts.account_type.slice(1)} · contact ${c.customer_name} · ` : ""}${c.address}${c.phone ? ` · ${c.phone}` : ""}${c.user_id || c.account_id ? "" : " · offline customer"}${c.bill_to_customer_id ? " · billed on the head branch's combined bill" : ""}`}
         actions={<>
           <Button onClick={() => setDialog("delivery")}><Truck /> Delivery</Button>
@@ -164,7 +164,7 @@ export default function CustomerDetail() {
       <LocationCard customer={c} forSupplier />
       <Card><CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
         <p className="min-w-0 flex-1"><b>QR sticker</b> · print and stick it where this customer keeps the cans. Scan it after each refill.</p>
-        <StickerButton className="w-auto" url={customerQrUrl(siteUrl(), c.id)} name={c.customer_accounts && c.customer_accounts.account_type !== "home" ? `${c.customer_accounts.name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name} line={c.address} />
+        <StickerButton className="w-auto" url={customerQrUrl(siteUrl(), c.id)} name={`${c.customer_no ? `${customerNo(c.customer_no)} ` : ""}${c.customer_accounts && c.customer_accounts.account_type !== "home" ? `${c.customer_accounts.name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name}`} line={c.address} />
       </CardContent></Card>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Current stock" value={p?.stock_confirmed ? `${p.current_stock} cans` : "Unconfirmed"} hint={p && <LevelPill level={p.level} />} />

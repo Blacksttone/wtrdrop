@@ -1561,4 +1561,5 @@ export const ml: Record<string, string> = {
   "Family: first {n} cans a month free, above that {fee} a month.": "കുടുംബം: മാസം ആദ്യ {n} കാൻ സൗജന്യം, അതിനു മുകളിൽ മാസം {fee}.",
   "Bulk order: {fee} extra in a month you place a bulk order.": "ബൾക്ക് ഓർഡർ: ബൾക്ക് ഓർഡർ ചെയ്യുന്ന മാസം {fee} അധികം.",
   "Confirmed automatically after 3 days": "3 ദിവസത്തിന് ശേഷം സ്വയം ഉറപ്പാക്കി",
+  "number = customer no.": "നമ്പർ = ഉപഭോക്തൃ നമ്പർ",
 };

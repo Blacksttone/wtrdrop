@@ -20,7 +20,7 @@ import { DueTag, OPEN_QR, QrStatusPill, type QrOrderStatus } from "../supplier/Q
 import { NEXT } from "./QrOrders";
 
 type Row = {
-  id: string; customer_name: string; branch_name: string | null; phone: string | null; address: string; status: string; blocked: boolean;
+  id: string; customer_no: number | null; customer_name: string; branch_name: string | null; phone: string | null; address: string; status: string; blocked: boolean;
   account_name: string | null; account_type: string | null; created_at: string;
   has_app: boolean; has_qr: boolean; qr_scanned_at: string | null; qr_order_id: string | null; qr_order_status: QrOrderStatus | null;
   qr_order_at: string | null; qr_delivered_at: string | null; qr_due_on: string | null;
@@ -42,7 +42,8 @@ const TABS: { k: Tab; label: string; tone: string }[] = [
   { k: "all", label: "All customers", tone: "bg-slate-50 text-slate-900 ring-slate-300" },
 ];
 
-const stickerName = (r: Row) => (r.account_name && r.account_type && r.account_type !== "home" ? `${r.account_name}${r.branch_name ? ` · ${r.branch_name}` : ""}` : r.customer_name);
+const stickerName = (r: Row) => `${r.customer_no ? `#${r.customer_no} ` : ""}${baseName(r)}`;
+const baseName = (r: Row) => (r.account_name && r.account_type && r.account_type !== "home" ? `${r.account_name}${r.branch_name ? ` · ${r.branch_name}` : ""}` : r.customer_name);
 const inTab = (r: Row, t: Tab) => {
   const s = r.qr_order_status;
   if (t === "all") return true;
@@ -77,7 +78,7 @@ export function SupplierQr({ supplier }: { supplier: SupplierProfile }) {
 
   const rows = (q.data ?? []).filter((r) => r.status === "active" || r.qr_order_status);
   const count = (t: Tab) => rows.filter((r) => inTab(r, t)).length;
-  const list = rows.filter((r) => inTab(r, tab) && `${r.customer_name} ${r.account_name ?? ""} ${r.branch_name ?? ""} ${r.phone ?? ""} ${r.address}`.toLowerCase().includes(text.toLowerCase()));
+  const list = rows.filter((r) => inTab(r, tab) && `#${r.customer_no ?? ""} ${r.customer_name} ${r.account_name ?? ""} ${r.branch_name ?? ""} ${r.phone ?? ""} ${r.address}`.toLowerCase().includes(text.toLowerCase()));
   const step = (["waiting", "accepted", "preparing", "printing", "shipped"] as Tab[]).includes(tab) ? (tab === "waiting" ? "requested" : tab) as QrOrderStatus : null;
   const next = step ? NEXT[step] : undefined;
   const ids = (rs: Row[]) => rs.map((r) => r.qr_order_id).filter((x): x is string => !!x);

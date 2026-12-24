@@ -17,7 +17,7 @@ import { LocationPicker } from "@/components/water/LocationControls";
 import { LevelPill } from "@/components/water/StockGauge";
 import { errorMessage } from "@/lib/errors";
 import { directionsUrl, formatAccuracy, type GeoPoint } from "@/lib/location";
-import { formatDate, formatMoney } from "@/lib/format";
+import { customerNo, formatDate, formatMoney } from "@/lib/format";
 import { householdLabel } from "@/lib/household";
 import { useAction } from "@/lib/hooks";
 import { openExternal, siteUrl } from "@/lib/native";
@@ -208,7 +208,7 @@ export default function Customers() {
   const [show, setShow] = React.useState<"all" | "unpaid">(() => (params.get("show") === "unpaid" ? "unpaid" : "all"));
   const unpaid = (c: { balance: number | null; payment_hold: boolean }) => Number(c.balance) > 0 || c.payment_hold;
   const unpaidCount = (data ?? []).filter(unpaid).length;
-  const filtered = (data ?? []).filter((c) => (show === "all" || unpaid(c)) && `${c.customer_name} ${c.account_name ?? ""} ${c.branch_name ?? ""} ${c.phone ?? ""} ${c.address}`.toLowerCase().includes(q.toLowerCase()));
+  const filtered = (data ?? []).filter((c) => (show === "all" || unpaid(c)) && `${c.customer_name} ${c.account_name ?? ""} ${c.branch_name ?? ""} ${c.phone ?? ""} ${c.address} #${c.customer_no ?? ""}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
       <PageHeader title="Customers" description={`${data?.length ?? 0} customers`}
@@ -253,7 +253,7 @@ export default function Customers() {
                     <div className="flex items-start gap-3">
                       <Avatar name={name} src={c.avatar_url} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-bold text-primary">{name}</p>
+                        <p className="truncate text-base font-bold text-primary">{c.customer_no ? <span className="mr-1.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-sm tabular-nums" data-testid="customer-no">{customerNo(c.customer_no)}</span> : null}{name}</p>
                         {(c.branch_name || (c.account_type && c.account_type !== "home")) && (
                           <p className="truncate text-xs font-medium">{c.account_type ? TYPE_LABEL[c.account_type] : ""}{c.branch_name ? ` · ${c.branch_name}` : ""}{c.bill_to_customer_id ? " · combined bill" : ""}</p>
                         )}

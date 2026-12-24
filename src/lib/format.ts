@@ -22,3 +22,6 @@ export const todayISO = () => format(new Date(), "yyyy-MM-dd");
 /** "2026-12-10" + 3 → "2026-12-13" */
 export const addDaysISO = (d: string, n: number) => format(addDays(parseISO(d), n), "yyyy-MM-dd");
 export const titleCase = (s: string) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Customer serial number within the supplier: "#7" (empty when not known). */
+export const customerNo = (n?: number | null) => (n ? `#${n}` : "");

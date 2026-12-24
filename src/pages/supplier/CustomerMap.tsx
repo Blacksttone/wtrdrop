@@ -71,7 +71,7 @@ export default function CustomerMap() {
     markers.current.clear();
     // Draw from the last number to the first, so the most urgent sit on top.
     for (let i = placed.length - 1; i >= 0; i--) {
-      const c = placed[i], no = i + 1;
+      const c = placed[i], no = c.customer_no ?? i + 1;
       const name = `${no}. ${nameOf(c)}`;
       const popup = document.createElement("div");
       popup.innerHTML = `<p style="font-weight:700;margin:0">${esc(name)}</p>
@@ -111,7 +111,7 @@ export default function CustomerMap() {
         {LEGEND.map(([k, label]) => (
           <span key={k} className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: LEVEL_COLOR[k] }} /> {label}</span>
         ))}
-        <span className="text-muted-foreground">· number = customer no. in the list below</span>
+        <span className="text-muted-foreground">· {tr("number = customer no.")}</span>
       </div>
       {!placed.length ? (
         <EmptyState icon={MapPin} title="No locations saved yet"
@@ -126,7 +126,7 @@ export default function CustomerMap() {
             {placed.map((c, i) => (
               <li key={c.id}>
                 <button type="button" onClick={() => focus(c)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: LEVEL_COLOR[c.level as StockLevel] ?? LEVEL_COLOR.unknown }}>{i + 1}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: LEVEL_COLOR[c.level as StockLevel] ?? LEVEL_COLOR.unknown }}>{c.customer_no ?? i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium" data-no-translate>{nameOf(c)}</span>
                     <span className="block truncate text-xs text-muted-foreground" data-no-translate>{c.address}</span>
@@ -148,7 +148,7 @@ export default function CustomerMap() {
             {missing.map((c, i) => (
               <li key={c.id}>
                 <Link className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50" to={`/supplier/customers/${c.id}`}>
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">{placed.length + i + 1}</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">{c.customer_no ?? placed.length + i + 1}</span>
                   <span className="flex-1 truncate font-medium" data-no-translate>{nameOf(c)}</span>
                 </Link>
               </li>

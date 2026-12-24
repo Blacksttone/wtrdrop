@@ -83,6 +83,7 @@ export interface SupplierInvite {
 
 export interface Customer {
   id: string;
+  customer_no?: number | null;
   user_id: string | null;
   supplier_id: string;
   customer_name: string;
@@ -125,6 +126,7 @@ export interface Customer {
 
 export interface CustomerListRow {
   id: string;
+  customer_no?: number | null;
   customer_name: string;
   phone: string | null;
   address: string;
