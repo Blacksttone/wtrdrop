@@ -12,6 +12,13 @@ import "./index.css";
 import { applyLook } from "./lib/look";
 import { syncPopupPrefs } from "./lib/popup";
 import { getLang, startScreenTranslation } from "./i18n";
+import { Capacitor } from "@capacitor/core";
+
+// In the Android app the screens must not pinch-zoom (the website still can, for people who need bigger text).
+if (Capacitor.isNativePlatform()) {
+  document.querySelector('meta[name="viewport"]')?.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
+  document.documentElement.style.touchAction = "pan-x pan-y";
+}
 
 applyLook(); // boy (blue) or girl (pink) look, picked on first open
 syncPopupPrefs({ lang: getLang() });

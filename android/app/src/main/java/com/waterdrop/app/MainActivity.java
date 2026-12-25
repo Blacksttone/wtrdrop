@@ -13,6 +13,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GoogleSignInPlugin.class);
         registerPlugin(PhoneHintPlugin.class);
         super.onCreate(savedInstanceState);
+        // An app screen must not pinch-zoom like a web page.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            android.webkit.WebSettings ws = getBridge().getWebView().getSettings();
+            ws.setSupportZoom(false);
+            ws.setBuiltInZoomControls(false);
+            ws.setDisplayZoomControls(false);
+        }
         clearPopupNotification(getIntent());
     }
 
