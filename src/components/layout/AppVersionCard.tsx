@@ -34,7 +34,7 @@ export function AppVersionCard() {
         <Smartphone className="h-5 w-5 text-primary" />
         <div className="flex-1">
           <p className="text-sm font-semibold">{tr("App version")}{" "}{check.data?.installedName ?? "…"}</p>
-          {!isPlayBuild && check.data?.latest && <p className="text-xs font-medium text-primary">{tr("Version")}{" "}{check.data.latest.version_name}{" "}{tr("is available")}</p>}
+          {check.data?.latest && <p className="text-xs font-medium text-primary">{tr("Version")}{" "}{check.data.latest.version_name}{" "}{tr("is available")}</p>}
         </div>
         {isPlayBuild
           ? <Button size="sm" variant="outline" onClick={() => openExternal(PLAY_STORE_URL)}><RefreshCw />{" "}{tr("Updates on Play Store")}</Button>

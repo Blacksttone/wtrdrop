@@ -12,7 +12,6 @@ import { UpdatePrompt } from "./components/layout/UpdatePrompt";
 import { WelcomeSplash } from "./components/layout/WelcomeSplash";
 import { DutyLocationSync } from "./lib/duty";
 import { ScanFab } from "./components/layout/ScanFab";
-import { isPlayBuild } from "./lib/distribution";
 import { DashboardLayout, type NavItem } from "./components/layout/DashboardLayout";
 import { Button } from "./components/ui/button";
 import { initNativeApp, isNativeApp } from "./lib/native";
@@ -225,7 +224,7 @@ export default function App() {
   return (
     // Re-render every screen when the language changes (keyed by language).
     <Suspense key={lang} fallback={<FullPageLoader />}>
-      {isNativeApp && !isPlayBuild && <UpdatePrompt />}
+      {isNativeApp && <UpdatePrompt />}
       <WelcomeSplash />
       <IosInstallHint />
       <PermissionsGate />

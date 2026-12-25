@@ -3,6 +3,7 @@ import { AppUpdate, AppUpdateAvailability } from "@capawesome/capacitor-app-upda
 import { useQuery } from "@tanstack/react-query";
 import { isNativeApp } from "./native";
 import { supabase } from "./supabase";
+import { isPlayBuild } from "./distribution";
 
 export interface AppRelease {
   id: string;
@@ -72,6 +73,8 @@ export function useAppUpdateCheck() {
         };
         return { source: "play", installed, installedName: info.version, latest, required: await required(), immediateAllowed: play.immediateUpdateAllowed !== false };
       }
+      // Play Store build: updates come only through Google Play (Play policy), never our APK link.
+      if (isPlayBuild) return { source: "play", installed, installedName: info.version, latest: null, required: false };
       const latest = await fetchLatestRelease();
       if (!latest || latest.version_code <= installed) return { source: "apk", installed, installedName: info.version, latest: null, required: false };
       return { source: "apk", installed, installedName: info.version, latest, required: await required() };
