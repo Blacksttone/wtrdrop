@@ -82,12 +82,19 @@ export function useAppUpdateCheck() {
   });
 }
 
+/** Opens Waterdrop in the Google Play Store app (not the browser). */
+export async function openPlayStore() {
+  try { await AppUpdate.openAppStore(); return; } catch { /* Play Store app missing: try the market link */ }
+  try { window.location.href = "market://details?id=com.waterdrop.app"; return; } catch { /* last resort below */ }
+  window.open("https://play.google.com/store/apps/details?id=com.waterdrop.app", "_blank");
+}
+
 /** Play install: run Google Play's update screen (or open the store page if that isn't allowed). */
 export async function startPlayUpdate(immediateAllowed?: boolean) {
   if (immediateAllowed !== false) {
     try { await AppUpdate.performImmediateUpdate(); return; } catch { /* fall through to the store page */ }
   }
-  await AppUpdate.openAppStore();
+  await openPlayStore();
 }
 
 export const formatSize = (bytes: number | null | undefined) => (bytes ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : "");
