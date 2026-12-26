@@ -70,7 +70,10 @@ type Tab = { to: string; label: string; icon: LucideIcon; end?: boolean };
 function BottomBar({ tabs }: { tabs: Tab[] }) {
   const { pathname } = useLocation();
   const order = tabs.find((t) => t.to === "/app/orders")!;
-  const rest = tabs.filter((t) => t !== order);
+  // Home sits in the middle of the bar: Orders · Usage · Home · Bills · Settings.
+  const others = tabs.filter((t) => t !== order);
+  const home = others.find((t) => t.to === "/app");
+  const rest = home ? [...others.filter((t) => t !== home).slice(0, 1), home, ...others.filter((t) => t !== home).slice(1)] : others;
   const at = (t: Tab) => (t.end ? pathname === t.to || pathname === `${t.to}/` : pathname.startsWith(t.to));
   const idx = rest.findIndex(at);
   const orderOn = at(order);
