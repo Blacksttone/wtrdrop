@@ -3,10 +3,10 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Waterdrop — Smart water can management & delivery platform. Never Run Out of Water.",
+  "description": "Waterdrop \u2014 Smart water can management & delivery platform. Never Run Out of Water.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",

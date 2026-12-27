@@ -26,7 +26,7 @@ LATEST=$(curl -fsS "$URL/rest/v1/rpc/latest_app_release" -H "apikey: $ANON" -H "
 [ "$CODE" -gt "$LATEST" ] || { echo "versionCode $CODE must be greater than published $LATEST"; exit 1; }
 
 cd "$ROOT"
-npm run build >/dev/null
+WD_NO_PRERENDER=1 npm run build >/dev/null
 npx cap sync android >/dev/null
 (cd android && ./gradlew assembleRelease --no-daemon -q)
 APK="$ROOT/android/app/build/outputs/apk/release/app-release.apk"

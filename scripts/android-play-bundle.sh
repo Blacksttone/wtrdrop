@@ -18,7 +18,7 @@ CODE=$(grep -oP 'versionCode \K[0-9]+' "$ROOT/android/app/build.gradle")
 NAME=$(grep -oP 'versionName "\K[^"]+' "$ROOT/android/app/build.gradle")
 echo "Building Play bundle $NAME (code $CODE)"
 cd "$ROOT"
-VITE_DISTRIBUTION=play npm run build >/dev/null
+WD_NO_PRERENDER=1 VITE_DISTRIBUTION=play npm run build >/dev/null
 npx cap sync android >/dev/null
 (cd android && ./gradlew bundleRelease --no-daemon -q)
 mkdir -p "$ROOT/dist-play"
