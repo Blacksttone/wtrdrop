@@ -29,7 +29,7 @@ async function main() {
     const html = render(path, { info, plans });
     if (!html || html.length < 500) throw new Error(`${path}: empty render`);
     const page = shell.replace('<div id="root"></div>', `<div id="root">${html}</div>`);
-    const file = path === "/" ? join(dist, "index.html") : join(dist, path.slice(1), "index.html");
+    const file = path === "/" ? join(dist, "index.html") : join(dist, `${path.slice(1)}.html`);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, page);
     console.log(`prerender: ${path} (${Math.round(html.length / 1024)} KB)`);

@@ -214,7 +214,7 @@ const TITLES: Record<string, string> = {
 
 /** Public policy pages required by Google Play and Cashfree. */
 export default function PolicyPage() {
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/(.)\/+$/, "$1");
   const info = usePublicInfo();
   const b = info.data?.business ?? {};
   const p = info.data?.pricing;
