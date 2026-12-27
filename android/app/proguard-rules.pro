@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# --- Waterdrop ---
+# Capacitor finds plugins and their methods by reflection: keep them with their names.
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * { *; }
+-keepclassmembers class * { @com.getcapacitor.PluginMethod public <methods>; }
+-keep class com.getcapacitor.** { *; }
+# Our own Android code (plugins, widget, pop-up, push service, receivers) is small: keep it as it is.
+-keep class com.waterdrop.app.** { *; }
+# JavaScript bridges in the WebView.
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod, SourceFile, LineNumberTable
+# Credential Manager / Google ID sign-in.
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn com.google.android.libraries.identity.googleid.**
