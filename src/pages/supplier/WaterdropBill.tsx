@@ -93,7 +93,7 @@ export default function WaterdropBill() {
               </div>
             ))}
           </div>
-          <p>• Every active customer in your list counts. Your first 50 days are a free trial.</p>
+          <p>• Every active customer in your list counts. Your first bill is free (join after the 1st and the next month is free too).</p>
           <p>• Your customers' small Waterdrop app fee is added to their monthly water bill, so they pay you once. You pass it on here as a separate line. When customers pay online, it goes to Waterdrop automatically and isn't charged here again.</p>
           <p>• Your bill for each month is ready on the 1st of the next month and is due by the 10th.</p>
         </CardContent>

@@ -1,11 +1,12 @@
--- 50-day free trial and the QR-verified switch for deliveries.
+-- First full month free and the QR-verified switch for deliveries.
 insert into tests.ctx values
   ('sup', tests.create_user('s@trial.in', 'supplier', 'Ravi')),
   ('cu', tests.create_user('c@trial.in', 'customer', 'Meena'));
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
 insert into tests.ctx select 'sid', (public.register_supplier('Blue Waters', 'Ravi', '9400000001', null, 'Anna Nagar', 'Anna Nagar', 40)).id;
 select tests.eq((public.my_trial_status() ->> 'active')::boolean, true, 'new supplier is on the free trial');
-select tests.eq((public.my_trial_status() ->> 'days_left')::int, 50, '50 days left');
+select tests.eq(extract(day from (public.my_trial_status() ->> 'ends_on')::date + 1)::int, 1, 'free until the end of a month');
+select tests.eq((public.my_trial_status() ->> 'days_left')::int between 28 and 62, true, 'up to two months free');
 reset role;
 -- 11 customers, so a paid plan would apply.
 insert into public.customers (supplier_id, customer_name, phone, address)

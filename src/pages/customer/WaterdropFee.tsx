@@ -68,7 +68,7 @@ export default function WaterdropFee() {
           <p>• {tr("Shop")}: {slabLines(f.prices.store_slabs).map((l) => `${tr(l.range)} ${l.rate}`).join(" · ")}</p>
           <p>• {tr("Company")}: {slabLines(f.prices.company_slabs).map((l) => `${tr(l.range)} ${l.rate}`).join(" · ")}</p>
           <p>• {tr("Each rate applies only to the cans in its slab, so more cans never costs less.")}</p>
-          <p>• {tr("Your first 50 days are free. After that the fee comes with your water bill on the 1st.")}</p>
+          <p>• {tr("Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.")}</p>
         </CardContent>
       </Card>
     </div>

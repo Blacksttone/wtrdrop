@@ -47,11 +47,11 @@ insert into tests.ctx select 'n', (public.connect_to_supplier('New', '9400000016
 reset role;
 
 -- Everyone except "newbie" joined two months ago (so last month is billable).
-update public.customer_accounts set created_at = now() - interval '62 days'
+update public.customer_accounts set created_at = now() - interval '95 days'
   where owner_id <> (select v from tests.ctx where k = 'newbie');
-update public.customers set created_at = created_at - interval '62 days'
+update public.customers set created_at = created_at - interval '95 days'
   where id <> (select v from tests.ctx where k = 'n');
-update public.suppliers set created_at = now() - interval '62 days';
+update public.suppliers set created_at = now() - interval '95 days';
 create temp table _m as select (date_trunc('month', current_date) - interval '1 month')::date as lm, date_trunc('month', current_date)::date as tm;
 grant select on _m to authenticated;
 

@@ -55,3 +55,8 @@ select tests.eq((select tax_amount = round((total - tax_amount) * 18 / 100, 2) a
                  from public.generate_platform_invoice((select supplier_id from public.customers where id = (select v from tests.ctx where k = 'ca')), '2031-01-01')),
   true, 'supplier Waterdrop bill adds 18% GST on top');
 update public.platform_pricing set business_info = business_info - 'gstin' where id;
+
+-- First full month free
+select tests.eq(public.trial_end_date(timestamptz '2027-02-01 10:00+05:30'), date '2027-02-28', 'join on the 1st: that month is free');
+select tests.eq(public.trial_end_date(timestamptz '2027-01-28 10:00+05:30'), date '2027-02-28', 'join later: the next full month is free too');
+select tests.eq(public.trial_end_date(timestamptz '2026-12-01 10:00+05:30') >= date '2026-12-31', true, 'earlier joiners keep their old trial');

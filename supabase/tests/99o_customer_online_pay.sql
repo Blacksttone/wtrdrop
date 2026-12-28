@@ -13,9 +13,9 @@ insert into tests.ctx select 'h', (public.connect_to_supplier('Meena', '94000000
   null, null, (select v from tests.ctx where k = 'acc'), null)).id;
 reset role;
 update public.customers set household_type = 'single' where id = (select v from tests.ctx where k = 'h');  -- single plan: 12 cans = ₹10
-update public.customer_accounts set created_at = now() - interval '62 days';
-update public.customers set created_at = created_at - interval '62 days';
-update public.suppliers set created_at = now() - interval '62 days';
+update public.customer_accounts set created_at = now() - interval '95 days';
+update public.customers set created_at = created_at - interval '95 days';
+update public.suppliers set created_at = now() - interval '95 days';
 create temp table _m as select (date_trunc('month', current_date) - interval '1 month')::date as lm, date_trunc('month', current_date)::date as tm;
 grant select on _m to authenticated;
 select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;

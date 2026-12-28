@@ -1563,4 +1563,5 @@ export const hi: Record<string, string> = {
   "Confirmed automatically after 3 days": "3 दिन बाद अपने आप पुष्ट",
   "number = customer no.": "नंबर = ग्राहक नंबर",
   "Bill short name": "बिल का छोटा नाम",
+  "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "आपका पहला बिल मुफ़्त है (1 तारीख के बाद जुड़ें तो अगला महीना भी)। उसके बाद शुल्क 1 तारीख को आपके पानी के बिल के साथ आएगा।",
 };

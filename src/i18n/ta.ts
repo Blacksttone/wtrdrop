@@ -1564,4 +1564,5 @@ export const ta: Record<string, string> = {
   "Confirmed automatically after 3 days": "3 நாட்களுக்குப் பிறகு தானாக உறுதிசெய்யப்பட்டது",
   "number = customer no.": "எண் = வாடிக்கையாளர் எண்",
   "Bill short name": "பில் சுருக்கப் பெயர்",
+  "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "உங்கள் முதல் பில் இலவசம் (1ஆம் தேதிக்குப் பிறகு சேர்ந்தால், அடுத்த மாதமும் இலவசம்). அதன் பிறகு கட்டணம் 1ஆம் தேதி உங்கள் தண்ணீர் பில்லுடன் வரும்.",
 };

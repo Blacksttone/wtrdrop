@@ -86,13 +86,13 @@ export function PricingCard() {
     <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t}</p>{d && <p className="text-xs text-muted-foreground">{d}</p>}</div>
   );
   return (
-    <EditableSection title="Prices" description="Changes apply to bills created from now on. Everyone gets a free trial when they join (set below)."
+    <EditableSection title="Prices" description="Changes apply to bills created from now on. Everyone gets their first bill free."
       onSave={() => save.mutateAsync(undefined)} onCancel={() => { setF(toForm(q.data)); setEnabled(q.data!.fees_enabled); }} saving={save.isPending}>
       <div className="flex items-center justify-between rounded-xl bg-secondary p-3">
         <div><p className="text-sm font-semibold">Charge service fees</p><p className="text-xs text-muted-foreground">Switch off to stop all new fees.</p></div>
         <Switch id="fees-on" label="Charge service fees" checked={enabled} onChange={setEnabled} />
       </div>
-      <Field label="Free trial for new suppliers and customers (days)" htmlFor="pr-trial" hint="No Waterdrop fees during the trial">
+      <Field label="Old free trial (days)" htmlFor="pr-trial" hint="Only for people who joined before 29 Dec 2026. Everyone else: first bill free">
         <Input id="pr-trial" type="number" min={0} max={365} value={f.trial} onChange={(e) => setF({ ...f, trial: e.target.value })} />
       </Field>
       <div className="space-y-2">

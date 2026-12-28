@@ -1563,4 +1563,5 @@ export const ml: Record<string, string> = {
   "Confirmed automatically after 3 days": "3 ദിവസത്തിന് ശേഷം സ്വയം ഉറപ്പാക്കി",
   "number = customer no.": "നമ്പർ = ഉപഭോക്തൃ നമ്പർ",
   "Bill short name": "ബില്ലിന്റെ ചുരുക്കപ്പേര്",
+  "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "നിങ്ങളുടെ ആദ്യ ബിൽ സൗജന്യമാണ് (1-ാം തീയതിക്ക് ശേഷം ചേർന്നാൽ അടുത്ത മാസവും). അതിന് ശേഷം ഫീസ് 1-ാം തീയതി നിങ്ങളുടെ വെള്ള ബില്ലിനൊപ്പം വരും.",
 };
