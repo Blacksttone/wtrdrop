@@ -518,6 +518,9 @@ export interface PlatformInvoice {
   store_fee: number | null;
   companies: number | null;
   company_fee: number | null;
+  tax_rate?: number;
+  tax_amount?: number;
+  seller_gstin?: string | null;
 }
 
 export interface PlatformInvoiceRow extends Omit<PlatformInvoice, "id" | "invoice_number"> {
@@ -601,6 +604,9 @@ export interface CustomerFeeBill {
   paid_at: string | null;
   payment_reference: string | null;
   generated_at: string;
+  tax_rate?: number;
+  tax_amount?: number;
+  seller_gstin?: string | null;
 }
 
 export interface PublicPlans {

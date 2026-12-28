@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/components/ui/states";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatDate, formatMoney } from "@/lib/format";
+import { gstRows } from "@/lib/gst";
 import { isNativeApp, openExternal, siteUrl } from "@/lib/native";
 import { rpc, supabase } from "@/lib/supabase";
 import type { PlatformInvoice, PlatformSummary } from "@/types/db";
@@ -141,12 +142,14 @@ export default function WaterdropBill() {
       </Card>
       {viewing && (
         <Dialog open onOpenChange={(o) => !o && setViewing(null)}>
-          <DialogContent title={`Waterdrop bill · ${formatDate(viewing.month, "MMMM yyyy")}`} description={viewing.invoice_number}>
+          <DialogContent title={`${Number(viewing.tax_amount ?? 0) > 0 ? "Tax invoice" : "Waterdrop bill"} · ${formatDate(viewing.month, "MMMM yyyy")}`}
+            description={[viewing.invoice_number, viewing.seller_gstin && `Waterdrop GSTIN ${viewing.seller_gstin}`].filter(Boolean).join(" · ")}>
             <div className="divide-y text-sm" data-testid="wd-bill-view">
               {([
                 [viewing.plan ? `Your plan (Plan ${viewing.plan}, ${viewing.customers || viewing.home_customers || 0} customers)` : "Your plan", viewing.subscription_fee],
                 ...(Number(viewing.store_fee ?? 0) + Number(viewing.company_fee ?? 0) > 0 ? [["Stores & companies", Number(viewing.store_fee ?? 0) + Number(viewing.company_fee ?? 0)] as [string, number]] : []),
                 ["Customer app fees collected", viewing.customer_fees],
+                ...gstRows(viewing),
               ] as [string, number][]).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 py-2"><span className="text-muted-foreground">{k}</span><span>{formatMoney(v)}</span></div>
               ))}

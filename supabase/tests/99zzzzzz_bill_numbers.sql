@@ -45,3 +45,13 @@ select tests.eq((select count(*) > 0 from public.notifications where message lik
 
 select tests.eq(public.next_bill_number('waterdrop', 'WD', '2030-05-01'), 'WD-001-30/31', 'Waterdrop bills start at 001');
 select tests.eq(public.next_bill_number('waterdrop', 'WD', '2030-06-01'), 'WD-002-30/31', 'and count up');
+
+-- Waterdrop GST: nothing until Waterdrop has a GSTIN, then 18% on top
+select tests.eq((select rate from public.waterdrop_gst()), 0::numeric, 'no GSTIN: no GST on Waterdrop bills');
+update public.platform_pricing set business_info = business_info || '{"gstin": "33ABCDE1234F1Z5"}' where id;
+select tests.eq((select rate from public.waterdrop_gst()), 18::numeric, 'with GSTIN: 18% GST');
+select tests.eq((select gstin from public.waterdrop_gst()), '33ABCDE1234F1Z5', 'GSTIN is read from business details');
+select tests.eq((select tax_amount = round((total - tax_amount) * 18 / 100, 2) and seller_gstin = '33ABCDE1234F1Z5'
+                 from public.generate_platform_invoice((select supplier_id from public.customers where id = (select v from tests.ctx where k = 'ca')), '2031-01-01')),
+  true, 'supplier Waterdrop bill adds 18% GST on top');
+update public.platform_pricing set business_info = business_info - 'gstin' where id;

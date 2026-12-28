@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatDate, formatMoney } from "@/lib/format";
+import { gstRows } from "@/lib/gst";
 import { supabase } from "@/lib/supabase";
 import { tr } from "@/i18n";
 import { useOverlaysFree } from "@/lib/overlayBus";
@@ -99,6 +100,7 @@ export function SupplierBillPopup() {
           <Row k={b.plan ? `Your plan (Plan ${b.plan}, ${b.customers ?? 0} customers)` : "Your plan"} v={formatMoney(b.subscription_fee)} />
           {Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0) > 0 && <Row k={`Stores & companies (${(b.stores ?? 0) + (b.companies ?? 0)})`} v={formatMoney(Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0))} />}
           {Number(b.customer_fees) > 0 && <Row k="Customer app fees collected" v={formatMoney(b.customer_fees)} />}
+          {gstRows(b).map(([k, v]) => <Row key={k} k={k} v={formatMoney(v)} />)}
           <Row k="To pay" v={formatMoney(b.total)} bold />
         </div>
         <p className={`mt-2 flex items-center gap-1.5 text-sm ${late ? "font-semibold text-red-700" : "text-muted-foreground"}`}>
