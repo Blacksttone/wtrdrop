@@ -1564,4 +1564,10 @@ export const ml: Record<string, string> = {
   "number = customer no.": "നമ്പർ = ഉപഭോക്തൃ നമ്പർ",
   "Bill short name": "ബില്ലിന്റെ ചുരുക്കപ്പേര്",
   "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "നിങ്ങളുടെ ആദ്യ ബിൽ സൗജന്യമാണ് (1-ാം തീയതിക്ക് ശേഷം ചേർന്നാൽ അടുത്ത മാസവും). അതിന് ശേഷം ഫീസ് 1-ാം തീയതി നിങ്ങളുടെ വെള്ള ബില്ലിനൊപ്പം വരും.",
+  "Shop signboard": "കടയുടെ ബോർഡ്",
+  "Vehicle sticker": "വാഹന സ്റ്റിക്കർ",
+  "Shop signboard (A3)": "കടയുടെ ബോർഡ് (A3)",
+  "Vehicle sticker (60 × 20 cm)": "വാഹന സ്റ്റിക്കർ (60 × 20 സെ.മീ)",
+  "Signboard & vehicle sticker": "ബോർഡ് & വാഹന സ്റ്റിക്കർ",
+  "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "ഏത് പ്രിന്റ് ഷോപ്പിലും പ്രിന്റ് ചെയ്യാം: നിങ്ങളുടെ പേര്, ഫോൺ, QR. ഉപഭോക്താക്കൾ സ്കാൻ ചെയ്ത് ചേർന്ന് ഓർഡർ ചെയ്യും.",
 };

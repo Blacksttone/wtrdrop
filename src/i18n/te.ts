@@ -1564,4 +1564,10 @@ export const te: Record<string, string> = {
   "number = customer no.": "సంఖ్య = కస్టమర్ నంబర్",
   "Bill short name": "బిల్ చిన్న పేరు",
   "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "మీ మొదటి బిల్ ఉచితం (1వ తేదీ తర్వాత చేరితే, తర్వాతి నెల కూడా). ఆ తర్వాత రుసుము 1వ తేదీన మీ నీటి బిల్లుతో వస్తుంది.",
+  "Shop signboard": "షాప్ బోర్డు",
+  "Vehicle sticker": "వాహన స్టిక్కర్",
+  "Shop signboard (A3)": "షాప్ బోర్డు (A3)",
+  "Vehicle sticker (60 × 20 cm)": "వాహన స్టిక్కర్ (60 × 20 సెం.మీ)",
+  "Signboard & vehicle sticker": "బోర్డు & వాహన స్టిక్కర్",
+  "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "ఏ ప్రింట్ షాప్‌లోనైనా ప్రింట్ చేయించండి: మీ పేరు, ఫోన్, QR. కస్టమర్లు స్కాన్ చేసి చేరి ఆర్డర్ చేస్తారు.",
 };

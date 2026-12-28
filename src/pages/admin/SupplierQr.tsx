@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { savedDesign } from "@/components/water/QrSticker";
+import { SupplierKitButtons } from "@/components/water/SupplierKitButtons";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
@@ -116,6 +117,10 @@ export function SupplierQr({ supplier }: { supplier: SupplierProfile }) {
           {board.data ? <><QrStatusPill status={board.data.status} /><DueTag due={board.data.due_on} open={OPEN_QR.includes(board.data.status)} />
             {NEXT[board.data.status] && <Button size="sm" variant="outline" loading={move.isPending} onClick={() => move.mutate({ ids: [board.data!.id], to: NEXT[board.data!.status]!.to })}>→ {NEXT[board.data.status]!.label}</Button>}</>
             : <span className="text-muted-foreground">not ordered</span>}
+        </CardContent>
+        <CardContent className="space-y-2 border-t p-3 text-sm">
+          <p className="font-semibold">Signboard & vehicle sticker (print-ready PDF)</p>
+          <SupplierKitButtons supplier={supplier} />
         </CardContent>
       </Card>
 

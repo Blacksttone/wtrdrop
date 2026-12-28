@@ -1565,4 +1565,10 @@ export const ta: Record<string, string> = {
   "number = customer no.": "எண் = வாடிக்கையாளர் எண்",
   "Bill short name": "பில் சுருக்கப் பெயர்",
   "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "உங்கள் முதல் பில் இலவசம் (1ஆம் தேதிக்குப் பிறகு சேர்ந்தால், அடுத்த மாதமும் இலவசம்). அதன் பிறகு கட்டணம் 1ஆம் தேதி உங்கள் தண்ணீர் பில்லுடன் வரும்.",
+  "Shop signboard": "கடை பெயர்ப் பலகை",
+  "Vehicle sticker": "வாகன ஸ்டிக்கர்",
+  "Shop signboard (A3)": "கடை பெயர்ப் பலகை (A3)",
+  "Vehicle sticker (60 × 20 cm)": "வாகன ஸ்டிக்கர் (60 × 20 செ.மீ)",
+  "Signboard & vehicle sticker": "பெயர்ப் பலகை & வாகன ஸ்டிக்கர்",
+  "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "எந்த பிரிண்ட் கடையிலும் அச்சிடலாம்: உங்கள் பெயர், போன், QR. வாடிக்கையாளர்கள் ஸ்கேன் செய்து சேர்ந்து ஆர்டர் செய்வார்கள்.",
 };

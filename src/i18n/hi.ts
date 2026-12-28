@@ -1564,4 +1564,10 @@ export const hi: Record<string, string> = {
   "number = customer no.": "नंबर = ग्राहक नंबर",
   "Bill short name": "बिल का छोटा नाम",
   "Your first bill is free (if you join after the 1st, the next month too). After that the fee comes with your water bill on the 1st.": "आपका पहला बिल मुफ़्त है (1 तारीख के बाद जुड़ें तो अगला महीना भी)। उसके बाद शुल्क 1 तारीख को आपके पानी के बिल के साथ आएगा।",
+  "Shop signboard": "दुकान का बोर्ड",
+  "Vehicle sticker": "वाहन स्टिकर",
+  "Shop signboard (A3)": "दुकान का बोर्ड (A3)",
+  "Vehicle sticker (60 × 20 cm)": "वाहन स्टिकर (60 × 20 सेमी)",
+  "Signboard & vehicle sticker": "बोर्ड और वाहन स्टिकर",
+  "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "किसी भी प्रिंट दुकान पर छपवाएँ: आपका नाम, फ़ोन और QR। ग्राहक स्कैन करके जुड़ेंगे और ऑर्डर करेंगे।",
 };

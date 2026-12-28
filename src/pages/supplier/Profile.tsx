@@ -9,6 +9,7 @@ import { resetTours } from "@/components/tour/PageTour";
 import { SettingsButton, SettingsGroup, SettingsLink, SettingsSheet } from "@/components/ui/settings-list";
 import { PageHeader } from "@/components/ui/states";
 import { MyQrCard } from "@/components/water/MyQrCard";
+import { SupplierKitButtons } from "@/components/water/SupplierKitButtons";
 import { QrScanButton } from "@/components/water/QrScanButton";
 import { siteUrl } from "@/lib/native";
 import { DeleteAccountCard } from "@/components/layout/DeleteAccount";
@@ -34,6 +35,12 @@ export default function SupplierProfile() {
             subtitle={`${ROLE_LABEL[supplierRole ?? ""] ?? "Team"} · ${supplier.business_name}`} code={supplier.business_code}
             hint={tr("New customers scan this to connect with your business in the Waterdrop app.")}
             shareText={`Order water from ${supplier.business_name} on Waterdrop:`} /></div>
+        </SettingsSheet>
+        <SettingsSheet icon={QrCode} label={tr("Signboard & vehicle sticker")}>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">{tr("Print these at any print shop: your name, phone and QR. Customers scan to join and order.")}</p>
+            <SupplierKitButtons supplier={supplier} />
+          </div>
         </SettingsSheet>
         <SettingsButton icon={Phone} label={tr("Name & mobile")} value={profile?.phone ?? tr("Add")} onClick={() => setEditing(true)} />
         {profile?.email && <SettingsSheet icon={Mail} label={tr("Email")} value={profile.email}><p className="break-all text-sm">{profile.email}</p></SettingsSheet>}
