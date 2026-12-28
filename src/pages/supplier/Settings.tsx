@@ -84,7 +84,7 @@ function OperationsCard({ settings, part }: { settings: SupplierSettings; part: 
     if (f.default_critical_threshold > f.default_low_stock_threshold) throw new Error("Critical threshold must be at or below the low threshold");
     const { error } = await supabase.from("supplier_settings").update({
       default_can_price: Number(f.default_can_price), delivery_lead_days: Number(f.delivery_lead_days), billing_day: Number(f.billing_day),
-      billing_due_days: Number(f.billing_due_days), tax_rate: Number(f.tax_rate), tax_label: f.tax_label, invoice_prefix: f.invoice_prefix.toUpperCase(),
+      billing_due_days: Number(f.billing_due_days), tax_rate: Number(f.tax_rate), tax_label: f.tax_label, invoice_prefix: f.invoice_prefix.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6),
       bulk_order_threshold: Number(f.bulk_order_threshold), default_low_stock_threshold: Number(f.default_low_stock_threshold),
       default_critical_threshold: Number(f.default_critical_threshold), default_safety_stock: Number(f.default_safety_stock),
       notification_settings: f.notification_settings,
@@ -101,7 +101,7 @@ function OperationsCard({ settings, part }: { settings: SupplierSettings; part: 
         <Field label="Price per can (₹)" htmlFor="p"><Input id="p" type="number" min={0} step="0.5" {...num("default_can_price")} /></Field>
         <Field label="Billing day (1–28)" htmlFor="bd" hint="Bills for the previous cycle are generated on this day"><Input id="bd" type="number" min={1} max={28} {...num("billing_day")} /></Field>
         <Field label="Payment due after (days)" htmlFor="dd"><Input id="dd" type="number" min={0} max={90} {...num("billing_due_days")} /></Field>
-        <Field label="Invoice prefix" htmlFor="ip"><Input id="ip" maxLength={8} {...num("invoice_prefix")} /></Field>
+        <Field label="Bill short name" htmlFor="ip" hint={`Bills: ${(f.invoice_prefix || "TW").toUpperCase()}-001-26/27, from 001 every April`}><Input id="ip" maxLength={6} {...num("invoice_prefix")} /></Field>
         <Field label="Tax rate (%)" htmlFor="tr"><Input id="tr" type="number" min={0} max={50} step="0.01" {...num("tax_rate")} /></Field>
         <Field label="Tax label" htmlFor="tl"><Input id="tl" {...num("tax_label")} /></Field>
       </div> : <div className="grid grid-cols-2 gap-3">

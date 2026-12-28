@@ -1563,4 +1563,5 @@ export const ta: Record<string, string> = {
   "Bulk order: {fee} extra in a month you place a bulk order.": "மொத்த ஆர்டர்: மொத்த ஆர்டர் செய்யும் மாதத்தில் {fee} கூடுதல்.",
   "Confirmed automatically after 3 days": "3 நாட்களுக்குப் பிறகு தானாக உறுதிசெய்யப்பட்டது",
   "number = customer no.": "எண் = வாடிக்கையாளர் எண்",
+  "Bill short name": "பில் சுருக்கப் பெயர்",
 };

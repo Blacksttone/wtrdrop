@@ -1562,4 +1562,5 @@ export const te: Record<string, string> = {
   "Bulk order: {fee} extra in a month you place a bulk order.": "బల్క్ ఆర్డర్: బల్క్ ఆర్డర్ చేసిన నెలలో {fee} అదనం.",
   "Confirmed automatically after 3 days": "3 రోజుల తర్వాత ఆటోమేటిక్‌గా నిర్ధారించబడింది",
   "number = customer no.": "సంఖ్య = కస్టమర్ నంబర్",
+  "Bill short name": "బిల్ చిన్న పేరు",
 };
