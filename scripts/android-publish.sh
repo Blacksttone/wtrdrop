@@ -43,4 +43,8 @@ BODY=$(python3 -c 'import json,sys; print(json.dumps({"version_code":int(sys.arg
   "$CODE" "$NAME" "$PUBLIC" "$FILE" "$SIZE" "$NOTES" "$MANDATORY")
 curl -fsS -X POST "$URL/rest/v1/app_releases" -H "apikey: $ANON" "${AUTH[@]}" -H "Content-Type: application/json" \
   -H "Prefer: return=minimal" -d "$BODY"
+# Keep only the newest APK in storage (old ones filled the free 1 GB): the app only ever offers the latest.
+OLD=$(curl -fsS -X POST "$URL/storage/v1/object/list/app-releases" -H "apikey: $ANON" "${AUTH[@]}" -H "Content-Type: application/json" \
+  -d '{"prefix":"android/","limit":1000}' | python3 -c 'import json,sys; keep=sys.argv[1]; print(json.dumps({"prefixes":[ "android/"+o["name"] for o in json.load(sys.stdin) if o["name"].endswith(".apk") and "android/"+o["name"]!=keep]}))' "$FILE")
+curl -fsS -X DELETE "$URL/storage/v1/object/app-releases" -H "apikey: $ANON" "${AUTH[@]}" -H "Content-Type: application/json" -d "$OLD" >/dev/null || echo "Could not remove old APKs (remove them in Supabase Storage)."
 echo "Published $NAME ($((SIZE / 1024 / 1024)) MB): $PUBLIC"
