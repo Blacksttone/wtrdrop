@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeader, StatCard } from "@/co
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatDate, formatMoney } from "@/lib/format";
 import { gstRows } from "@/lib/gst";
+import { upiPayUrl } from "@/lib/upi";
 import { isNativeApp, openExternal, siteUrl } from "@/lib/native";
 import { rpc, supabase } from "@/lib/supabase";
 import type { PlatformInvoice, PlatformSummary } from "@/types/db";
@@ -17,10 +18,6 @@ import { isPlayBuild } from "@/lib/distribution";
 import { payInApp } from "../public/Pay";
 import { supplierPlanLines } from "@/lib/plans";
 
-export function upiPayUrl(upi: string, name: string | null, amount: number, note: string) {
-  const q = new URLSearchParams({ pa: upi, pn: name || "Waterdrop", am: amount.toFixed(2), cu: "INR", tn: note });
-  return `upi://pay?${q.toString()}`;
-}
 
 /** Supplier's monthly Waterdrop bill: plan by home customers, plus stores and companies. */
 export default function WaterdropBill() {

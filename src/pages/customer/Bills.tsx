@@ -2,7 +2,8 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { CreditCard, Download, FileText, Share2, Wallet } from "lucide-react";
+import { CreditCard, Download, FileText, Share2, Smartphone, Wallet } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import * as React from "react";
 import { toast } from "sonner";
 import { useCustomer } from "@/auth/AuthProvider";
@@ -15,6 +16,8 @@ import { StatusBadge } from "@/components/water/StatusBadge";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatMoney, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
+import { isNativeApp, openExternal } from "@/lib/native";
+import { upiPayUrl } from "@/lib/upi";
 import { cn } from "@/lib/utils";
 import { downloadInvoice, shareInvoice } from "@/lib/pdf/invoice";
 import { fetchInvoiceItems, useBillingGroup, useCustomerSummary, useInvoices, usePayments } from "@/lib/queries";
@@ -122,7 +125,9 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
     queryKey: ["supplier-public", customer.supplier_id],
     queryFn: async () => (await supabase.from("suppliers").select("business_name, billing_info").eq("id", customer.supplier_id).single()).data,
   });
-  const upi = (supplierInfo.data?.billing_info as { upi_id?: string } | undefined)?.upi_id;
+  const upi = (supplierInfo.data?.billing_info as { upi_id?: string } | undefined)?.upi_id?.trim();
+  const [opened, setOpened] = React.useState(false);
+  const upiUrl = upi && Number(amount) >= 1 ? upiPayUrl(upi, supplierInfo.data?.business_name ?? null, Number(amount), `Water bill ${customer.customer_name}`) : null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={tr("Pay your water bill")} description={`Outstanding ${formatMoney(outstanding)}`}>
@@ -143,14 +148,23 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
             <p className="mt-1 text-center text-xs text-muted-foreground">{tr("Water money goes to your supplier and the app fee to Waterdrop, in one payment.")}</p>
           </>
         )}
-        {onlinePay.data === false && (
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-secondary p-3 text-xs text-muted-foreground" data-testid="online-pay-off">
-            <CreditCard className="h-4 w-4 shrink-0 text-primary" />
-            {tr("Online payment (UPI, card, net banking) starts once your supplier turns it on. For now, pay by UPI or cash below.")}
-          </p>
+        {onlinePay.data === false && upiUrl && (
+          <div className="mt-4 space-y-2" data-testid="upi-pay">
+            <Button className="w-full" size="lg" onClick={() => { setMethod("upi"); setOpened(true); void openExternal(upiUrl); }}>
+              <Smartphone />{" "}{tr("Pay {amount} with UPI app", { amount: formatMoney(Number(amount)) })}
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">{tr("GPay, PhonePe, Paytm… Money goes straight to {name}.", { name: supplierInfo.data?.business_name ?? tr("your supplier") })}</p>
+            {!isNativeApp && (
+              <div className="hidden flex-col items-center gap-1 pt-2 sm:flex">
+                <div className="rounded-xl border bg-white p-2"><QRCodeSVG value={upiUrl} size={150} /></div>
+                <p className="text-xs text-muted-foreground">{tr("Or scan with your phone's UPI app")}</p>
+              </div>
+            )}
+          </div>
         )}
-        <div className="mt-5 rounded-xl border p-4">
-          <p className="text-sm font-semibold">{tr("Already paid another way?")}</p>
+        <div className={cn("mt-5 rounded-xl border p-4", opened && "border-primary ring-2 ring-primary/30")}>
+          <p className="text-sm font-semibold">{opened ? tr("Paid? Enter the UPI reference number") : tr("Already paid another way?")}</p>
+          {opened && <p className="mt-1 text-xs text-muted-foreground">{tr("Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.")}</p>}
           {upi && <p className="mt-1 text-xs text-muted-foreground">{tr("Supplier UPI:")}{" "}<b className="select-all text-foreground">{upi}</b></p>}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label={tr("Method")} htmlFor="m">

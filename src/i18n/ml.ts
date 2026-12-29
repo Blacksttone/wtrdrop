@@ -1570,4 +1570,10 @@ export const ml: Record<string, string> = {
   "Vehicle sticker (60 × 20 cm)": "വാഹന സ്റ്റിക്കർ (60 × 20 സെ.മീ)",
   "Signboard & vehicle sticker": "ബോർഡ് & വാഹന സ്റ്റിക്കർ",
   "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "ഏത് പ്രിന്റ് ഷോപ്പിലും പ്രിന്റ് ചെയ്യാം: നിങ്ങളുടെ പേര്, ഫോൺ, QR. ഉപഭോക്താക്കൾ സ്കാൻ ചെയ്ത് ചേർന്ന് ഓർഡർ ചെയ്യും.",
+  "Pay {amount} with UPI app": "UPI ആപ്പിൽ {amount} അടയ്ക്കുക",
+  "GPay, PhonePe, Paytm… Money goes straight to {name}.": "GPay, PhonePe, Paytm… പണം നേരിട്ട് {name}-ന് പോകും.",
+  "your supplier": "നിങ്ങളുടെ സപ്ലയർ",
+  "Or scan with your phone's UPI app": "അല്ലെങ്കിൽ ഫോണിലെ UPI ആപ്പിൽ സ്കാൻ ചെയ്യുക",
+  "Paid? Enter the UPI reference number": "അടച്ചോ? UPI റഫറൻസ് നമ്പർ നൽകുക",
+  "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "നിങ്ങളുടെ UPI ആപ്പിലെ പേയ്‌മെന്റ് വിവരങ്ങളിൽ 12 അക്ക UPI ref. നമ്പർ ഉണ്ടാകും. സപ്ലയർ പരിശോധിച്ച് ബിൽ അടച്ചതായി രേഖപ്പെടുത്തും.",
 };

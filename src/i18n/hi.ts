@@ -1570,4 +1570,10 @@ export const hi: Record<string, string> = {
   "Vehicle sticker (60 × 20 cm)": "वाहन स्टिकर (60 × 20 सेमी)",
   "Signboard & vehicle sticker": "बोर्ड और वाहन स्टिकर",
   "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "किसी भी प्रिंट दुकान पर छपवाएँ: आपका नाम, फ़ोन और QR। ग्राहक स्कैन करके जुड़ेंगे और ऑर्डर करेंगे।",
+  "Pay {amount} with UPI app": "UPI ऐप से {amount} भरें",
+  "GPay, PhonePe, Paytm… Money goes straight to {name}.": "GPay, PhonePe, Paytm… पैसा सीधे {name} को जाएगा।",
+  "your supplier": "आपके सप्लायर",
+  "Or scan with your phone's UPI app": "या अपने फ़ोन के UPI ऐप से स्कैन करें",
+  "Paid? Enter the UPI reference number": "भुगतान किया? UPI रेफ़रेंस नंबर डालें",
+  "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "अपने UPI ऐप की पेमेंट डिटेल में 12 अंकों का UPI ref. नंबर मिलेगा। सप्लायर जाँचकर बिल को भुगतान हुआ मार्क करेंगे।",
 };

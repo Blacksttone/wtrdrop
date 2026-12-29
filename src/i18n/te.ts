@@ -1570,4 +1570,10 @@ export const te: Record<string, string> = {
   "Vehicle sticker (60 × 20 cm)": "వాహన స్టిక్కర్ (60 × 20 సెం.మీ)",
   "Signboard & vehicle sticker": "బోర్డు & వాహన స్టిక్కర్",
   "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "ఏ ప్రింట్ షాప్‌లోనైనా ప్రింట్ చేయించండి: మీ పేరు, ఫోన్, QR. కస్టమర్లు స్కాన్ చేసి చేరి ఆర్డర్ చేస్తారు.",
+  "Pay {amount} with UPI app": "UPI యాప్‌తో {amount} చెల్లించండి",
+  "GPay, PhonePe, Paytm… Money goes straight to {name}.": "GPay, PhonePe, Paytm… డబ్బు నేరుగా {name}కి వెళ్తుంది.",
+  "your supplier": "మీ సప్లయర్",
+  "Or scan with your phone's UPI app": "లేదా మీ ఫోన్ UPI యాప్‌తో స్కాన్ చేయండి",
+  "Paid? Enter the UPI reference number": "చెల్లించారా? UPI రిఫరెన్స్ నంబర్ నమోదు చేయండి",
+  "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "మీ UPI యాప్ పేమెంట్ వివరాల్లో 12 అంకెల UPI ref. నంబర్ ఉంటుంది. సప్లయర్ చెక్ చేసి బిల్ చెల్లించినట్టు గుర్తిస్తారు.",
 };

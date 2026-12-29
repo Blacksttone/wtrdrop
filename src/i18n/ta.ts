@@ -1571,4 +1571,10 @@ export const ta: Record<string, string> = {
   "Vehicle sticker (60 × 20 cm)": "வாகன ஸ்டிக்கர் (60 × 20 செ.மீ)",
   "Signboard & vehicle sticker": "பெயர்ப் பலகை & வாகன ஸ்டிக்கர்",
   "Print these at any print shop: your name, phone and QR. Customers scan to join and order.": "எந்த பிரிண்ட் கடையிலும் அச்சிடலாம்: உங்கள் பெயர், போன், QR. வாடிக்கையாளர்கள் ஸ்கேன் செய்து சேர்ந்து ஆர்டர் செய்வார்கள்.",
+  "Pay {amount} with UPI app": "UPI ஆப்பில் {amount} செலுத்துங்கள்",
+  "GPay, PhonePe, Paytm… Money goes straight to {name}.": "GPay, PhonePe, Paytm… பணம் நேரடியாக {name}-க்கு செல்லும்.",
+  "your supplier": "உங்கள் சப்ளையர்",
+  "Or scan with your phone's UPI app": "அல்லது உங்கள் போனின் UPI ஆப்பில் ஸ்கேன் செய்யுங்கள்",
+  "Paid? Enter the UPI reference number": "செலுத்தினீர்களா? UPI ரெஃபரன்ஸ் எண்ணை உள்ளிடுங்கள்",
+  "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "உங்கள் UPI ஆப்பின் பேமெண்ட் விவரங்களில் 12 இலக்க UPI ref. எண் இருக்கும். சப்ளையர் சரிபார்த்து பில்லை செலுத்தியதாக குறிப்பார்.",
 };
