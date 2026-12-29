@@ -21,6 +21,7 @@ import { uploadLogo } from "../public/Onboarding";
 import { InviteDialog } from "./Customers";
 import { useSearchParams } from "react-router-dom";
 import { ReceivePaymentsCard } from "@/components/water/ReceivePayments";
+import { SPLIT_PAYMENTS } from "@/lib/upi";
 
 function BusinessCard({ part }: { part: "profile" | "payment" }) {
   const supplier = useSupplier();
@@ -177,8 +178,8 @@ export default function SupplierSettingsPage() {
       </SettingsGroup>
       <SettingsGroup title="Business">
         <SettingsSheet icon={Store} label="Business profile" value={supplier.owner_name}><BusinessCard part="profile" /></SettingsSheet>
-        <SettingsSheet icon={Landmark} label="Payment & GST details" title="Payment & GST details" value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
-        {isOwner && (
+        <SettingsSheet icon={Landmark} label="Payment & GST details" title="Payment & GST details" defaultOpen={params.get("upi") === "1"} value={supplier.billing_info?.upi_id || "Not set"}><BusinessCard part="payment" /></SettingsSheet>
+        {isOwner && SPLIT_PAYMENTS && (
           <SettingsSheet icon={CreditCard} label="Receive online payments" title="Receive online payments" defaultOpen={params.get("receive") === "1"}
             value={supplier.cashfree_vendor_status ?? "Off"}><ReceivePaymentsCard /></SettingsSheet>
         )}

@@ -6,3 +6,10 @@ export function upiPayUrl(upi: string, name: string | null, amount: number, note
 
 /** A UPI transaction reference (UTR) is 12 digits. */
 export const isUpiRef = (v: string) => /^\d{12}$/.test(v.trim());
+
+/**
+ * Split payments (customer pays online, Cashfree splits water money to the supplier) need Cashfree Easy Split,
+ * which Cashfree gives only to registered companies (LLP / Pvt Ltd / partnership). Off until then: customers pay
+ * the supplier straight by UPI instead.
+ */
+export const SPLIT_PAYMENTS = false;

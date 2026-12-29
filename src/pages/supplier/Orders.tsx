@@ -136,12 +136,12 @@ export default function SupplierOrders() {
       <CustomerSearch qrScanned={qrScanned.data} />
       {(supplierRole === "owner" || supplierRole === "manager") && <div className="mb-4"><TrialBanner role="supplier" /></div>}
       <TodayPlan />
-      {supplier.owner_id === profile?.id && !supplier.cashfree_vendor_id && (
-        <Link to="/supplier/settings?receive=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="receive-payments-nudge">
+      {supplier.owner_id === profile?.id && !supplier.billing_info?.upi_id?.trim() && (
+        <Link to="/supplier/settings?upi=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="receive-payments-nudge">
           <CreditCard className="h-5 w-5 shrink-0" />
           <div className="flex-1 text-sm">
-            <p className="font-semibold">{tr("Let customers pay you online")}</p>
-            <p>{tr("Add your bank account once. Customers then pay by UPI, card or net banking, and the money comes straight to your bank.")}</p>
+            <p className="font-semibold">{tr("Add your UPI ID")}</p>
+            <p>{tr("Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.")}</p>
           </div>
           <ChevronRight className="h-5 w-5" />
         </Link>

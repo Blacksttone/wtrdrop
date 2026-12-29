@@ -1577,4 +1577,6 @@ export const ta: Record<string, string> = {
   "Or scan with your phone's UPI app": "அல்லது உங்கள் போனின் UPI ஆப்பில் ஸ்கேன் செய்யுங்கள்",
   "Paid? Enter the UPI reference number": "செலுத்தினீர்களா? UPI ரெஃபரன்ஸ் எண்ணை உள்ளிடுங்கள்",
   "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "உங்கள் UPI ஆப்பின் பேமெண்ட் விவரங்களில் 12 இலக்க UPI ref. எண் இருக்கும். சப்ளையர் சரிபார்த்து பில்லை செலுத்தியதாக குறிப்பார்.",
+  "Add your UPI ID": "உங்கள் UPI ID சேர்க்கவும்",
+  "Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.": "வாடிக்கையாளர்கள் ஒரே தட்டலில் உங்கள் UPI-க்கு நேரடியாக தண்ணீர் பில் செலுத்துவார்கள் (GPay, PhonePe…). கட்டணம் இல்லை.",
 };
