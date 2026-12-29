@@ -1580,4 +1580,5 @@ export const ml: Record<string, string> = {
   "Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.": "ഉപഭോക്താക്കൾ ഒറ്റ ടാപ്പിൽ നേരിട്ട് നിങ്ങളുടെ UPI-യിലേക്ക് വെള്ള ബിൽ അടയ്ക്കും (GPay, PhonePe…). ഫീസില്ല.",
   "UPI ID copied": "UPI ID പകർത്തി",
   "Copy": "പകർത്തുക",
+  "App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.": "ആപ്പ് \"limit\" അല്ലെങ്കിൽ \"security\" എന്ന് കാണിച്ചോ? പണം പോയിട്ടില്ല. PhonePe അല്ലെങ്കിൽ Paytm ശ്രമിക്കുക, അല്ലെങ്കിൽ താഴെ UPI ID പകർത്തി അടയ്ക്കുക.",
 };

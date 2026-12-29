@@ -1580,4 +1580,5 @@ export const hi: Record<string, string> = {
   "Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.": "ग्राहक एक टैप में सीधे आपकी UPI पर पानी का बिल भरेंगे (GPay, PhonePe…)। कोई शुल्क नहीं।",
   "UPI ID copied": "UPI ID कॉपी हुई",
   "Copy": "कॉपी",
+  "App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.": "ऐप ने \"limit\" या \"security\" कहा? पैसा नहीं कटा। PhonePe या Paytm आज़माएँ, या नीचे UPI ID कॉपी करके भुगतान करें।",
 };

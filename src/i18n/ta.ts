@@ -1581,4 +1581,5 @@ export const ta: Record<string, string> = {
   "Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.": "வாடிக்கையாளர்கள் ஒரே தட்டலில் உங்கள் UPI-க்கு நேரடியாக தண்ணீர் பில் செலுத்துவார்கள் (GPay, PhonePe…). கட்டணம் இல்லை.",
   "UPI ID copied": "UPI ID நகலெடுக்கப்பட்டது",
   "Copy": "நகலெடு",
+  "App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.": "\"limit\" அல்லது \"security\" என்று வந்ததா? பணம் எடுக்கப்படவில்லை. PhonePe அல்லது Paytm முயற்சி செய்யுங்கள், அல்லது கீழே UPI ID-ஐ நகலெடுத்து செலுத்துங்கள்.",
 };

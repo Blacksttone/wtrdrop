@@ -154,6 +154,7 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
               <Smartphone />{" "}{tr("Pay {amount} with UPI app", { amount: formatMoney(Number(amount)) })}
             </Button>
             <p className="text-center text-xs text-muted-foreground">{tr("GPay, PhonePe, Paytm… Money goes straight to {name}.", { name: supplierInfo.data?.business_name ?? tr("your supplier") })}</p>
+            {opened && <p className="rounded-lg bg-amber-50 p-2 text-center text-xs text-amber-900">{tr("App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.")}</p>}
             {!isNativeApp && (
               <div className="hidden flex-col items-center gap-1 pt-2 sm:flex">
                 <div className="rounded-xl border bg-white p-2"><QRCodeSVG value={upiUrl} size={150} /></div>
