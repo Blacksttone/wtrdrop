@@ -508,9 +508,10 @@ export interface PlatformInvoice {
   coworker_fee: number;
   customer_fees: number;
   total: number;
-  status: "unpaid" | "paid" | "waived";
+  status: "unpaid" | "paid" | "waived" | "carried";
   due_date: string;
   paid_at: string | null;
+  carried_forward?: number;
   plan: number | null;
   customers: number | null;
   home_customers: number | null;
@@ -545,6 +546,7 @@ export interface PlatformSummary {
   total: number;
   estimate: number;
   customer_fees_so_far: number;
+  customer_fees_waiting?: number;
   unpaid_total: number;
   prices: SupplierPlanPrices;
   pay_to: { upi_id: string | null; name: string | null };

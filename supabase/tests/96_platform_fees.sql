@@ -104,8 +104,15 @@ select public.run_platform_billing(current_date);
 select tests.eq((select count(*)::int from public.customer_fee_bills), 0, 'no separate customer fee bills');
 select tests.eq((select total from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid') and month = (select lm from _m)), 0::numeric, 'supplier on the free plan');
 select tests.eq((select plan from public.platform_invoices where supplier_id = (select v from tests.ctx where k = 'sid') and month = (select lm from _m)), 1::smallint, 'bill shows the plan');
-select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))), 10::numeric,
-                'app fees collected this month are on the supplier bill');
+select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), (select tm from _m))), 0::numeric,
+                'app fee not charged to the supplier until the customer pays');
+select tests.login((select v from tests.ctx where k = 'sup')); set role authenticated;
+select public.record_payment((select v from tests.ctx where k = 'h'), (select amount_due from public.invoices where customer_id = (select v from tests.ctx where k = 'h')), 'cash');
+reset role;
+select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), ((select tm from _m) + interval '1 month')::date)), 10::numeric,
+                'app fee is on the next supplier bill once the customer has paid');
+select tests.eq((select customer_fees from public.generate_platform_invoice((select v from tests.ctx where k = 'sid'), ((select tm from _m) + interval '2 months')::date)), 0::numeric,
+                'and only once');
 -- Older fee bills (if any) can still be paid online
 select public.generate_customer_fee_bill((select v from tests.ctx where k = 'h'), (select lm from _m));
 

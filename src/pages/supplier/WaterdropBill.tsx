@@ -76,7 +76,7 @@ export default function WaterdropBill() {
         <StatCard label="Unpaid" value={formatMoney(s.unpaid_total)} icon={IndianRupee} tone={Number(s.unpaid_total) > 0 ? "low" : "ok"} />
         <StatCard label={`This month (${formatDate(s.month, "MMM")}) so far`} value={formatMoney(s.estimate)} hint={s.free_month ? "Free trial: no fee this month" : undefined} />
         <StatCard label="Your plan" value={`Plan ${s.plan}`} hint={`${s.customers} customer${s.customers === 1 ? "" : "s"}`} />
-        <StatCard label="App fees collected" value={formatMoney(s.customer_fees_so_far)} hint="On customer bills this month" />
+        <StatCard label="App fees collected" value={formatMoney(s.customer_fees_so_far)} hint={Number(s.customer_fees_waiting ?? 0) > 0 ? `Paid by customers · ${formatMoney(s.customer_fees_waiting)} waiting for customers to pay` : "Paid by customers, goes on your next bill"} />
       </div>
       <Card>
         <CardHeader><CardTitle>How it works</CardTitle><CardDescription>Your plan depends on how many active customers you serve.</CardDescription></CardHeader>
@@ -111,7 +111,7 @@ export default function WaterdropBill() {
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-bold">{formatMoney(b.total)}</p>
-                      {b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : <Badge variant="danger">due {formatDate(b.due_date, "d MMM")}</Badge>}
+                      {b.status === "paid" ? <Badge variant="success">paid</Badge> : b.status === "waived" ? <Badge variant="muted">no charge</Badge> : b.status === "carried" ? <Badge variant="muted">moved to next bill</Badge> : <Badge variant="danger">pay by {formatDate(b.due_date, "d MMM")} · last {formatDate(addDays(b.due_date, 5), "d MMM")}</Badge>}
                     </div>
                   </div>
                   <div className="mt-3 grid gap-2">
@@ -146,6 +146,7 @@ export default function WaterdropBill() {
                 [viewing.plan ? `Your plan (Plan ${viewing.plan}, ${viewing.customers || viewing.home_customers || 0} customers)` : "Your plan", viewing.subscription_fee],
                 ...(Number(viewing.store_fee ?? 0) + Number(viewing.company_fee ?? 0) > 0 ? [["Stores & companies", Number(viewing.store_fee ?? 0) + Number(viewing.company_fee ?? 0)] as [string, number]] : []),
                 ["Customer app fees collected", viewing.customer_fees],
+                ...(Number(viewing.carried_forward ?? 0) > 0 ? [["Unpaid from earlier bills", Number(viewing.carried_forward)] as [string, number]] : []),
                 ...gstRows(viewing),
               ] as [string, number][]).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 py-2"><span className="text-muted-foreground">{k}</span><span>{formatMoney(v)}</span></div>
@@ -153,7 +154,7 @@ export default function WaterdropBill() {
               <div className="flex justify-between py-2 text-base font-bold"><span>Total</span><span>{formatMoney(viewing.total)}</span></div>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-              {viewing.status === "paid" ? `Paid${viewing.paid_at ? ` on ${formatDate(viewing.paid_at, "d MMM yyyy")}` : ""}.` : viewing.status === "waived" ? "No charge for this month." : `Due by ${formatDate(viewing.due_date, "d MMM yyyy")}.`}
+              {viewing.status === "paid" ? `Paid${viewing.paid_at ? ` on ${formatDate(viewing.paid_at, "d MMM yyyy")}` : ""}.` : viewing.status === "waived" ? "No charge for this month." : viewing.status === "carried" ? "Not paid by the last date: moved onto the next Waterdrop bill." : `Pay by ${formatDate(viewing.due_date, "d MMM")}. Last date ${formatDate(addDays(viewing.due_date, 5), "d MMM yyyy")}; after that it moves onto next month\u2019s bill.`}
             </p>
             {viewing.status === "unpaid" && !(isPlayBuild && isNativeApp) && (
               <div className="mt-4 grid gap-2">
@@ -166,4 +167,9 @@ export default function WaterdropBill() {
       )}
     </div>
   );
+}
+
+/** YYYY-MM-DD plus n days. */
+function addDays(d: string, n: number) {
+  const t = new Date(`${d.slice(0, 10)}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10);
 }

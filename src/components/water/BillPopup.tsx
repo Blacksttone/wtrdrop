@@ -100,11 +100,12 @@ export function SupplierBillPopup() {
           <Row k={b.plan ? `Your plan (Plan ${b.plan}, ${b.customers ?? 0} customers)` : "Your plan"} v={formatMoney(b.subscription_fee)} />
           {Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0) > 0 && <Row k={`Stores & companies (${(b.stores ?? 0) + (b.companies ?? 0)})`} v={formatMoney(Number(b.store_fee ?? 0) + Number(b.company_fee ?? 0))} />}
           {Number(b.customer_fees) > 0 && <Row k="Customer app fees collected" v={formatMoney(b.customer_fees)} />}
+          {Number(b.carried_forward ?? 0) > 0 && <Row k="Unpaid from earlier bills" v={formatMoney(Number(b.carried_forward))} />}
           {gstRows(b).map(([k, v]) => <Row key={k} k={k} v={formatMoney(v)} />)}
           <Row k="To pay" v={formatMoney(b.total)} bold />
         </div>
         <p className={`mt-2 flex items-center gap-1.5 text-sm ${late ? "font-semibold text-red-700" : "text-muted-foreground"}`}>
-          <CalendarClock className="h-4 w-4" />{late ? `Overdue since ${formatDate(b.due_date, "d MMM")}` : `Pay by ${formatDate(b.due_date, "d MMM")}`}
+          <CalendarClock className="h-4 w-4" />{late ? `Overdue since ${formatDate(b.due_date, "d MMM")} · last date ${formatDate(lastDate(b.due_date), "d MMM")}` : `Pay by ${formatDate(b.due_date, "d MMM")} · last date ${formatDate(lastDate(b.due_date), "d MMM")}`}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Button variant="outline" onClick={close}>Later</Button>
@@ -114,3 +115,5 @@ export function SupplierBillPopup() {
     </Dialog>
   );
 }
+
+const lastDate = (d: string) => { const t = new Date(`${d.slice(0, 10)}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + 5); return t.toISOString().slice(0, 10); };
