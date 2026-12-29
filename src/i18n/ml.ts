@@ -1578,4 +1578,6 @@ export const ml: Record<string, string> = {
   "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "നിങ്ങളുടെ UPI ആപ്പിലെ പേയ്‌മെന്റ് വിവരങ്ങളിൽ 12 അക്ക UPI ref. നമ്പർ ഉണ്ടാകും. സപ്ലയർ പരിശോധിച്ച് ബിൽ അടച്ചതായി രേഖപ്പെടുത്തും.",
   "Add your UPI ID": "നിങ്ങളുടെ UPI ID ചേർക്കുക",
   "Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.": "ഉപഭോക്താക്കൾ ഒറ്റ ടാപ്പിൽ നേരിട്ട് നിങ്ങളുടെ UPI-യിലേക്ക് വെള്ള ബിൽ അടയ്ക്കും (GPay, PhonePe…). ഫീസില്ല.",
+  "UPI ID copied": "UPI ID പകർത്തി",
+  "Copy": "പകർത്തുക",
 };

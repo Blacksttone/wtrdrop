@@ -165,7 +165,12 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
         <div className={cn("mt-5 rounded-xl border p-4", opened && "border-primary ring-2 ring-primary/30")}>
           <p className="text-sm font-semibold">{opened ? tr("Paid? Enter the UPI reference number") : tr("Already paid another way?")}</p>
           {opened && <p className="mt-1 text-xs text-muted-foreground">{tr("Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.")}</p>}
-          {upi && <p className="mt-1 text-xs text-muted-foreground">{tr("Supplier UPI:")}{" "}<b className="select-all text-foreground">{upi}</b></p>}
+          {upi && (
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>{tr("Supplier UPI:")}{" "}<b className="select-all text-foreground">{upi}</b></span>
+              <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => { void navigator.clipboard?.writeText(upi).then(() => toast.success(tr("UPI ID copied")), () => undefined); }}>{tr("Copy")}</Button>
+            </div>
+          )}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label={tr("Method")} htmlFor="m">
               <Select id="m" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}>

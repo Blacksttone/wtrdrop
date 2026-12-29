@@ -1578,4 +1578,6 @@ export const te: Record<string, string> = {
   "Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.": "మీ UPI యాప్ పేమెంట్ వివరాల్లో 12 అంకెల UPI ref. నంబర్ ఉంటుంది. సప్లయర్ చెక్ చేసి బిల్ చెల్లించినట్టు గుర్తిస్తారు.",
   "Add your UPI ID": "మీ UPI ID జోడించండి",
   "Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.": "కస్టమర్లు ఒక్క ట్యాప్‌లో నేరుగా మీ UPIకి నీటి బిల్ చెల్లిస్తారు (GPay, PhonePe…). రుసుము లేదు.",
+  "UPI ID copied": "UPI ID కాపీ అయింది",
+  "Copy": "కాపీ",
 };
