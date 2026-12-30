@@ -67,7 +67,8 @@ export function useAppUpdateCheck() {
         const code = Number(play.availableVersionCode) || installed + 1;
         const ours = await fetchLatestRelease().catch(() => null);
         const latest: AppRelease = {
-          id: `play-${code}`, version_code: code, version_name: play.availableVersionName || ours?.version_name || "",
+          id: `play-${code}`, version_code: code, // Play gives only the version number; our own name is used only when it is the same build.
+          version_name: play.availableVersionName || (ours && ours.version_code === code ? ours.version_name : ""),
           download_url: "", file_size: null, notes: ours && ours.version_code === code ? ours.notes : null,
           mandatory: false, published: true, created_at: "",
         };
