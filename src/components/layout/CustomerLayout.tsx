@@ -1,5 +1,5 @@
-import { Droplets, FileText, Home, MapPin, Package, Settings, Truck, Users, type LucideIcon } from "lucide-react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Droplets, FileText, Home, MapPin, Package, Plus, Settings, Truck, Users, type LucideIcon } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ACCOUNT_TYPES, useAuth } from "@/auth/AuthProvider";
 import { BlockedScreen } from "@/auth/guards";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -56,8 +56,19 @@ export function CustomerLayout() {
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
         {activeCustomer && pathname !== "/app/deliveries" && <PendingConfirmPrompt customerId={activeCustomer.id} />}
       </main>
+      {activeCustomer && !pathname.startsWith("/app/order") && <OrderFab />}
       <BottomBar tabs={tabs} />
     </div>
+  );
+}
+
+/** Round "+" button above the bottom bar on every customer screen: order water in one tap. */
+function OrderFab() {
+  return (
+    <Link to="/app/order" aria-label={tr("Order Water")} data-testid="order-fab"
+      className="fixed bottom-28 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-white transition-transform active:scale-95 md:bottom-8 md:right-8 print:hidden">
+      <Plus className="h-7 w-7" strokeWidth={2.5} />
+    </Link>
   );
 }
 
