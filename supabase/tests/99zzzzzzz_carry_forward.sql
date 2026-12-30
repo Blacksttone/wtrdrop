@@ -14,3 +14,14 @@ select tests.eq((select total >= 99 from public.platform_invoices where supplier
   true, 'new bill includes the old amount');
 select tests.eq((select carried_forward from public.generate_platform_invoice((select v from tests.ctx where k = 'cfs'), (date_trunc('month', current_date) - interval '1 month')::date)),
   99::numeric, 'making the bill again does not add it twice');
+
+-- Supplier is told when a customer cancels a join request
+insert into tests.ctx values ('rc', tests.create_user('rc@cancel.in', 'customer', 'Ravi'));
+select tests.login((select v from tests.ctx where k = 'rc')); set role authenticated;
+insert into tests.ctx select 'rca', (public.create_customer_account('Ravi Home', 'home')).id;
+insert into tests.ctx select 'rcr', (public.request_supplier_connection((select v from tests.ctx where k = 'rca'), (select v from tests.ctx where k = 'cfs'),
+  'Ravi', '9400000710', '9 Lake Rd')).id;
+select public.cancel_connection_request((select v from tests.ctx where k = 'rcr'));
+reset role;
+select tests.eq((select count(*)::int from public.notifications where user_id = (select v from tests.ctx where k = 'cf') and title = 'Customer request cancelled'), 1,
+  'supplier is told the request was cancelled');
