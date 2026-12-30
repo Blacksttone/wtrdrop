@@ -1581,4 +1581,7 @@ export const te: Record<string, string> = {
   "UPI ID copied": "UPI ID కాపీ అయింది",
   "Copy": "కాపీ",
   "App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.": "యాప్ \"limit\" లేదా \"security\" అని చూపిందా? డబ్బు కట్ కాలేదు. PhonePe లేదా Paytm ప్రయత్నించండి, లేదా కింద UPI ID కాపీ చేసి చెల్లించండి.",
+  "UPI ID looks wrong. Example: tamilwater@okbizaxis": "UPI ID తప్పుగా ఉంది. ఉదాహరణ: tamilwater@okbizaxis",
+  "IFSC looks wrong: 11 characters like SBIN0001234 (not your PAN).": "IFSC తప్పుగా ఉంది: SBIN0001234 లాంటి 11 అక్షరాలు (మీ PAN కాదు).",
+  "Use a business (merchant) UPI ID from Google Pay for Business, PhonePe Business or Paytm for Business (free). Personal UPI IDs are often blocked by GPay when customers pay from the app.": "Google Pay for Business, PhonePe Business లేదా Paytm for Business (ఉచితం) నుండి బిజినెస్ (మర్చంట్) UPI ID వాడండి. కస్టమర్లు యాప్ నుండి చెల్లించినప్పుడు పర్సనల్ UPI IDలను GPay తరచూ ఆపుతుంది.",
 };

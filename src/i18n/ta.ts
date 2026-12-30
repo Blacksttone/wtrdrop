@@ -1582,4 +1582,7 @@ export const ta: Record<string, string> = {
   "UPI ID copied": "UPI ID நகலெடுக்கப்பட்டது",
   "Copy": "நகலெடு",
   "App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.": "\"limit\" அல்லது \"security\" என்று வந்ததா? பணம் எடுக்கப்படவில்லை. PhonePe அல்லது Paytm முயற்சி செய்யுங்கள், அல்லது கீழே UPI ID-ஐ நகலெடுத்து செலுத்துங்கள்.",
+  "UPI ID looks wrong. Example: tamilwater@okbizaxis": "UPI ID தவறாக உள்ளது. உதாரணம்: tamilwater@okbizaxis",
+  "IFSC looks wrong: 11 characters like SBIN0001234 (not your PAN).": "IFSC தவறாக உள்ளது: SBIN0001234 போல 11 எழுத்துகள் (உங்கள் PAN அல்ல).",
+  "Use a business (merchant) UPI ID from Google Pay for Business, PhonePe Business or Paytm for Business (free). Personal UPI IDs are often blocked by GPay when customers pay from the app.": "Google Pay for Business, PhonePe Business அல்லது Paytm for Business-இல் (இலவசம்) கிடைக்கும் பிசினஸ் (மெர்ச்சன்ட்) UPI ID-ஐ போடுங்கள். வாடிக்கையாளர்கள் ஆப்பில் இருந்து செலுத்தும்போது பர்சனல் UPI ID-களை GPay அடிக்கடி தடுக்கும்.",
 };

@@ -36,6 +36,9 @@ function BusinessCard({ part }: { part: "profile" | "payment" }) {
   const save = useAction(async () => {
     const logo_url = logo && session ? await uploadLogo(logo, session.user.id) : supplier.logo_url;
     const billing_info = Object.fromEntries(["gstin", "upi_id", "bank_name", "account_number", "ifsc"].map((k) => [k, (f[k] ?? "").trim()]).filter(([, v]) => v));
+    if (billing_info.upi_id && !/^[\w.-]{2,}@[a-zA-Z][\w.-]{1,}$/.test(billing_info.upi_id)) throw new Error("UPI ID looks wrong. Example: tamilwater@okbizaxis");
+    if (billing_info.ifsc) billing_info.ifsc = billing_info.ifsc.toUpperCase();
+    if (billing_info.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(billing_info.ifsc)) throw new Error("IFSC looks wrong: 11 characters like SBIN0001234 (not your PAN).");
     const { error } = await supabase.from("suppliers").update({
       business_name: f.business_name, owner_name: f.owner_name, phone: f.phone, email: f.email || null, address: f.address,
       delivery_area: f.delivery_area || null, billing_info, logo_url, listed: f.listed !== "no",
@@ -68,11 +71,11 @@ function BusinessCard({ part }: { part: "profile" | "payment" }) {
           <input id="lg" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} />
         </Field>
       </div> : <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="UPI ID" htmlFor="upi"><Input id="upi" value={f.upi_id ?? ""} onChange={set("upi_id")} /></Field>
+        <Field label="UPI ID" htmlFor="upi" hint="Use a business (merchant) UPI ID from Google Pay for Business, PhonePe Business or Paytm for Business (free). Personal UPI IDs are often blocked by GPay when customers pay from the app."><Input id="upi" autoCapitalize="none" placeholder="tamilwater@okbizaxis" value={f.upi_id ?? ""} onChange={set("upi_id")} /></Field>
         <Field label="GSTIN (printed on bills)" htmlFor="gst" hint="With a GSTIN and a tax rate, bills show as TAX INVOICE with CGST + SGST"><Input id="gst" maxLength={15} className="uppercase" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} /></Field>
         <Field label="Bank name" htmlFor="bk"><Input id="bk" value={f.bank_name ?? ""} onChange={set("bank_name")} /></Field>
         <Field label="Account number" htmlFor="ac"><Input id="ac" value={f.account_number ?? ""} onChange={set("account_number")} /></Field>
-        <Field label="IFSC" htmlFor="ifsc"><Input id="ifsc" value={f.ifsc ?? ""} onChange={set("ifsc")} /></Field>
+        <Field label="IFSC" htmlFor="ifsc"><Input id="ifsc" maxLength={11} className="uppercase" placeholder="SBIN0001234" value={f.ifsc ?? ""} onChange={set("ifsc")} /></Field>
       </div>}
     </EditableSection>
   );
