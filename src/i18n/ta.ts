@@ -1585,4 +1585,7 @@ export const ta: Record<string, string> = {
   "UPI ID looks wrong. Example: tamilwater@okbizaxis": "UPI ID தவறாக உள்ளது. உதாரணம்: tamilwater@okbizaxis",
   "IFSC looks wrong: 11 characters like SBIN0001234 (not your PAN).": "IFSC தவறாக உள்ளது: SBIN0001234 போல 11 எழுத்துகள் (உங்கள் PAN அல்ல).",
   "Use a business (merchant) UPI ID from Google Pay for Business, PhonePe Business or Paytm for Business (free). Personal UPI IDs are often blocked by GPay when customers pay from the app.": "Google Pay for Business, PhonePe Business அல்லது Paytm for Business-இல் (இலவசம்) கிடைக்கும் பிசினஸ் (மெர்ச்சன்ட்) UPI ID-ஐ போடுங்கள். வாடிக்கையாளர்கள் ஆப்பில் இருந்து செலுத்தும்போது பர்சனல் UPI ID-களை GPay அடிக்கடி தடுக்கும்.",
+  "Enter the amount to pay": "செலுத்த வேண்டிய தொகையை உள்ளிடுங்கள்",
+  "Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.": "உங்கள் சப்ளையர் இன்னும் UPI ID சேர்க்கவில்லை. பணமாகவோ UPI மூலமோ செலுத்திவிட்டு, கீழே \"Already paid\" தட்டுங்கள்.",
+  "✓ Already paid? (cash / UPI)": "✓ ஏற்கனவே செலுத்திவிட்டீர்களா? (பணம் / UPI)",
 };

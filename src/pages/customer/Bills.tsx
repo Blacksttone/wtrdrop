@@ -127,6 +127,7 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
   });
   const upi = (supplierInfo.data?.billing_info as { upi_id?: string } | undefined)?.upi_id?.trim();
   const [opened, setOpened] = React.useState(false);
+  const [paidOther, setPaidOther] = React.useState(false);
   const upiUrl = upi && Number(amount) >= 1 ? upiPayUrl(upi, supplierInfo.data?.business_name ?? null, Number(amount), `Water bill ${customer.customer_name}`) : null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -148,14 +149,14 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
             <p className="mt-1 text-center text-xs text-muted-foreground">{tr("Water money goes to your supplier and the app fee to Waterdrop, in one payment.")}</p>
           </>
         )}
-        {onlinePay.data === false && upiUrl && (
+        {onlinePay.data === false && upi && (
           <div className="mt-4 space-y-2" data-testid="upi-pay">
-            <Button className="w-full" size="lg" onClick={() => { setMethod("upi"); setOpened(true); void openExternal(upiUrl); }}>
-              <Smartphone />{" "}{tr("Pay {amount} with UPI app", { amount: formatMoney(Number(amount)) })}
+            <Button className="w-full" size="lg" disabled={!upiUrl} onClick={() => { if (!upiUrl) return; setMethod("upi"); setOpened(true); void openExternal(upiUrl); }}>
+              <Smartphone />{" "}{upiUrl ? tr("Pay {amount} with UPI app", { amount: formatMoney(Number(amount)) }) : tr("Enter the amount to pay")}
             </Button>
             <p className="text-center text-xs text-muted-foreground">{tr("GPay, PhonePe, Paytm… Money goes straight to {name}.", { name: supplierInfo.data?.business_name ?? tr("your supplier") })}</p>
             {opened && <p className="rounded-lg bg-amber-50 p-2 text-center text-xs text-amber-900">{tr("App said \"limit\" or \"security\"? No money was taken. Try PhonePe or Paytm, or copy the UPI ID below and pay to it.")}</p>}
-            {!isNativeApp && (
+            {!isNativeApp && upiUrl && (
               <div className="hidden flex-col items-center gap-1 pt-2 sm:flex">
                 <div className="rounded-xl border bg-white p-2"><QRCodeSVG value={upiUrl} size={150} /></div>
                 <p className="text-xs text-muted-foreground">{tr("Or scan with your phone's UPI app")}</p>
@@ -163,7 +164,13 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
             )}
           </div>
         )}
-        <div className={cn("mt-5 rounded-xl border p-4", opened && "border-primary ring-2 ring-primary/30")}>
+        {onlinePay.data === false && !upi && (
+          <p className="mt-4 rounded-xl bg-secondary p-3 text-xs text-muted-foreground">{tr("Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.")}</p>
+        )}
+        {!(opened || paidOther) && (
+          <Button variant="outline" className="mt-4 w-full" data-testid="already-paid" onClick={() => setPaidOther(true)}>{tr("✓ Already paid? (cash / UPI)")}</Button>
+        )}
+        {(opened || paidOther) && <div className={cn("mt-5 rounded-xl border p-4", opened && "border-primary ring-2 ring-primary/30")}>
           <p className="text-sm font-semibold">{opened ? tr("Paid? Enter the UPI reference number") : tr("Already paid another way?")}</p>
           {opened && <p className="mt-1 text-xs text-muted-foreground">{tr("Find the 12-digit UPI ref. no. in your UPI app's payment details. Your supplier checks it and marks the bill paid.")}</p>}
           {upi && (
@@ -181,7 +188,7 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
             <Field label={method === "cash" ? tr("Note (optional)") : tr("Transaction reference")} htmlFor="ref"><Input id="ref" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
           </div>
           <Button variant="outline" className="mt-3 w-full" loading={submit.isPending} onClick={() => submit.mutate(undefined)}>{tr("Submit for verification")}</Button>
-        </div>
+        </div>}
       </DialogContent>
     </Dialog>
   );

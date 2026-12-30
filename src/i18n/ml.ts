@@ -1584,4 +1584,7 @@ export const ml: Record<string, string> = {
   "UPI ID looks wrong. Example: tamilwater@okbizaxis": "UPI ID തെറ്റാണെന്ന് തോന്നുന്നു. ഉദാഹരണം: tamilwater@okbizaxis",
   "IFSC looks wrong: 11 characters like SBIN0001234 (not your PAN).": "IFSC തെറ്റാണ്: SBIN0001234 പോലെ 11 അക്ഷരങ്ങൾ (നിങ്ങളുടെ PAN അല്ല).",
   "Use a business (merchant) UPI ID from Google Pay for Business, PhonePe Business or Paytm for Business (free). Personal UPI IDs are often blocked by GPay when customers pay from the app.": "Google Pay for Business, PhonePe Business അല്ലെങ്കിൽ Paytm for Business (സൗജന്യം) വഴിയുള്ള ബിസിനസ് (മർച്ചന്റ്) UPI ID ഉപയോഗിക്കുക. ഉപഭോക്താക്കൾ ആപ്പിൽ നിന്ന് അടയ്ക്കുമ്പോൾ പേഴ്സണൽ UPI ID-കൾ GPay പലപ്പോഴും തടയും.",
+  "Enter the amount to pay": "അടയ്‌ക്കേണ്ട തുക നൽകുക",
+  "Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.": "നിങ്ങളുടെ സപ്ലയർ ഇതുവരെ UPI ID ചേർത്തിട്ടില്ല. പണമായോ UPI വഴിയോ അടച്ച്, താഴെ \"Already paid\" ടാപ്പ് ചെയ്യുക.",
+  "✓ Already paid? (cash / UPI)": "✓ ഇതിനകം അടച്ചോ? (പണം / UPI)",
 };
