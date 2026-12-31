@@ -1587,4 +1587,6 @@ export const hi: Record<string, string> = {
   "Enter the amount to pay": "भुगतान की राशि डालें",
   "Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.": "आपके सप्लायर ने अभी UPI ID नहीं जोड़ी है। नकद या UPI से भुगतान करें, फिर नीचे \"Already paid\" दबाएँ।",
   "✓ Already paid? (cash / UPI)": "✓ पहले ही भुगतान कर दिया? (नकद / UPI)",
+  "Pay with": "इससे भुगतान करें",
+  "Paid {amount}. {name} will confirm it.": "{amount} भुगतान हुआ। {name} पुष्टि करेंगे।",
 };

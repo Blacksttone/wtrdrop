@@ -1587,4 +1587,6 @@ export const te: Record<string, string> = {
   "Enter the amount to pay": "చెల్లించాల్సిన మొత్తం నమోదు చేయండి",
   "Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.": "మీ సప్లయర్ ఇంకా UPI ID జోడించలేదు. నగదు లేదా UPIతో చెల్లించి, కింద \"Already paid\" నొక్కండి.",
   "✓ Already paid? (cash / UPI)": "✓ ఇప్పటికే చెల్లించారా? (నగదు / UPI)",
+  "Pay with": "దీనితో చెల్లించండి",
+  "Paid {amount}. {name} will confirm it.": "{amount} చెల్లించారు. {name} నిర్ధారిస్తారు.",
 };

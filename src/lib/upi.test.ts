@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUpiRef, upiPayUrl } from "./upi";
+import { isUpiRef, parseUpiResponse, upiPayUrl } from "./upi";
 
 describe("upi", () => {
   it("builds a UPI link with amount and note", () => {
@@ -14,4 +14,14 @@ describe("upi", () => {
     expect(isUpiRef("123456789012")).toBe(true);
     expect(isUpiRef("12345")).toBe(false);
   });
+});
+
+describe("parseUpiResponse", () => {
+  it("reads a success with the bank reference", () => {
+    expect(parseUpiResponse("txnId=AXI123&responseCode=00&Status=SUCCESS&txnRef=WD1&ApprovalRefNo=412345678901"))
+      .toEqual({ status: "success", ref: "412345678901" });
+  });
+  it("reads a failure", () => expect(parseUpiResponse("Status=FAILURE&txnId=X1").status).toBe("failure"));
+  it("nothing back is unknown", () => expect(parseUpiResponse("")).toEqual({ status: "unknown", ref: null }));
+  it("ignores null fields", () => expect(parseUpiResponse("status=success&ApprovalRefNo=null&txnId=T9").ref).toBe("T9"));
 });

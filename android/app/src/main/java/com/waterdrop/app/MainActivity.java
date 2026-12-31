@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PopupPlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
         registerPlugin(PhoneHintPlugin.class);
+        registerPlugin(UpiPayPlugin.class);
         super.onCreate(savedInstanceState);
         // An app screen must not pinch-zoom like a web page.
         if (getBridge() != null && getBridge().getWebView() != null) {

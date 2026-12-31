@@ -1587,4 +1587,6 @@ export const ml: Record<string, string> = {
   "Enter the amount to pay": "അടയ്‌ക്കേണ്ട തുക നൽകുക",
   "Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.": "നിങ്ങളുടെ സപ്ലയർ ഇതുവരെ UPI ID ചേർത്തിട്ടില്ല. പണമായോ UPI വഴിയോ അടച്ച്, താഴെ \"Already paid\" ടാപ്പ് ചെയ്യുക.",
   "✓ Already paid? (cash / UPI)": "✓ ഇതിനകം അടച്ചോ? (പണം / UPI)",
+  "Pay with": "ഇതുവഴി അടയ്ക്കുക",
+  "Paid {amount}. {name} will confirm it.": "{amount} അടച്ചു. {name} സ്ഥിരീകരിക്കും.",
 };

@@ -16,8 +16,9 @@ import { StatusBadge } from "@/components/water/StatusBadge";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatMoney, titleCase } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
-import { isNativeApp, openExternal } from "@/lib/native";
+import { isNativeApp } from "@/lib/native";
 import { upiPayUrl } from "@/lib/upi";
+import { payWithUpiApp } from "@/lib/upiPay";
 import { cn } from "@/lib/utils";
 import { downloadInvoice, shareInvoice } from "@/lib/pdf/invoice";
 import { fetchInvoiceItems, useBillingGroup, useCustomerSummary, useInvoices, usePayments } from "@/lib/queries";
@@ -128,7 +129,25 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
   const upi = (supplierInfo.data?.billing_info as { upi_id?: string } | undefined)?.upi_id?.trim();
   const [opened, setOpened] = React.useState(false);
   const [paidOther, setPaidOther] = React.useState(false);
+  const [upiBusy, setUpiBusy] = React.useState(false);
   const upiUrl = upi && Number(amount) >= 1 ? upiPayUrl(upi, supplierInfo.data?.business_name ?? null, Number(amount), `Water bill ${customer.customer_name}`) : null;
+  // Pay in the UPI app; when it reports success with a reference, the payment goes to the supplier for confirmation by itself.
+  const payUpi = async () => {
+    if (!upiUrl) return;
+    setMethod("upi"); setUpiBusy(true);
+    try {
+      const r = await payWithUpiApp(upiUrl, tr("Pay with"));
+      if (r.status === "success") {
+        await rpc("submit_payment", { p_customer_id: customer.id, p_amount: Number(amount), p_method: "upi", p_reference: r.ref ?? "UPI app: success", p_invoice_id: invoiceId ?? null });
+        toast.success(tr("Paid {amount}. {name} will confirm it.", { amount: formatMoney(Number(amount)), name: supplierInfo.data?.business_name ?? tr("your supplier") }));
+        qc.invalidateQueries(); onClose();
+      } else if (r.status === "failure") {
+        toast.error(tr("Payment failed. No money was taken. Please try again."));
+      } else {
+        setOpened(true); // the app said nothing: ask for the reference
+      }
+    } catch (e) { toast.error(errorMessage(e)); } finally { setUpiBusy(false); }
+  };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={tr("Pay your water bill")} description={`Outstanding ${formatMoney(outstanding)}`}>
@@ -151,7 +170,7 @@ function PayDialog({ outstanding, invoiceId, onClose }: { outstanding: number; i
         )}
         {onlinePay.data === false && upi && (
           <div className="mt-4 space-y-2" data-testid="upi-pay">
-            <Button className="w-full" size="lg" disabled={!upiUrl} onClick={() => { if (!upiUrl) return; setMethod("upi"); setOpened(true); void openExternal(upiUrl); }}>
+            <Button className="w-full" size="lg" disabled={!upiUrl} loading={upiBusy} onClick={() => void payUpi()}>
               <Smartphone />{" "}{upiUrl ? tr("Pay {amount} with UPI app", { amount: formatMoney(Number(amount)) }) : tr("Enter the amount to pay")}
             </Button>
             <p className="text-center text-xs text-muted-foreground">{tr("GPay, PhonePe, Paytm… Money goes straight to {name}.", { name: supplierInfo.data?.business_name ?? tr("your supplier") })}</p>

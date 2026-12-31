@@ -1588,4 +1588,6 @@ export const ta: Record<string, string> = {
   "Enter the amount to pay": "செலுத்த வேண்டிய தொகையை உள்ளிடுங்கள்",
   "Your supplier has not added a UPI ID yet. Pay them by cash or UPI, then tap \"Already paid\" below.": "உங்கள் சப்ளையர் இன்னும் UPI ID சேர்க்கவில்லை. பணமாகவோ UPI மூலமோ செலுத்திவிட்டு, கீழே \"Already paid\" தட்டுங்கள்.",
   "✓ Already paid? (cash / UPI)": "✓ ஏற்கனவே செலுத்திவிட்டீர்களா? (பணம் / UPI)",
+  "Pay with": "இதில் செலுத்து",
+  "Paid {amount}. {name} will confirm it.": "{amount} செலுத்தப்பட்டது. {name} உறுதி செய்வார்.",
 };
