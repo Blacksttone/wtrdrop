@@ -14,7 +14,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { LocationPicker } from "@/components/water/LocationControls";
-import { LevelPill } from "@/components/water/StockGauge";
 import { errorMessage } from "@/lib/errors";
 import { directionsUrl, formatAccuracy, type GeoPoint } from "@/lib/location";
 import { customerNo, formatDate, formatMoney } from "@/lib/format";
@@ -212,7 +211,7 @@ export default function Customers() {
   return (
     <div>
       <PageHeader title="Customers" description={`${data?.length ?? 0} customers`}
-        actions={<><ScanCustomer className="" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />{canManage && <Button variant="outline" onClick={() => setDialog("add")}><UserPlus /> Add offline customer</Button>}<Button data-tour="add-customer" onClick={() => setDialog("invite")}><QrCode /> Invite customers</Button></>} />
+        actions={<><ScanCustomer label="Scan QR" size="sm" variant="outline" onOpen={(id) => navigate(`/supplier/scan/${id}`, { state: { scannedId: id } })} />{canManage && <Button size="sm" variant="outline" onClick={() => setDialog("add")} aria-label="Add offline customer"><UserPlus /> Add</Button>}<Button size="sm" data-tour="add-customer" onClick={() => setDialog("invite")}><QrCode /> Invite</Button></>} />
       <PageTour id="supplier-customers" steps={TOURS["supplier-customers"]} />
       <div className="mb-4 inline-flex rounded-lg bg-muted p-1" role="tablist">
         {([["list", "Customers"], ["requests", "Requests"], ["qr", "QR stickers"]] as const).map(([k, label]) => (
@@ -243,50 +242,39 @@ export default function Customers() {
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Users} title="No customers yet" description="Share your supplier code or QR code so customers can connect." action={<Button onClick={() => setDialog("invite")}>Invite customers</Button>} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <Card className="divide-y overflow-hidden">
           {filtered.map((c) => {
             const name = c.account_name && c.account_type !== "home" ? c.account_name : c.customer_name;
+            const due = c.balance != null && Number(c.balance) > 0;
             return (
-              <Link key={c.id} to={`/supplier/customers/${c.id}`} className="block min-w-0">
-                <Card className={cn("h-full transition-shadow hover:shadow-md", c.level === "critical" && "ring-1 ring-red-300", c.blocked && "opacity-70")}>
-                  <CardContent className="space-y-3 p-4">
-                    <div className="flex items-start gap-3">
-                      <Avatar name={name} src={c.avatar_url} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-bold text-primary">{c.customer_no ? <span className="mr-1.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-sm tabular-nums" data-testid="customer-no">{customerNo(c.customer_no)}</span> : null}{name}</p>
-                        {(c.branch_name || (c.account_type && c.account_type !== "home")) && (
-                          <p className="truncate text-xs font-medium">{c.account_type ? TYPE_LABEL[c.account_type] : ""}{c.branch_name ? ` · ${c.branch_name}` : ""}{c.bill_to_customer_id ? " · combined bill" : ""}</p>
-                        )}
-                        <p className="truncate text-xs text-muted-foreground">{c.phone ?? "No phone"}{c.household_type || c.members_count ? ` · ${householdLabel(c.household_type)}${c.members_count ? `, ${c.members_count} people` : ""}` : ""}</p>
-                        <p className="truncate text-xs text-muted-foreground">{c.address}</p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-2xl font-extrabold tabular-nums">{c.stock_confirmed ? c.current_stock : "?"}</span>
-                      <span className="text-xs text-muted-foreground">cans</span>
-                      <LevelPill level={c.level} />
+              <Link key={c.id} to={`/supplier/customers/${c.id}`} className={cn("flex min-w-0 items-center gap-3 p-3 hover:bg-muted/50", c.blocked && "opacity-60")}>
+                <Avatar name={name} src={c.avatar_url} className="h-9 w-9 text-xs" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">
+                    {c.customer_no ? <span className="mr-1 text-xs font-normal tabular-nums text-muted-foreground" data-testid="customer-no">{customerNo(c.customer_no)}</span> : null}{name}
+                    {c.branch_name ? <span className="font-normal text-muted-foreground"> · {c.branch_name}</span> : null}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{c.address || c.phone || "No address"}</p>
+                  {(!c.has_app || c.status === "inactive" || c.blocked || c.payment_hold) && (
+                    <p className="mt-0.5 flex flex-wrap gap-1">
                       {!c.has_app && <Badge variant="muted">offline</Badge>}
                       {c.status === "inactive" && <Badge variant="muted">inactive</Badge>}
                       {c.blocked && <Badge variant="danger">blocked</Badge>}
                       {c.payment_hold && <Badge variant="danger">bill unpaid · paused</Badge>}
-                    </div>
-                    <dl className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/60 p-2 text-center text-xs">
-                      <div><dt className="text-muted-foreground">Runs out</dt><dd className="font-semibold">{formatDate(c.predicted_empty_date, "d MMM")}</dd></div>
-                      <div><dt className="text-muted-foreground">Per week</dt><dd className="font-semibold">{c.weekly_required_cans ?? c.daily_consumption * 7}</dd></div>
-                      <div><dt className="text-muted-foreground">Your cans there</dt><dd className={cn("font-semibold", c.cans_out < 0 && "text-stock-critical")}>{c.cans_out}</dd></div>
-                    </dl>
-                    {canManage && (
-                      <p className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">{formatMoney(c.can_price)} / can</span>
-                        <span className={cn("font-semibold", Number(c.balance) > 0 && "text-amber-700")}>{c.balance == null ? "On head branch bill" : Number(c.balance) > 0 ? `Due ${formatMoney(c.balance)}` : "No dues"}</span>
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
+                    </p>
+                  )}
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={cn("text-sm font-bold tabular-nums", !c.stock_confirmed ? "text-muted-foreground" : c.level === "critical" ? "text-stock-critical" : c.level === "low" ? "text-stock-low" : "text-foreground")}>
+                    {c.stock_confirmed ? c.current_stock : "?"} <span className="text-xs font-normal text-muted-foreground">cans</span>
+                  </p>
+                  {canManage && due && <p className="text-xs font-semibold text-amber-700">{formatMoney(c.balance)}</p>}
+                  {!(canManage && due) && c.stock_confirmed && c.predicted_empty_date && <p className="text-xs text-muted-foreground">{formatDate(c.predicted_empty_date, "d MMM")}</p>}
+                </div>
               </Link>
             );
           })}
-        </div>
+        </Card>
       )}
       </>}
       {dialog === "invite" && <InviteDialog onClose={() => setDialog(null)} />}

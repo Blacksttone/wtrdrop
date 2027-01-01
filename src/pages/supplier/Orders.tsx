@@ -8,7 +8,7 @@ import { SupplierBillPopup } from "@/components/water/BillPopup";
 import { useQuery } from "@tanstack/react-query";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
-import { Clock, CalendarDays, ChevronRight, ClipboardList, CreditCard, Navigation, Phone } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardList, CreditCard, Navigation, Phone } from "lucide-react";
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { useAuth, useCanManage, useSupplier } from "@/auth/AuthProvider";
@@ -34,7 +34,7 @@ import { toast } from "sonner";
 import { DutyToggle } from "@/lib/duty";
 import { firstWord, useTeam } from "@/lib/team";
 import { itemsText, useOrderItems, useProducts } from "@/lib/products";
-import { UserRound } from "lucide-react";
+import { MoreHorizontal, UserRound } from "lucide-react";
 import { cansWord, pl, tr } from "@/i18n";
 
 const TABS = [
@@ -85,6 +85,7 @@ export default function SupplierOrders() {
   const [tab, setTab] = React.useState("open");
   const [mine, setMine] = React.useState(supplierRole === "delivery");
   const [action, setAction] = React.useState<{ order: Order; to: OrderStatus } | null>(null);
+  const [moreFor, setMoreFor] = React.useState<string | null>(null);
   const statuses = TABS.find((t) => t.key === tab)!.statuses;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["orders", "supplier", supplier.id, tab],
@@ -132,18 +133,15 @@ export default function SupplierOrders() {
   return (
     <div>
       <SupplierBillPopup />
-      <PageHeader title={tr("Orders")} description={tr("Customers who are almost out of water come first, then first come, first served.")} />
+      <PageHeader title={tr("Orders")} />
       <CustomerSearch qrScanned={qrScanned.data} />
       {(supplierRole === "owner" || supplierRole === "manager") && <div className="mb-4"><TrialBanner role="supplier" /></div>}
       <TodayPlan />
       {supplier.owner_id === profile?.id && !supplier.billing_info?.upi_id?.trim() && (
-        <Link to="/supplier/settings?upi=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="receive-payments-nudge">
-          <CreditCard className="h-5 w-5 shrink-0" />
-          <div className="flex-1 text-sm">
-            <p className="font-semibold">{tr("Add your UPI ID")}</p>
-            <p>{tr("Customers pay your water bill straight to your UPI in one tap (GPay, PhonePe…). No fee.")}</p>
-          </div>
-          <ChevronRight className="h-5 w-5" />
+        <Link to="/supplier/settings?upi=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900" data-testid="receive-payments-nudge">
+          <CreditCard className="h-4 w-4 shrink-0" />
+          <p className="flex-1"><b>{tr("Add your UPI ID")}</b>{" · "}{tr("customers pay you in one tap")}</p>
+          <ChevronRight className="h-4 w-4" />
         </Link>
       )}
       <PageTour id="supplier-orders" steps={TOURS["supplier-orders"]} />
@@ -169,18 +167,18 @@ export default function SupplierOrders() {
           </CardContent>
         </Card>
       )}
-      <div className="mb-4 flex flex-wrap items-center gap-2" data-tour="order-tabs">
+      <div className="mb-3 flex flex-wrap items-center gap-2" data-tour="order-tabs">
       <div className="inline-flex rounded-lg bg-muted p-1" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={cn("rounded-md px-4 py-1.5 text-sm font-medium", tab === t.key ? "bg-card shadow-sm" : "text-muted-foreground")}>{tr(t.label)}</button>
+            className={cn("whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium", tab === t.key ? "bg-card shadow-sm" : "text-muted-foreground")}>{tr(t.label)}</button>
         ))}
       </div>
       {tab !== "done" && (
         <div className="inline-flex rounded-lg bg-muted p-1" role="tablist" aria-label={tr("Whose orders")}>
           {([[true, "Mine"], [false, "Everyone"]] as const).map(([v, label]) => (
             <button key={label} role="tab" aria-selected={mine === v} onClick={() => setMine(v)}
-              className={cn("rounded-md px-4 py-1.5 text-sm font-medium", mine === v ? "bg-card shadow-sm" : "text-muted-foreground")}>{label}</button>
+              className={cn("whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium", mine === v ? "bg-card shadow-sm" : "text-muted-foreground")}>{label}</button>
           ))}
         </div>
       )}
@@ -200,7 +198,7 @@ export default function SupplierOrders() {
                       </p>
                     )}
                     <Link to={`/supplier/customers/${o.customer_id}`} className="mt-1 flex items-center gap-3" data-testid="order-customer">
-                      <Avatar name={o.customers?.customer_name ?? "?"} src={customers.data?.find((x) => x.id === o.customer_id)?.avatar_url} className="h-11 w-11 shrink-0 text-sm" />
+                      <Avatar name={o.customers?.customer_name ?? "?"} src={customers.data?.find((x) => x.id === o.customer_id)?.avatar_url} className="h-9 w-9 shrink-0 text-xs" />
                       <div className="min-w-0">
                         <p className="truncate font-semibold hover:underline">{o.customers?.customer_name}</p>
                         {(o.customers?.branch_name || o.customers?.customer_accounts?.name) && (
@@ -212,7 +210,7 @@ export default function SupplierOrders() {
                   </div>
                   <StatusBadge status={o.status} />
                 </div>
-                <div className="mt-2 flex items-start gap-2 rounded-md border p-2 text-sm" data-testid="order-address">
+                <div className="mt-2 flex items-start gap-2 text-sm" data-testid="order-address">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <p className="min-w-0 flex-1 break-words">{o.customers?.address || tr("No address added")}</p>
                   <div className="flex shrink-0 gap-1">
@@ -229,7 +227,7 @@ export default function SupplierOrders() {
                   const c = customers.data?.find((x) => x.id === o.customer_id);
                   if (!c) return null;
                   return (
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm" data-testid="order-stock">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="order-stock">
                       <span className={cn("inline-flex items-center gap-1 font-semibold",
                         !c.stock_confirmed ? "text-muted-foreground" : c.level === "critical" ? "text-stock-critical" : c.level === "low" ? "text-stock-low" : "text-stock-ok")}>
                         <Droplet className="h-4 w-4" />
@@ -244,17 +242,12 @@ export default function SupplierOrders() {
                     </div>
                   );
                 })()}
-                <p className="mt-3 text-2xl font-extrabold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <Badge>{tr("Bulk")}</Badge>}</p>
+                <p className="mt-3 text-xl font-bold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <Badge>{tr("Bulk")}</Badge>}</p>
                 {(() => { const its = items.data?.filter((i) => i.order_id === o.id) ?? []; return its.length ? <p className="text-sm font-semibold text-primary">+ {itemsText(its, products.data)}</p> : null; })()}
-                <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                  <CalendarDays className="h-4 w-4" />
+                <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground" data-testid="order-time">
+                  <CalendarDays className="h-3.5 w-3.5" />
                   {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : tr("Any day")}
-                </p>
-                {/* When the order was placed: exact date and time, plus how long ago. */}
-                <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground" data-testid="order-time">
-                  <Clock className="h-4 w-4" />
-                  {tr("Ordered")}{" "}<b className="font-semibold text-foreground">{formatDate(o.created_at, "d MMM, h:mm a")}</b>
-                  <span className="ml-auto text-xs">{timeAgo(o.created_at)}</span>
+                  <span aria-hidden>·</span>{tr("Ordered")}{" "}{formatDate(o.created_at, "d MMM, h:mm a")}{" "}({timeAgo(o.created_at)})
                 </p>
                 {o.event_name && (
                   <div className="mt-2 space-y-0.5 rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950">
@@ -285,7 +278,8 @@ export default function SupplierOrders() {
                   </div>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {nextSupplierStatuses(o.status).map((to) =>
+                  {/* Main actions stay; the other status steps sit behind "⋯". */}
+                  {nextSupplierStatuses(o.status).filter((to) => to === "accepted" || moreFor === o.id).map((to) =>
                     to === "accepted" || to === "rejected" || to === "cancelled" ? (
                       <Button key={to} size="sm" variant={to === "accepted" ? "default" : "outline"} onClick={() => setAction({ order: o, to })}>{titleCase(to)}</Button>
                     ) : (
@@ -295,6 +289,11 @@ export default function SupplierOrders() {
                   {(canRecordDelivery(o.status) || o.status === "pending") && <Button size="sm" variant="success" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine />{" "}{tr("Scan & deliver")}</Link></Button>}
                   {(canRecordDelivery(o.status) || o.status === "pending") && qrScanned.data && !qrScanned.data.has(o.customer_id) && (
                     <Button size="sm" variant="outline" data-testid="delivered-no-qr" onClick={() => setDelivering(o)}><CheckCircle2 />{" "}{tr("Delivered")}</Button>
+                  )}
+                  {nextSupplierStatuses(o.status).some((to) => to !== "accepted") && (
+                    <Button size="sm" variant="ghost" aria-label={tr("More actions")} aria-expanded={moreFor === o.id} onClick={() => setMoreFor(moreFor === o.id ? null : o.id)}>
+                      <MoreHorizontal />
+                    </Button>
                   )}
                 </div>
               </CardContent>

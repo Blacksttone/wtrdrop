@@ -20,14 +20,11 @@ export interface Today {
 }
 
 /** Big number tile. */
-function Tile({ label, value, hint, tone = "default" }: { label: string; value: number; hint?: string; tone?: "default" | "good" | "warn" | "bad" }) {
+function Tile({ label, value, tone = "default" }: { label: string; value: number; hint?: string; tone?: "default" | "good" | "warn" | "bad" }) {
   return (
-    <div className={cn("rounded-2xl p-3 text-center", {
-      default: "bg-secondary", good: "bg-emerald-50 text-emerald-900", warn: "bg-amber-50 text-amber-900", bad: "bg-red-50 text-red-900",
-    }[tone])}>
-      <p className="text-xs font-semibold opacity-80">{label}</p>
-      <p className="text-3xl font-extrabold tabular-nums">{value}</p>
-      {hint && <p className="text-[11px] opacity-75">{hint}</p>}
+    <div className={cn("rounded-lg py-1.5 text-center", tone === "bad" && "bg-red-50 text-red-800")}>
+      <p className={cn("text-xl font-bold tabular-nums", tone === "good" && "text-stock-ok")}>{value}</p>
+      <p className="text-[11px] leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -77,22 +74,23 @@ export function TodayPlan() {
   const q = useQuery({ queryKey: ["supplier-today"], queryFn: () => rpc<Today>("supplier_today"), refetchInterval: 60_000 });
   const [loading, setLoading] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  const [more, setMore] = React.useState(false);
   const t = q.data;
   if (!t) return null;
   const short = t.load_more > 0;
   const issues = t.issues ?? [];
   return (
-    <Card className="mb-4 border-primary/30" data-testid="today-plan">
-      <CardContent className="space-y-3 p-4">
+    <Card className="mb-4" data-testid="today-plan">
+      <CardContent className="space-y-2 p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-bold">{tr("Today's water plan")}</p>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" asChild><Link to="/supplier/route" data-testid="open-route"><RouteIcon />{" "}{tr("Route")}</Link></Button>
-            <Button size="sm" onClick={() => setLoading(true)} data-testid="add-load"><Truck />{" "}{tr("Add load")}</Button>
+          <p className="text-sm font-semibold">{tr("Today")}</p>
+          <div className="flex gap-1">
+            <Button size="sm" variant="ghost" className="h-8 text-primary" asChild><Link to="/supplier/route" data-testid="open-route"><RouteIcon />{" "}{tr("Route")}</Link></Button>
+            <Button size="sm" variant="ghost" className="h-8 text-primary" onClick={() => setLoading(true)} data-testid="add-load"><Truck />{" "}{tr("Add load")}</Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-4 gap-1">
           <Tile label={tr("To deliver")} value={t.cans_needed} hint={tr("{n} orders", { n: t.orders })} />
           <Tile label={tr("Delivered")} value={t.delivered_cans} hint={tr("{n} homes", { n: t.delivered_count })} tone="good" />
           <Tile label={tr("On the vehicle")} value={t.on_vehicle} hint={tr("Loaded {n} today", { n: t.loaded })} />
@@ -101,15 +99,18 @@ export function TodayPlan() {
             : <Tile label={tr("Spare on vehicle")} value={t.spare} hint={t.cans_needed ? tr("Enough cans loaded") : tr("No orders left")} tone="good" />}
         </div>
 
-        <div className="space-y-1 rounded-xl bg-secondary/60 p-3 text-sm">
+        {t.not_accepted > 0 && <p className="text-xs font-semibold text-amber-800">{tr("Orders waiting for you to accept")}: {t.not_accepted}</p>}
+        <button type="button" className="flex w-full items-center justify-center gap-1 text-xs text-muted-foreground" onClick={() => setMore(!more)} aria-expanded={more}>
+          {more ? tr("Less") : tr("More")}{more ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+        {more && <div className="space-y-1 rounded-lg bg-muted/60 p-2.5 text-xs">
           <p>{tr("Empty cans to collect")}: <b>{t.empties_expected}</b> · {tr("collected")} <b>{t.empties_collected}</b></p>
           {t.likely_customers > 0 && (
             <p>{tr("May need water soon (no order yet)")}: <b>{t.likely_customers}</b> {tr("customers")}, ~<b>{t.likely_cans}</b> {tr("cans")}</p>
           )}
-          {t.not_accepted > 0 && <p className="text-amber-800">{tr("Orders waiting for you to accept")}: <b>{t.not_accepted}</b></p>}
-        </div>
+        </div>}
 
-        {t.people.length > 1 && (
+        {more && t.people.length > 1 && (
           <div className="divide-y rounded-xl border text-sm">
             {t.people.map((p) => (
               <div key={p.user_id} className="flex items-center justify-between gap-2 p-2.5">
@@ -125,7 +126,7 @@ export function TodayPlan() {
         )}
 
         {issues.length > 0 ? (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="plan-issues">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" data-testid="plan-issues">
             <button type="button" className="flex w-full items-center gap-2 font-semibold" onClick={() => setOpen(!open)}>
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span className="flex-1 text-left">{tr("{n} things to fix before you go", { n: issues.length })}</span>
@@ -144,7 +145,7 @@ export function TodayPlan() {
             )}
           </div>
         ) : t.orders > 0 ? (
-          <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" />{tr("All details are ready for today's deliveries.")}</p>
+          <p className="flex items-center gap-1.5 text-xs text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />{tr("All details are ready for today's deliveries.")}</p>
         ) : null}
       </CardContent>
       {loading && <LoadDialog onClose={() => setLoading(false)} />}

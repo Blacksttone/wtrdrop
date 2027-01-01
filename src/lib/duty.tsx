@@ -59,15 +59,12 @@ export function DutyLocationSync() {
 export function DutyToggle() {
   const [on, setOn] = useOnDuty();
   return (
-    <Card className={on ? "border-emerald-300 bg-emerald-50/60" : undefined}>
-      <CardContent className="flex items-center gap-3 p-4">
-        <MapPinned className={on ? "h-6 w-6 text-stock-ok" : "h-6 w-6 text-muted-foreground"} />
+    <Card className={on ? "border-emerald-300" : undefined}>
+      <CardContent className="flex items-center gap-3 px-3 py-2">
+        <MapPinned className={on ? "h-4 w-4 text-stock-ok" : "h-4 w-4 text-muted-foreground"} />
         <div className="flex-1 text-sm">
           <p className="font-semibold">{on ? tr("On duty") : tr("Off duty")}</p>
-          <p className="text-muted-foreground">
-            {on ? tr("New orders near you come to you. Your location is shared every 2 minutes while the app is open.")
-                : tr("Turn on to get orders near you. Your location is shared only while you are on duty.")}
-          </p>
+          <p className="text-xs text-muted-foreground">{on ? tr("Location shared while the app is open") : tr("Turn on to get orders near you")}</p>
         </div>
         <Switch id="duty" label={tr("On duty")} checked={on} onChange={setOn} />
       </CardContent>

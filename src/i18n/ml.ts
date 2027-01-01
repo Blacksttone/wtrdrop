@@ -1594,4 +1594,9 @@ export const ml: Record<string, string> = {
   "Recorded automatically. Tap a number to correct it.": "സ്വയം രേഖപ്പെടുത്തി. തിരുത്താൻ ഒരു നമ്പർ തൊടുക.",
   "Past orders": "മുൻ ഓർഡറുകൾ",
   "Paused till": "വരെ നിർത്തി",
+  "Less": "കുറവ്",
+  "Location shared while the app is open": "ആപ്പ് തുറന്നിരിക്കുമ്പോൾ ലൊക്കേഷൻ പങ്കിടും",
+  "Turn on to get orders near you": "അടുത്തുള്ള ഓർഡറുകൾ ലഭിക്കാൻ ഓൺ ചെയ്യുക",
+  "customers pay you in one tap": "ഉപഭോക്താക്കൾ ഒറ്റ ടാപ്പിൽ പണം നൽകും",
+  "More actions": "കൂടുതൽ പ്രവർത്തനങ്ങൾ",
 };

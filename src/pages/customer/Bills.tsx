@@ -225,41 +225,35 @@ export default function BillsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={tr("Bills & payments")} description={group.ids.length > 1
-        ? tr("One combined bill for all your branches with this supplier, based only on confirmed deliveries.")
-        : tr("Bills are based only on deliveries you confirmed.")} />
+        ? tr("One combined bill for all your branches with this supplier, based only on confirmed deliveries.") : undefined} />
       <PageTour id="customer-bills" steps={TOURS["customer-bills"]} />
-      <Card className="water-gradient border-0 text-white">
-        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
           <div>
-            <p className="text-sm text-sky-100">{tr("Outstanding balance")}</p>
-            <p className="text-3xl font-extrabold">{formatMoney(outstanding)}</p>
+            <p className="text-xs text-muted-foreground">{tr("Outstanding balance")}</p>
+            <p className={cn("text-3xl font-bold", outstanding > 0 && "text-amber-700")}>{formatMoney(outstanding)}</p>
             {summary.data && Number(summary.data.unbilled.amount) > 0 && (
-              <p className="text-xs text-sky-100">+ {formatMoney(summary.data.unbilled.amount)}{" "}{tr("for")}{" "}{summary.data.unbilled.quantity}{" "}{tr("cans this month (billed next cycle)")}</p>
+              <p className="text-xs text-muted-foreground">+ {formatMoney(summary.data.unbilled.amount)}{" "}{tr("for")}{" "}{summary.data.unbilled.quantity}{" "}{tr("cans this month (billed next cycle)")}</p>
             )}
-            {Number(summary.data?.outstanding_balance ?? 0) < 0 && <p className="text-xs text-sky-100">{tr("You have")}{" "}{formatMoney(-Number(summary.data?.outstanding_balance))}{" "}{tr("advance credit.")}</p>}
+            {Number(summary.data?.outstanding_balance ?? 0) < 0 && <p className="text-xs text-muted-foreground">{tr("You have")}{" "}{formatMoney(-Number(summary.data?.outstanding_balance))}{" "}{tr("advance credit.")}</p>}
           </div>
-          <Button data-tour="pay" className="bg-white text-primary hover:bg-sky-50" size="lg" onClick={() => setPaying(true)}><Wallet />{" "}{tr("Pay now")}</Button>
+          <Button data-tour="pay" size="lg" onClick={() => setPaying(true)}><Wallet />{" "}{tr("Pay now")}</Button>
         </CardContent>
       </Card>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={FileText} title={tr("No bills yet")} description={tr("Your monthly bill appears here at the start of each billing cycle.")} />
       ) : (
-        <div className="space-y-2">
+        <Card className="divide-y overflow-hidden">
           {data.map((inv) => (
-            <button key={inv.id} onClick={() => setOpen(inv)} className="w-full text-left">
-              <Card className="transition-shadow hover:shadow-md">
-                <CardContent className="flex items-center gap-3 p-4">
-                  <FileText className="h-8 w-8 rounded-lg bg-secondary p-1.5 text-primary" />
-                  <div className="flex-1">
-                    <p className="font-semibold">{formatDate(inv.billing_period_start, "MMM yyyy")} · {inv.total_quantity}{" "}{tr("cans")}</p>
-                    <p className="text-xs text-muted-foreground">{inv.invoice_number}{" "}{tr("· due")}{" "}{formatDate(inv.due_date)}</p>
-                  </div>
-                  <div className="text-right"><p className="font-bold">{formatMoney(inv.amount_due)}</p><StatusBadge status={inv.status} /></div>
-                </CardContent>
-              </Card>
+            <button key={inv.id} onClick={() => setOpen(inv)} className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted/50">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{formatDate(inv.billing_period_start, "MMM yyyy")} · {inv.total_quantity}{" "}{tr("cans")}</p>
+                <p className="truncate text-xs text-muted-foreground">{inv.invoice_number}{" "}{tr("· due")}{" "}{formatDate(inv.due_date, "d MMM")}</p>
+              </div>
+              <div className="flex items-center gap-2 text-right"><p className="text-sm font-bold">{formatMoney(inv.amount_due)}</p><StatusBadge status={inv.status} /></div>
             </button>
           ))}
-        </div>
+        </Card>
       )}
       <PaymentHistory />
       {open && <InvoiceDetail invoice={open} onClose={() => setOpen(null)} />}
@@ -274,7 +268,7 @@ export function PaymentHistory() {
   const { data, isLoading } = usePayments({ customerIds: group.loaded ? group.ids : [] });
   return (
     <Card>
-      <CardHeader><CardTitle>{tr("Payment history")}</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-sm">{tr("Payment history")}</CardTitle></CardHeader>
       <CardContent>
         {isLoading ? <LoadingState rows={2} /> : !data?.length ? <p className="text-sm text-muted-foreground">{tr("No payments yet.")}</p> : (
           <ul className="divide-y">

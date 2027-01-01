@@ -99,7 +99,7 @@ export default function CustomerDeliveries() {
         <div className="space-y-6">
           {pending.length > 0 && (
             <div className="space-y-3">
-              <h2 className="font-semibold">{tr("Waiting for your confirmation")}</h2>
+              <h2 className="text-sm font-semibold">{tr("Waiting for your confirmation")}</h2>
               {pending.map((d) => (
                 <Card key={d.id} className="border-amber-300 bg-amber-50/60">
                   <CardContent className="flex items-center gap-4 p-4">
@@ -115,24 +115,26 @@ export default function CustomerDeliveries() {
             </div>
           )}
           <Card>
-            <CardHeader><CardTitle>{tr("Delivery history")}</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm">{tr("Delivery history")}</CardTitle></CardHeader>
             <CardContent>
               {!history.length ? <EmptyState title={tr("No deliveries yet")} /> : (
                 <ul className="divide-y">
                   {history.map((d) => (
-                    <li key={d.id} className="flex items-center justify-between gap-3 py-3">
+                    <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
                       <div>
-                        <p className="font-medium">{formatDate(d.delivery_date, "EEE, d MMM yyyy")}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {tr("Expected")}{" "}{d.expected_quantity}{" "}{tr("· Supplier recorded")}{" "}{d.actual_quantity}
-                          {d.adjusted_quantity !== 0 && ` · Corrected ${d.adjusted_quantity > 0 ? "+" : ""}${d.adjusted_quantity}`}
-                          {d.empty_cans_collected > 0 && ` · ${d.empty_cans_collected} empty taken back`}
-                        </p>
+                        <p className="text-sm font-medium">{formatDate(d.delivery_date, "EEE, d MMM")}</p>
+                        {(d.expected_quantity !== d.actual_quantity || d.adjusted_quantity !== 0 || d.empty_cans_collected > 0) && (
+                          <p className="text-xs text-muted-foreground">
+                            {d.expected_quantity !== d.actual_quantity && <>{tr("Expected")}{" "}{d.expected_quantity}{" "}{tr("· Supplier recorded")}{" "}{d.actual_quantity}</>}
+                            {d.adjusted_quantity !== 0 && ` · Corrected ${d.adjusted_quantity > 0 ? "+" : ""}${d.adjusted_quantity}`}
+                            {d.empty_cans_collected > 0 && ` · ${d.empty_cans_collected} empty taken back`}
+                          </p>
+                        )}
                         {d.auto_confirmed_at ? <p className="text-xs text-amber-700">{tr("Confirmed automatically after 3 days")}</p>
                           : d.customer_note && <p className="text-xs text-muted-foreground">“{d.customer_note}”</p>}
                       </div>
                       <div className="text-right">
-                        {d.status === "confirmed" ? <p className="text-lg font-bold">{(d.confirmed_quantity ?? 0) + d.adjusted_quantity}</p> : null}
+                        {d.status === "confirmed" ? <p className="text-base font-bold">{(d.confirmed_quantity ?? 0) + d.adjusted_quantity}</p> : null}
                         <StatusBadge status={d.status} />
                         {d.status === "confirmed" && (d.discrepancy ?? 0) < 0 && <p className="mt-1 text-xs font-semibold text-amber-700">{-(d.discrepancy ?? 0)}{" "}{tr("short")}</p>}
                         {d.status === "confirmed" && <div className="mt-1"><RateDelivery deliveryId={d.id} customerId={customer.id} current={ratingOf(d.id)} /></div>}

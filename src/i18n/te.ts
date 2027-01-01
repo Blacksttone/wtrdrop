@@ -1594,4 +1594,9 @@ export const te: Record<string, string> = {
   "Recorded automatically. Tap a number to correct it.": "ఆటోమేటిక్‌గా నమోదైంది. సరిచేయడానికి ఒక సంఖ్యను నొక్కండి.",
   "Past orders": "గత ఆర్డర్లు",
   "Paused till": "వరకు ఆపబడింది",
+  "Less": "తక్కువ",
+  "Location shared while the app is open": "యాప్ తెరిచి ఉన్నప్పుడు లొకేషన్ షేర్ అవుతుంది",
+  "Turn on to get orders near you": "దగ్గరి ఆర్డర్లు పొందడానికి ఆన్ చేయండి",
+  "customers pay you in one tap": "కస్టమర్లు ఒక్క ట్యాప్‌తో చెల్లిస్తారు",
+  "More actions": "మరిన్ని చర్యలు",
 };

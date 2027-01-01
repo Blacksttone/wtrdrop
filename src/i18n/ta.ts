@@ -1595,4 +1595,9 @@ export const ta: Record<string, string> = {
   "Recorded automatically. Tap a number to correct it.": "தானாக பதிவானது. திருத்த ஒரு எண்ணை தட்டவும்.",
   "Past orders": "முந்தைய ஆர்டர்கள்",
   "Paused till": "இதுவரை நிறுத்தம்",
+  "Less": "குறைவு",
+  "Location shared while the app is open": "ஆப் திறந்திருக்கும்போது இருப்பிடம் பகிரப்படும்",
+  "Turn on to get orders near you": "அருகிலுள்ள ஆர்டர்களைப் பெற இயக்கவும்",
+  "customers pay you in one tap": "வாடிக்கையாளர்கள் ஒரே தட்டில் பணம் செலுத்துவார்கள்",
+  "More actions": "மேலும் செயல்கள்",
 };

@@ -1594,4 +1594,9 @@ export const hi: Record<string, string> = {
   "Recorded automatically. Tap a number to correct it.": "अपने आप दर्ज हुआ। सुधारने के लिए कोई संख्या दबाएँ।",
   "Past orders": "पिछले ऑर्डर",
   "Paused till": "तक रुका",
+  "Less": "कम",
+  "Location shared while the app is open": "ऐप खुला रहने तक लोकेशन साझा होती है",
+  "Turn on to get orders near you": "पास के ऑर्डर पाने के लिए चालू करें",
+  "customers pay you in one tap": "ग्राहक एक टैप में भुगतान करेंगे",
+  "More actions": "और विकल्प",
 };
