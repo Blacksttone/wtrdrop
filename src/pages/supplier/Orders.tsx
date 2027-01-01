@@ -244,11 +244,11 @@ export default function SupplierOrders() {
                 })()}
                 <p className="mt-3 text-xl font-bold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <Badge>{tr("Bulk")}</Badge>}</p>
                 {(() => { const its = items.data?.filter((i) => i.order_id === o.id) ?? []; return its.length ? <p className="text-sm font-semibold text-primary">+ {itemsText(its, products.data)}</p> : null; })()}
-                <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground" data-testid="order-time">
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : tr("Any day")}
-                  <span aria-hidden>·</span>{tr("Ordered")}{" "}{formatDate(o.created_at, "d MMM, h:mm a")}{" "}({timeAgo(o.created_at)})
-                </p>
+                <div className="mt-1 space-y-0.5 text-xs text-muted-foreground" data-testid="order-time">
+                  <p className="flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />
+                    {o.scheduled_date ? `Scheduled ${formatDate(o.scheduled_date, "EEE d MMM")}` : o.requested_delivery_date ? `Wants ${formatDate(o.requested_delivery_date, "EEE d MMM")}` : tr("Any day")}</p>
+                  <p>{tr("Ordered")}{" "}{formatDate(o.created_at, "d MMM, h:mm a")}{" · "}{timeAgo(o.created_at)}</p>
+                </div>
                 {o.event_name && (
                   <div className="mt-2 space-y-0.5 rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950">
                     <p className="font-semibold">🎉 {o.event_name}</p>
@@ -277,25 +277,34 @@ export default function SupplierOrders() {
                     )}
                   </div>
                 )}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {/* Main actions stay; the other status steps sit behind "⋯". */}
-                  {nextSupplierStatuses(o.status).filter((to) => to === "accepted" || moreFor === o.id).map((to) =>
-                    to === "accepted" || to === "rejected" || to === "cancelled" ? (
-                      <Button key={to} size="sm" variant={to === "accepted" ? "default" : "outline"} onClick={() => setAction({ order: o, to })}>{titleCase(to)}</Button>
-                    ) : (
-                      <Button key={to} size="sm" variant="secondary" loading={quick.isPending && quick.variables?.id === o.id} onClick={() => quick.mutate({ id: o.id, to })}>{titleCase(to)}</Button>
-                    ),
-                  )}
-                  {(canRecordDelivery(o.status) || o.status === "pending") && <Button size="sm" variant="success" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine />{" "}{tr("Scan & deliver")}</Link></Button>}
-                  {(canRecordDelivery(o.status) || o.status === "pending") && qrScanned.data && !qrScanned.data.has(o.customer_id) && (
-                    <Button size="sm" variant="outline" data-testid="delivered-no-qr" onClick={() => setDelivering(o)}><CheckCircle2 />{" "}{tr("Delivered")}</Button>
-                  )}
-                  {nextSupplierStatuses(o.status).some((to) => to !== "accepted") && (
-                    <Button size="sm" variant="ghost" aria-label={tr("More actions")} aria-expanded={moreFor === o.id} onClick={() => setMoreFor(moreFor === o.id ? null : o.id)}>
-                      <MoreHorizontal />
-                    </Button>
-                  )}
-                </div>
+                {/* Buttons line by line: main action on its own row, then equal halves; other steps under "More". */}
+                {(() => {
+                  const canDeliver = canRecordDelivery(o.status) || o.status === "pending";
+                  const noQr = canDeliver && qrScanned.data && !qrScanned.data.has(o.customer_id);
+                  const accept = nextSupplierStatuses(o.status).includes("accepted");
+                  const others = nextSupplierStatuses(o.status).filter((to) => to !== "accepted");
+                  const statusBtn = (to: OrderStatus) => to === "rejected" || to === "cancelled"
+                    ? <Button key={to} size="sm" variant="outline" className="w-full" onClick={() => setAction({ order: o, to })}>{titleCase(to)}</Button>
+                    : <Button key={to} size="sm" variant="secondary" className="w-full" loading={quick.isPending && quick.variables?.id === o.id} onClick={() => quick.mutate({ id: o.id, to })}>{titleCase(to)}</Button>;
+                  return (
+                    <div className="mt-3 space-y-2">
+                      {canDeliver && <Button variant="success" className="w-full" asChild><Link to={`/supplier/scan/${o.customer_id}`}><ScanLine />{" "}{tr("Scan & deliver")}</Link></Button>}
+                      {(accept || noQr) && (
+                        <div className="grid grid-cols-2 gap-2">
+                          {accept && <Button size="sm" className={cn("w-full", !noQr && "col-span-2")} onClick={() => setAction({ order: o, to: "accepted" })}>{titleCase("accepted")}</Button>}
+                          {noQr && <Button size="sm" variant="outline" className={cn("w-full", !accept && "col-span-2")} data-testid="delivered-no-qr" onClick={() => setDelivering(o)}><CheckCircle2 />{" "}{tr("Delivered")}</Button>}
+                        </div>
+                      )}
+                      {others.length > 0 && (moreFor === o.id ? (
+                        <div className="grid grid-cols-2 gap-2">{others.map(statusBtn)}</div>
+                      ) : (
+                        <button type="button" className="flex w-full items-center justify-center gap-1 py-1 text-xs text-muted-foreground" aria-label={tr("More actions")} aria-expanded={false} onClick={() => setMoreFor(o.id)}>
+                          {tr("More")}<MoreHorizontal className="h-4 w-4" />
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
               </CardContent>
             </Card>
           ))}
