@@ -1589,4 +1589,9 @@ export const ml: Record<string, string> = {
   "✓ Already paid? (cash / UPI)": "✓ ഇതിനകം അടച്ചോ? (പണം / UPI)",
   "Pay with": "ഇതുവഴി അടയ്ക്കുക",
   "Paid {amount}. {name} will confirm it.": "{amount} അടച്ചു. {name} സ്ഥിരീകരിക്കും.",
+  "Bill": "ബിൽ",
+  "{n} supplier cans are with you. Keep the empty ones ready for the next delivery.": "സപ്ലയറുടെ {n} ക്യാനുകൾ നിങ്ങളുടെ കൈവശമുണ്ട്. ഒഴിഞ്ഞ ക്യാനുകൾ അടുത്ത ഡെലിവറിക്ക് തയ്യാറാക്കി വയ്ക്കുക.",
+  "Recorded automatically. Tap a number to correct it.": "സ്വയം രേഖപ്പെടുത്തി. തിരുത്താൻ ഒരു നമ്പർ തൊടുക.",
+  "Past orders": "മുൻ ഓർഡറുകൾ",
+  "Paused till": "വരെ നിർത്തി",
 };

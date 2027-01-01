@@ -15,8 +15,8 @@ import { QuickConsumption } from "./QuickConsumption";
 import { StockCheckCard } from "./StockCheckCard";
 import { BranchesOverview } from "./BranchesOverview";
 import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
-import { WaterQualityCard } from "@/components/water/Quality";
-import { SupplierCard } from "@/components/water/SupplierContact";
+import { QualityLine } from "@/components/water/Quality";
+import { SupplierRow } from "@/components/water/SupplierContact";
 import { updateWidget } from "@/lib/widget";
 import * as React from "react";
 import { useCansWithCustomer } from "@/components/water/CanControls";
@@ -56,12 +56,9 @@ export default function CustomerHome() {
       )}
 
       {!looksLikeAddress(customer.address) && (
-        <Link to="/app/settings" className="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sky-900" data-testid="address-nudge">
+        <Link to="/app/settings" className="flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sky-900" data-testid="address-nudge">
           <MapPin className="h-5 w-5 shrink-0" />
-          <div className="flex-1 text-sm">
-            <p className="font-semibold">{tr("Add your full address")}</p>
-            <p>{tr("Door number, street and area help the delivery person find you. Tap to add it in Settings → Address.")}</p>
-          </div>
+          <p className="flex-1 text-sm font-semibold">{tr("Add your full address")}</p>
           <ChevronRight className="h-5 w-5" />
         </Link>
       )}
@@ -124,43 +121,30 @@ export default function CustomerHome() {
 
       {!multi && <div data-tour="used"><QuickConsumption customerId={customer.id} today={p.today} isStore={activeAccount?.account_type === "store"} /></div>}
 
-      {(cans.data ?? 0) > 0 && (
-        <p className="rounded-xl border bg-card p-3 text-sm">
-          <b>{cans.data}</b>{" "}{tr("of your supplier's cans are with you (full + empty). Keep the empty cans ready to give back at the next delivery.")}
-        </p>
-      )}
-      <div data-tour="summary" className="grid gap-3 sm:grid-cols-2">
-        <Link to="/app/orders" className="block">
-          <Card className="h-full transition-shadow hover:shadow-md">
-            <CardContent className="flex items-center gap-3 p-4">
-              <Truck className="h-5 w-5 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">{tr("Latest order")}</p>
-                {s.latest_order ? (
-                  <p className="font-semibold">{s.latest_order.quantity}{" "}{tr("cans")}{" "}<StatusBadge status={s.latest_order.status} /></p>
-                ) : <p className="font-semibold">{tr("No orders yet")}</p>}
-              </div>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            </CardContent>
-          </Card>
+      {/* One quiet list: latest order, bill and the supplier. */}
+      <Card data-tour="summary" className="divide-y overflow-hidden">
+        <Link to="/app/orders" className="flex items-center gap-3 p-3 text-sm hover:bg-muted/50">
+          <Truck className="h-4 w-4 text-muted-foreground" />
+          <span className="flex-1 text-muted-foreground">{tr("Latest order")}</span>
+          {s.latest_order ? <span className="flex items-center gap-2 font-semibold">{s.latest_order.quantity}{" "}{tr("cans")}<StatusBadge status={s.latest_order.status} /></span> : <span className="text-muted-foreground">{tr("No orders yet")}</span>}
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </Link>
-        {s.can_see_money !== false && <Link to="/app/bills" className="block">
-          <Card className="h-full transition-shadow hover:shadow-md">
-            <CardContent className="flex items-center gap-3 p-4">
-              <FileText className="h-5 w-5 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">{tr("Outstanding bill")}</p>
-                <p className={cn("font-semibold", outstanding > 0 && "text-amber-700")}>{formatMoney(outstanding)}</p>
-                {s.latest_invoice && <p className="text-xs text-muted-foreground">{tr("Due")}{" "}{formatDate(s.latest_invoice.due_date)} · <StatusBadge status={s.latest_invoice.status} /></p>}
-                {Number(s.unbilled.amount) > 0 && <p className="text-xs text-muted-foreground">+ {formatMoney(s.unbilled.amount)}{" "}{tr("this month so far")}</p>}
-              </div>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            </CardContent>
-          </Card>
-        </Link>}
-      </div>
-      <SupplierCard supplierId={customer.supplier_id} />
-      <WaterQualityCard customerId={customer.id} />
+        {s.can_see_money !== false && (
+          <Link to="/app/bills" className="flex items-center gap-3 p-3 text-sm hover:bg-muted/50">
+            <FileText className="h-4 w-4 text-muted-foreground" />
+            <span className="flex-1 text-muted-foreground">{tr("Bill")}
+              {s.latest_invoice && outstanding > 0 && <span className="block text-xs">{tr("Due")}{" "}{formatDate(s.latest_invoice.due_date, "d MMM")}</span>}
+              {Number(s.unbilled.amount) > 0 && <span className="block text-xs">+ {formatMoney(s.unbilled.amount)}{" "}{tr("this month so far")}</span>}
+            </span>
+            <span className={cn("font-semibold", outstanding > 0 ? "text-amber-700" : "text-stock-ok")}>{outstanding > 0 ? formatMoney(outstanding) : tr("Paid")}</span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+        )}
+        <SupplierRow supplierId={customer.supplier_id} extra={<QualityLine customerId={customer.id} />} />
+      </Card>
+      {(cans.data ?? 0) > 0 && (
+        <p className="px-1 text-xs text-muted-foreground">{tr("{n} supplier cans are with you. Keep the empty ones ready for the next delivery.", { n: cans.data ?? 0 })}</p>
+      )}
     </div>
   );
 }

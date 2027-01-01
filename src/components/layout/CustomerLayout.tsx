@@ -56,7 +56,7 @@ export function CustomerLayout() {
         <PageErrorBoundary><Outlet /></PageErrorBoundary>
         {activeCustomer && pathname !== "/app/deliveries" && <PendingConfirmPrompt customerId={activeCustomer.id} />}
       </main>
-      {activeCustomer && !pathname.startsWith("/app/order") && <OrderFab />}
+      {activeCustomer && pathname !== "/app/order" && pathname !== "/app" && pathname !== "/app/" && <OrderFab />}
       <BottomBar tabs={tabs} />
     </div>
   );

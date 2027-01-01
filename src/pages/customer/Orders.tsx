@@ -8,7 +8,7 @@ import type { Customer } from "@/types/db";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/input";
-import { CallSupplierButton, SupplierCard } from "@/components/water/SupplierContact";
+import { CallSupplierButton } from "@/components/water/SupplierContact";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/ui/states";
 import { StatusBadge } from "@/components/water/StatusBadge";
 import { AdvanceBanner, CustomerBillBanner } from "@/components/water/BillHold";
@@ -18,7 +18,7 @@ import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
 import { AutoRefillCard } from "./AutoRefill";
 import { canCustomerCancel, ORDER_STEPS, type OrderStatus } from "@/lib/domain/orders";
-import { formatDate, timeAgo, titleCase, todayISO } from "@/lib/format";
+import { formatDate, titleCase, todayISO } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { useCustomerOrders, useCustomerSummary } from "@/lib/queries";
 import { rpc, supabase } from "@/lib/supabase";
@@ -325,53 +325,72 @@ export function OrdersList() {
   return (
     <div>
       <PageHeader title={tr("My orders")} actions={<Button asChild><Link to="/app/order"><Truck />{" "}{tr("Order Water")}</Link></Button>} />
-      <SupplierCard supplierId={customer.supplier_id} className="mb-4" />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" asChild><Link to="/app/order?bulk=1"><PartyPopper />{" "}{tr("Bulk order for a function")}</Link></Button>
-        <Button variant="outline" size="sm" asChild><Link to="/app/deliveries"><Package />{" "}{tr("Delivery history")}</Link></Button>
+      <div className="mb-3 flex gap-2 text-sm">
+        <Link to="/app/order?bulk=1" className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border bg-card py-2 font-medium"><PartyPopper className="h-4 w-4 text-muted-foreground" />{tr("Bulk order")}</Link>
+        <Link to="/app/deliveries" className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border bg-card py-2 font-medium"><Package className="h-4 w-4 text-muted-foreground" />{tr("Delivery history")}</Link>
       </div>
       <div className="mb-4"><AutoRefillCard customerId={customer.id} defaultQty={usualRefill(customer.weekly_required_cans, data?.[0]?.quantity)} /></div>
       {isLoading ? <LoadingState /> : error ? <ErrorState error={error} onRetry={refetch} /> : !data?.length ? (
         <EmptyState icon={Truck} title={tr("No orders yet")} description={tr("Place your first order and track it here.")} action={<Button asChild><Link to="/app/order">{tr("Order Water")}</Link></Button>} />
-      ) : (
-        <div className="space-y-3">
-          {data.map((o) => (
-            <Card key={o.id}>
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-bold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-primary">{tr("Bulk")}</span>}</p>
-                    <p className="text-xs text-muted-foreground">{tr("Ordered")}{" "}{formatDate(o.created_at, "d MMM, h:mm a")} · {timeAgo(o.created_at)}{o.ordered_by_name ? ` · ${o.ordered_by_name}` : !o.created_by ? ` · ${tr("automatic")}` : ""}</p>
+      ) : (() => {
+        const done = (st: OrderStatus) => ["delivered", "cancelled", "rejected"].includes(st);
+        const active = data.filter((o) => !done(o.status));
+        const past = data.filter((o) => done(o.status));
+        return (
+          <div className="space-y-3">
+            {active.map((o) => (
+              <Card key={o.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-lg font-bold">{o.quantity}{" "}{tr("cans")}{" "}{o.is_bulk && <span className="ml-1 rounded bg-secondary px-1.5 py-0.5 text-xs text-primary">{tr("Bulk")}</span>}</p>
+                      <p className="text-xs text-muted-foreground">{formatDate(o.created_at, "d MMM, h:mm a")}{o.ordered_by_name ? ` · ${o.ordered_by_name}` : !o.created_by ? ` · ${tr("automatic")}` : ""}</p>
+                    </div>
+                    <StatusBadge status={o.status} />
                   </div>
-                  <StatusBadge status={o.status} />
-                </div>
-                {(o.scheduled_date || o.requested_delivery_date) && (
-                  <p className="mt-2 flex items-center gap-1 text-sm"><CalendarDays className="h-4 w-4 text-primary" />
-                    {o.scheduled_date ? `Scheduled for ${formatDate(o.scheduled_date, "EEE, d MMM")}` : `Requested for ${formatDate(o.requested_delivery_date, "EEE, d MMM")}`}
-                  </p>
-                )}
-                {o.event_name && (
-                  <div className="mt-2 rounded-lg bg-secondary p-2 text-sm">
-                    <p className="font-semibold">{o.event_name}</p>
-                    {o.event_address && <p className="text-xs text-muted-foreground">{o.event_address}</p>}
-                    {o.contact_phone && <p className="text-xs text-muted-foreground">{tr("Contact")}{" "}{o.contact_phone}</p>}
-                  </div>
-                )}
-                {o.status_reason && (o.status === "rejected" || o.status === "cancelled") && <p className="mt-2 text-sm text-muted-foreground">{tr("Reason:")}{" "}{o.status_reason}</p>}
-                <Tracker status={o.status} />
-                {o.status === "delivered" && <p className="mt-3 text-sm"><Link to="/app/deliveries" className="font-semibold text-primary">{tr("Confirm received cans →")}</Link></p>}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {!["delivered", "cancelled", "rejected"].includes(o.status) && <CallSupplierButton supplierId={o.supplier_id} />}
-                  {canCustomerCancel(o.status) && (
-                    <Button variant="outline" size="sm" loading={cancel.isPending && cancel.variables === o.id}
-                      onClick={() => { if (confirm(tr("Cancel this order?"))) cancel.mutate(o.id); }}>{tr("Cancel order")}</Button>
+                  {(o.scheduled_date || o.requested_delivery_date) && (
+                    <p className="mt-2 flex items-center gap-1 text-sm"><CalendarDays className="h-4 w-4 text-primary" />
+                      {o.scheduled_date ? `Scheduled for ${formatDate(o.scheduled_date, "EEE, d MMM")}` : `Requested for ${formatDate(o.requested_delivery_date, "EEE, d MMM")}`}
+                    </p>
                   )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                  {o.event_name && (
+                    <div className="mt-2 rounded-lg bg-secondary p-2 text-sm">
+                      <p className="font-semibold">{o.event_name}</p>
+                      {o.event_address && <p className="text-xs text-muted-foreground">{o.event_address}</p>}
+                      {o.contact_phone && <p className="text-xs text-muted-foreground">{tr("Contact")}{" "}{o.contact_phone}</p>}
+                    </div>
+                  )}
+                  <Tracker status={o.status} />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <CallSupplierButton supplierId={o.supplier_id} />
+                    {canCustomerCancel(o.status) && (
+                      <Button variant="ghost" size="sm" className="text-destructive" loading={cancel.isPending && cancel.variables === o.id}
+                        onClick={() => { if (confirm(tr("Cancel this order?"))) cancel.mutate(o.id); }}>{tr("Cancel order")}</Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+            {past.length > 0 && (
+              <div>
+                <p className="mb-2 mt-5 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tr("Past orders")}</p>
+                <Card className="divide-y overflow-hidden">
+                  {past.map((o) => (
+                    <div key={o.id} className="flex items-center gap-3 p-3 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">{o.quantity}{" "}{tr("cans")}{o.event_name ? <span className="font-normal text-muted-foreground"> · {o.event_name}</span> : null}</p>
+                        <p className="truncate text-xs text-muted-foreground">{formatDate(o.scheduled_date ?? o.created_at, "d MMM")}
+                          {o.status_reason && o.status !== "delivered" ? ` · ${o.status_reason}` : ""}</p>
+                      </div>
+                      <StatusBadge status={o.status} />
+                    </div>
+                  ))}
+                </Card>
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

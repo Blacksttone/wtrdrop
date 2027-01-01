@@ -40,19 +40,20 @@ export function AutoRefillCard({ customerId, defaultQty = 2 }: { customerId: str
 
   return (
     <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start gap-3">
-          <CalendarSync className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div className="flex-1 text-sm">
-            <p className="font-semibold">{tr("Auto refill")}</p>
+      <CardContent className="space-y-3 p-3">
+        <div className="flex items-center gap-3">
+          <CalendarSync className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0 flex-1 text-sm">
+            <span className="font-semibold">{tr("Auto refill")}</span>{" "}
             {s?.active ? (
-              <p className="text-muted-foreground"><b className="text-foreground">{s.quantity}{" "}{tr("cans")}{" "}{describeDays(s.weekdays)}</b>{tr(", ordered at 6 AM.")}
-                {skipped ? ` Paused till ${formatDate(s.skip_until, "d MMM")}.` : ""}</p>
-            ) : <p className="text-muted-foreground">{tr("Set your days once. On those days, if your cans are low, the order goes to your supplier by itself.")}</p>}
+              <span className="text-muted-foreground">· {s.quantity}{" "}{tr("cans")}{" "}{describeDays(s.weekdays)}
+                {skipped ? ` · ${tr("Paused till")} ${formatDate(s.skip_until, "d MMM")}` : ""}</span>
+            ) : <span className="text-muted-foreground">· {tr("Off")}</span>}
           </div>
-          {!editing && <Button size="sm" variant="outline" onClick={open}>{s ? tr("Change") : tr("Set up")}</Button>}
+          {!editing && <Button size="sm" variant="ghost" className="text-primary" onClick={open}>{s?.active ? tr("Change") : tr("Set up")}</Button>}
         </div>
-        {s?.active && !editing && (
+        {editing && !s?.active && <p className="text-xs text-muted-foreground">{tr("Set your days once. On those days, if your cans are low, the order goes to your supplier by itself.")}</p>}
+        {s?.active && editing && (
           <div className="flex flex-wrap gap-2">
             <label className="flex items-center gap-2 text-xs text-muted-foreground">{tr("Pause till")}
               <Input type="date" className="h-8 w-40" min={todayISO()} value={skip} onChange={(e) => setSkip(e.target.value)} aria-label={tr("Pause till")} />

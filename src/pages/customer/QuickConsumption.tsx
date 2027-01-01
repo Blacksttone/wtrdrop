@@ -25,10 +25,10 @@ export function QuickConsumption({ customerId, today, isStore = false }: { custo
   const shown = picked ?? current;
   return (
     <Card>
-      <CardContent className="p-4">
+      <CardContent className="p-3">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-2 font-semibold"><Droplet className="h-4 w-4 text-primary" />{" "}{isStore ? tr("Cans sold today") : tr("Cans used today")}</p>
-          <Link to="/app/consumption" className="text-sm text-primary">{tr("History")}</Link>
+          <p className="flex items-center gap-2 text-sm font-semibold"><Droplet className="h-4 w-4 text-primary" />{" "}{isStore ? tr("Cans sold today") : tr("Cans used today")}</p>
+          <Link to="/app/consumption" className="text-xs text-muted-foreground">{tr("History")}</Link>
         </div>
         <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label={`Cans ${word} today`}>
           {(isStore ? [0, 2, 4, 6, 8] : [0, 1, 2, 3, 4]).map((n) => (
@@ -40,7 +40,7 @@ export function QuickConsumption({ customerId, today, isStore = false }: { custo
               onClick={() => setPicked(n)}
               aria-checked={shown === n}
               className={cn(
-                "h-14 rounded-xl border-2 text-lg font-bold transition-colors disabled:opacity-60",
+                "h-11 rounded-xl border-2 text-base font-bold transition-colors disabled:opacity-60",
                 shown === n ? (picked != null ? "border-primary bg-primary/10 text-primary" : "border-primary bg-primary text-white") : "border-border bg-card hover:border-primary/50",
               )}
             >
@@ -53,12 +53,9 @@ export function QuickConsumption({ customerId, today, isStore = false }: { custo
             <Button variant="outline" className="flex-1" onClick={() => setPicked(null)}>{tr("Cancel")}</Button>
             <Button className="flex-1" loading={save.isPending} onClick={() => save.mutate(picked)}><Check />{" "}{tr(picked === 1 ? "Confirm 1 can" : "Confirm {n} cans", { n: picked })}</Button>
           </div>
-        ) : (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {current == null ? (isStore ? tr("Choose how many cans you sold today, then confirm.") : tr("Choose how many cans you used today, then confirm.")) : todayRec?.source === "auto" ? tr("Recorded automatically from your daily setting. Choose a number to correct it.") : tr(current === 1 ? "Recorded: 1 can. Choose a number to correct it." : "Recorded: {n} cans. Choose a number to correct it.", { n: current })}
-          </p>
-        )}
-        {isStore && <p className="mt-1 text-xs text-muted-foreground">{tr("More than 8? Use History to enter the exact number.")}</p>}
+        ) : current != null && todayRec?.source === "auto" ? (
+          <p className="mt-2 text-xs text-muted-foreground">{tr("Recorded automatically. Tap a number to correct it.")}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

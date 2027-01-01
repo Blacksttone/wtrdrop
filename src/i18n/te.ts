@@ -1589,4 +1589,9 @@ export const te: Record<string, string> = {
   "✓ Already paid? (cash / UPI)": "✓ ఇప్పటికే చెల్లించారా? (నగదు / UPI)",
   "Pay with": "దీనితో చెల్లించండి",
   "Paid {amount}. {name} will confirm it.": "{amount} చెల్లించారు. {name} నిర్ధారిస్తారు.",
+  "Bill": "బిల్",
+  "{n} supplier cans are with you. Keep the empty ones ready for the next delivery.": "సప్లయర్ యొక్క {n} క్యాన్లు మీ దగ్గర ఉన్నాయి. ఖాళీ క్యాన్లను తదుపరి డెలివరీకి సిద్ధంగా ఉంచండి.",
+  "Recorded automatically. Tap a number to correct it.": "ఆటోమేటిక్‌గా నమోదైంది. సరిచేయడానికి ఒక సంఖ్యను నొక్కండి.",
+  "Past orders": "గత ఆర్డర్లు",
+  "Paused till": "వరకు ఆపబడింది",
 };

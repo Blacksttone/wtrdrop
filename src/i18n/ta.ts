@@ -1590,4 +1590,9 @@ export const ta: Record<string, string> = {
   "✓ Already paid? (cash / UPI)": "✓ ஏற்கனவே செலுத்திவிட்டீர்களா? (பணம் / UPI)",
   "Pay with": "இதில் செலுத்து",
   "Paid {amount}. {name} will confirm it.": "{amount} செலுத்தப்பட்டது. {name} உறுதி செய்வார்.",
+  "Bill": "பில்",
+  "{n} supplier cans are with you. Keep the empty ones ready for the next delivery.": "சப்ளையரின் {n} கேன்கள் உங்களிடம் உள்ளன. காலி கேன்களை அடுத்த டெலிவரிக்கு தயாராக வையுங்கள்.",
+  "Recorded automatically. Tap a number to correct it.": "தானாக பதிவானது. திருத்த ஒரு எண்ணை தட்டவும்.",
+  "Past orders": "முந்தைய ஆர்டர்கள்",
+  "Paused till": "இதுவரை நிறுத்தம்",
 };

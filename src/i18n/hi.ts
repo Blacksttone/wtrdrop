@@ -1589,4 +1589,9 @@ export const hi: Record<string, string> = {
   "✓ Already paid? (cash / UPI)": "✓ पहले ही भुगतान कर दिया? (नकद / UPI)",
   "Pay with": "इससे भुगतान करें",
   "Paid {amount}. {name} will confirm it.": "{amount} भुगतान हुआ। {name} पुष्टि करेंगे।",
+  "Bill": "बिल",
+  "{n} supplier cans are with you. Keep the empty ones ready for the next delivery.": "सप्लायर के {n} कैन आपके पास हैं। खाली कैन अगली डिलीवरी के लिए तैयार रखें।",
+  "Recorded automatically. Tap a number to correct it.": "अपने आप दर्ज हुआ। सुधारने के लिए कोई संख्या दबाएँ।",
+  "Past orders": "पिछले ऑर्डर",
+  "Paused till": "तक रुका",
 };

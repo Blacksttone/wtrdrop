@@ -24,9 +24,29 @@ export function tdsLabel(ppm: number) {
   return "high";
 }
 
+export function useSupplierQuality(customerId: string) {
+  return useQuery({ queryKey: ["supplier-quality", customerId], queryFn: () => rpc<SupplierQuality>("my_supplier_quality", { p_customer_id: customerId }) });
+}
+
+/** One quiet line: rating, TDS and licences (used in the customer's home list). */
+export function QualityLine({ customerId }: { customerId: string }) {
+  const d = useSupplierQuality(customerId).data;
+  if (!d) return null;
+  const w = d.quality ?? {};
+  const r = d.rating;
+  const parts: React.ReactNode[] = [];
+  if (r?.average != null && r.ratings > 0) parts.push(<span key="r" className="inline-flex items-center gap-0.5"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{r.average}</span>);
+  if (w.tds_ppm != null) parts.push(<span key="t">{tr("TDS")}{" "}{w.tds_ppm}</span>);
+  if (w.bis_license) parts.push(<span key="b">{tr("BIS")}{" ✓"}</span>);
+  if (w.fssai_license) parts.push(<span key="f">{tr("FSSAI")}{" ✓"}</span>);
+  if (w.report_url) parts.push(<button key="l" type="button" className="font-semibold text-primary" onClick={(e) => { e.preventDefault(); openExternal(w.report_url!); }}>{tr("Lab report")}</button>);
+  if (!parts.length) return null;
+  return <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">{parts.map((x, i) => <React.Fragment key={i}>{i > 0 && <span aria-hidden>·</span>}{x}</React.Fragment>)}</p>;
+}
+
 /** Customer: what their supplier says about the water, plus the supplier's rating. */
 export function WaterQualityCard({ customerId }: { customerId: string }) {
-  const q = useQuery({ queryKey: ["supplier-quality", customerId], queryFn: () => rpc<SupplierQuality>("my_supplier_quality", { p_customer_id: customerId }) });
+  const q = useSupplierQuality(customerId);
   const d = q.data;
   if (!d) return null;
   const w = d.quality ?? {};
