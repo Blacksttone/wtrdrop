@@ -2,7 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { PageTour } from "@/components/tour/PageTour";
 import { TOURS } from "@/components/tour/tours";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Check, Copy, Home, Inbox, Navigation, QrCode, Search, Store, UserPlus, Users, X } from "lucide-react";
+import { Building2, Check, Copy, Home, Inbox, Navigation, Phone, QrCode, Search, Store, UserPlus, Users, X } from "lucide-react";
 import * as React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { markInviteShared } from "@/components/water/SupplierChecklist";
@@ -256,14 +256,16 @@ export default function Customers() {
             const name = c.account_name && c.account_type !== "home" ? c.account_name : c.customer_name;
             const due = c.balance != null && Number(c.balance) > 0;
             return (
-              <Link key={c.id} to={`/supplier/customers/${c.id}`} className={cn("flex min-w-0 items-center gap-3 p-3 hover:bg-muted/50", c.blocked && "opacity-60")}>
+              <div key={c.id} className={cn("flex min-w-0 items-center gap-2 pr-2 hover:bg-muted/50", c.blocked && "opacity-60")}>
+              <Link to={`/supplier/customers/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 p-3 pr-1">
                 <Avatar name={name} src={c.avatar_url} className="h-9 w-9 text-xs" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">
                     {c.customer_no ? <span className="mr-1 text-xs font-normal tabular-nums text-muted-foreground" data-testid="customer-no">{customerNo(c.customer_no)}</span> : null}{name}
                     {c.branch_name ? <span className="font-normal text-muted-foreground"> · {c.branch_name}</span> : null}
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">{c.address || c.phone || "No address"}</p>
+                  {c.phone && <p className="truncate text-xs font-medium tabular-nums" data-testid="customer-phone">{c.phone}</p>}
+                  <p className="truncate text-xs text-muted-foreground">{c.address || "No address"}</p>
                   {(!c.has_app || c.status === "inactive" || c.blocked || c.payment_hold) && (
                     <p className="mt-0.5 flex flex-wrap gap-1">
                       {!c.has_app && <Badge variant="muted">offline</Badge>}
@@ -281,6 +283,11 @@ export default function Customers() {
                   {!(canManage && due) && c.stock_confirmed && c.predicted_empty_date && <p className="text-xs text-muted-foreground">{formatDate(c.predicted_empty_date, "d MMM")}</p>}
                 </div>
               </Link>
+              {c.phone && (
+                <Button type="button" size="icon" variant="outline" className="h-9 w-9 shrink-0 rounded-full" aria-label={`Call ${name}`}
+                  onClick={() => openExternal(`tel:${c.phone!.replace(/[^\d+]/g, "")}`)}><Phone className="h-4 w-4" /></Button>
+              )}
+              </div>
             );
           })}
         </Card>

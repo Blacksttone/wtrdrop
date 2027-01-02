@@ -1,6 +1,7 @@
 import { RemindButton } from "@/components/water/RemindButton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Boxes, FileMinus, Lock, Package, Pencil, Truck, Unlock, Wallet } from "lucide-react";
+import { ArrowLeft, Boxes, FileMinus, Lock, MessageCircle, Package, Pencil, Phone, Truck, Unlock, Wallet } from "lucide-react";
+import { waNumber } from "@/lib/reminder";
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCanManage } from "@/auth/AuthProvider";
@@ -21,7 +22,7 @@ import { SupplierAdvance, SupplierBillHold } from "@/components/water/BillHold";
 import { SellBottlesDialog } from "@/components/water/SellBottles";
 import { StickerButton } from "@/components/water/QrSticker";
 import { customerQrUrl } from "@/lib/qr";
-import { siteUrl } from "@/lib/native";
+import { openExternal, siteUrl } from "@/lib/native";
 import { useProducts } from "@/lib/products";
 import { useSupplier } from "@/auth/AuthProvider";
 import { CansWithCustomerCard, EditEmptyCans } from "@/components/water/CanControls";
@@ -138,6 +139,8 @@ export default function CustomerDetail() {
         title={`${c.customer_no ? `${customerNo(c.customer_no)} · ` : ""}${c.customer_accounts && c.customer_accounts.account_type !== "home" ? `${c.customer_accounts.name}${c.branch_name ? ` · ${c.branch_name}` : ""}` : c.customer_name}`}
         description={`${c.customer_accounts ? `${c.customer_accounts.account_type[0].toUpperCase()}${c.customer_accounts.account_type.slice(1)} · contact ${c.customer_name} · ` : ""}${c.address}${c.phone ? ` · ${c.phone}` : ""}${c.user_id || c.account_id ? "" : " · offline customer"}${c.bill_to_customer_id ? " · billed on the head branch's combined bill" : ""}`}
         actions={<>
+          {c.phone && <Button variant="outline" onClick={() => openExternal(`tel:${c.phone!.replace(/[^\d+]/g, "")}`)} aria-label={`Call ${c.customer_name}`}><Phone /> Call</Button>}
+          {c.phone && <Button variant="outline" onClick={() => openExternal(`https://wa.me/${waNumber(c.phone!)}`)}><MessageCircle /> WhatsApp</Button>}
           <Button onClick={() => setDialog("delivery")}><Truck /> Delivery</Button>
           {!!products.data?.length && <Button variant="outline" onClick={() => setDialog("bottles")}><Package /> Bottle cases</Button>}
           {canManage && <>
