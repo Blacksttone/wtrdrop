@@ -13,7 +13,8 @@ import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { openExternal, saveOrShareFile, siteUrl } from "@/lib/native";
-import { customerQrUrl } from "@/lib/qr";
+import { customerQrUrl, parseCustomerQr } from "@/lib/qr";
+import { QrScanButton } from "@/components/water/QrScanButton";
 import { stickersPdf } from "@/lib/stickerPdf";
 import { rpc, supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -99,6 +100,16 @@ export function SupplierQr({ supplier }: { supplier: SupplierProfile }) {
     }
   };
   const allActive = rows.filter((r) => r.status === "active" && !r.blocked);
+  // Scan a printed sticker: shows whose it is and moves its order one step on with one tap.
+  const [scanned, setScanned] = React.useState<Row | null>(null);
+  const onScan = (raw: string) => {
+    const id = parseCustomerQr(raw);
+    const r = id ? (q.data ?? []).find((x) => x.id === id) : undefined;
+    if (!id) { toast.error("This is not a Waterdrop customer sticker"); return; }
+    if (!r) { toast.error(`This sticker is not for a ${supplier.business_name} customer`); return; }
+    setScanned(r);
+  };
+  const scannedNow = scanned ? (q.data ?? []).find((x) => x.id === scanned.id) ?? scanned : null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -127,6 +138,32 @@ export function SupplierQr({ supplier }: { supplier: SupplierProfile }) {
       <Button className="w-full" size="lg" disabled={!allActive.length || !!pdf} loading={!!pdf} onClick={() => download(allActive, "all")} data-testid="download-all">
         <Download /> {pdf ? `Making PDF… ${pdf.done}/${pdf.total}` : `Download all QR stickers (${allActive.length}) — PDF`}
       </Button>
+
+      <Card data-testid="qr-scan-card">
+        <CardContent className="space-y-3 p-3">
+          <QrScanButton label="Scan printed sticker" onResult={onScan} scanTitle="Scan a customer QR sticker" scanHint="Each scan moves that sticker to its next step after you confirm." />
+          {scannedNow && (() => {
+            const st = scannedNow.qr_order_status;
+            const nx = st ? NEXT[st] : undefined;
+            return (
+              <div className="rounded-lg border p-3 text-sm" data-testid="qr-scan-result">
+                <p className="font-semibold">{stickerName(scannedNow)}</p>
+                <p className="truncate text-xs text-muted-foreground">{scannedNow.address}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {st ? <QrStatusPill status={st} /> : <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">No QR order</span>}
+                  {!nx && st && <span className="text-xs text-muted-foreground">Nothing more to do here</span>}
+                </div>
+                {nx && scannedNow.qr_order_id && (
+                  <Button className="mt-3 w-full" loading={move.isPending} data-testid="qr-scan-next"
+                    onClick={() => move.mutate({ ids: [scannedNow.qr_order_id!], to: nx.to }, { onSuccess: () => setScanned(null) })}>
+                    {st === "printing" ? "Printing done → Sent to supplier" : `→ ${nx.label}`}
+                  </Button>
+                )}
+              </div>
+            );
+          })()}
+        </CardContent>
+      </Card>
 
       {q.isLoading ? <LoadingState rows={4} /> : q.error ? <ErrorState error={q.error} onRetry={q.refetch} /> : (
         <>
