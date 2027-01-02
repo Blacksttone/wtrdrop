@@ -1599,4 +1599,10 @@ export const hi: Record<string, string> = {
   "Turn on to get orders near you": "पास के ऑर्डर पाने के लिए चालू करें",
   "customers pay you in one tap": "ग्राहक एक टैप में भुगतान करेंगे",
   "More actions": "और विकल्प",
+  "Add your first customer": "पहला ग्राहक जोड़ें",
+  "Name, phone and address": "नाम, फ़ोन और पता",
+  "Share your invite link": "अपना आमंत्रण लिंक साझा करें",
+  "Send it to customers on WhatsApp": "ग्राहकों को WhatsApp पर भेजें",
+  "Customers pay you in one tap": "ग्राहक एक टैप में भुगतान करेंगे",
+  "{done} of {all} done": "{all} में से {done} पूरे",
 };

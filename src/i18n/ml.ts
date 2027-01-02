@@ -1599,4 +1599,10 @@ export const ml: Record<string, string> = {
   "Turn on to get orders near you": "അടുത്തുള്ള ഓർഡറുകൾ ലഭിക്കാൻ ഓൺ ചെയ്യുക",
   "customers pay you in one tap": "ഉപഭോക്താക്കൾ ഒറ്റ ടാപ്പിൽ പണം നൽകും",
   "More actions": "കൂടുതൽ പ്രവർത്തനങ്ങൾ",
+  "Add your first customer": "ആദ്യ ഉപഭോക്താവിനെ ചേർക്കുക",
+  "Name, phone and address": "പേര്, ഫോൺ, വിലാസം",
+  "Share your invite link": "നിങ്ങളുടെ ക്ഷണ ലിങ്ക് പങ്കിടുക",
+  "Send it to customers on WhatsApp": "ഉപഭോക്താക്കൾക്ക് WhatsApp-ൽ അയയ്ക്കുക",
+  "Customers pay you in one tap": "ഉപഭോക്താക്കൾ ഒറ്റ ടാപ്പിൽ പണം നൽകും",
+  "{done} of {all} done": "{all}-ൽ {done} പൂർത്തിയായി",
 };

@@ -1,5 +1,6 @@
 import { TrialBanner } from "@/components/water/TrialBanner";
 import { TodayPlan } from "@/components/water/TodayPlan";
+import { SupplierChecklist } from "@/components/water/SupplierChecklist";
 import { RecordDeliveryDialog } from "./dialogs";
 import { CustomerSearch } from "./CustomerSearch";
 import { Avatar } from "@/components/ui/avatar";
@@ -136,8 +137,9 @@ export default function SupplierOrders() {
       <PageHeader title={tr("Orders")} />
       <CustomerSearch qrScanned={qrScanned.data} />
       {(supplierRole === "owner" || supplierRole === "manager") && <div className="mb-4"><TrialBanner role="supplier" /></div>}
+      <SupplierChecklist />
       <TodayPlan />
-      {supplier.owner_id === profile?.id && !supplier.billing_info?.upi_id?.trim() && (
+      {supplier.owner_id === profile?.id && !supplier.billing_info?.upi_id?.trim() && (customers.data?.length ?? 0) > 1 && (
         <Link to="/supplier/settings?upi=1" className="mb-4 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900" data-testid="receive-payments-nudge">
           <CreditCard className="h-4 w-4 shrink-0" />
           <p className="flex-1"><b>{tr("Add your UPI ID")}</b>{" · "}{tr("customers pay you in one tap")}</p>

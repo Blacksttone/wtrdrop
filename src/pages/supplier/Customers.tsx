@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Building2, Check, Copy, Home, Inbox, Navigation, QrCode, Search, Store, UserPlus, Users, X } from "lucide-react";
 import * as React from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { markInviteShared } from "@/components/water/SupplierChecklist";
 import { toast } from "sonner";
 import { useCanManage, useSupplier } from "@/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
@@ -199,6 +200,14 @@ export default function Customers() {
   const [q, setQ] = React.useState("");
   const [dialog, setDialog] = React.useState<"invite" | "add" | null>(null);
   const [params, setParams] = useSearchParams();
+  // Opened from the "Get started" card: /supplier/customers?add=1 or ?invite=1
+  React.useEffect(() => {
+    const want = params.get("add") === "1" ? "add" : params.get("invite") === "1" ? "invite" : null;
+    if (!want) return;
+    if (want === "invite") markInviteShared();
+    setDialog(want);
+    setParams((p) => { p.delete("add"); p.delete("invite"); return p; }, { replace: true });
+  }, [params, setParams]);
   const tab = params.get("tab") === "requests" ? "requests" : params.get("tab") === "qr" || params.get("qr") === "1" ? "qr" : "list";
   const requests = useConnectionRequests();
   const pending = requests.data?.length ?? 0;

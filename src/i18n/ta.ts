@@ -1600,4 +1600,10 @@ export const ta: Record<string, string> = {
   "Turn on to get orders near you": "அருகிலுள்ள ஆர்டர்களைப் பெற இயக்கவும்",
   "customers pay you in one tap": "வாடிக்கையாளர்கள் ஒரே தட்டில் பணம் செலுத்துவார்கள்",
   "More actions": "மேலும் செயல்கள்",
+  "Add your first customer": "முதல் வாடிக்கையாளரைச் சேர்க்கவும்",
+  "Name, phone and address": "பெயர், போன், முகவரி",
+  "Share your invite link": "உங்கள் அழைப்பு லிங்கைப் பகிரவும்",
+  "Send it to customers on WhatsApp": "வாடிக்கையாளர்களுக்கு WhatsApp-ல் அனுப்புங்கள்",
+  "Customers pay you in one tap": "வாடிக்கையாளர்கள் ஒரே தட்டில் பணம் செலுத்துவார்கள்",
+  "{done} of {all} done": "{all}-ல் {done} முடிந்தது",
 };

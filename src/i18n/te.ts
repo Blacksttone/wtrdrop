@@ -1599,4 +1599,10 @@ export const te: Record<string, string> = {
   "Turn on to get orders near you": "దగ్గరి ఆర్డర్లు పొందడానికి ఆన్ చేయండి",
   "customers pay you in one tap": "కస్టమర్లు ఒక్క ట్యాప్‌తో చెల్లిస్తారు",
   "More actions": "మరిన్ని చర్యలు",
+  "Add your first customer": "మొదటి కస్టమర్‌ను జోడించండి",
+  "Name, phone and address": "పేరు, ఫోన్, చిరునామా",
+  "Share your invite link": "మీ ఆహ్వాన లింక్‌ను షేర్ చేయండి",
+  "Send it to customers on WhatsApp": "కస్టమర్లకు WhatsApp లో పంపండి",
+  "Customers pay you in one tap": "కస్టమర్లు ఒక్క ట్యాప్‌తో చెల్లిస్తారు",
+  "{done} of {all} done": "{all} లో {done} పూర్తి",
 };
