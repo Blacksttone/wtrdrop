@@ -25,6 +25,56 @@ import type { PlatformPricing } from "@/types/db";
 
 interface Stats { suppliers: number; active_suppliers: number; suspended_suppliers: number; customers: number; users: number; orders_30d: number; cans_delivered_30d: number; billed_30d: number; collected_30d: number; failed_jobs_7d: number; failed_notifications_7d: number }
 interface SupplierRow { id: string; business_name: string; business_code: string; owner_name: string; phone: string; email: string | null; status: "active" | "suspended"; plan_name: string | null; customers: number; created_at: string; verified_at: string | null }
+interface SupplierDetailsRow {
+  address: string | null; delivery_area: string | null; email: string | null; owner_email: string | null; phone: string | null;
+  billing_info: { gstin?: string; upi_id?: string; bank_name?: string; account_number?: string; ifsc?: string; payment_note?: string };
+  can_price: number | null; billing_day: number | null; invoice_prefix: string | null;
+}
+
+/** Admin: the supplier's address and payment / bank details. The account number stays hidden until tapped. */
+function SupplierDetails({ supplierId }: { supplierId: string }) {
+  const q = useQuery({ queryKey: ["admin-supplier-details", supplierId], queryFn: () => rpc<SupplierDetailsRow | null>("admin_supplier_details", { p_supplier_id: supplierId }) });
+  const [showAcc, setShowAcc] = React.useState(false);
+  if (q.isLoading) return <LoadingState rows={2} />;
+  if (q.error) return <ErrorState error={q.error} onRetry={q.refetch} />;
+  const d = q.data;
+  if (!d) return null;
+  const b = d.billing_info ?? {};
+  const acc = b.account_number?.trim();
+  const row = (label: string, value: React.ReactNode) => (
+    <p><span className="block text-xs text-muted-foreground">{label}</span>{value || <span className="text-muted-foreground">Not added</span>}</p>
+  );
+  return (
+    <div className="space-y-3" data-testid="supplier-details">
+      <div className="space-y-2 rounded-lg border p-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Business</p>
+        {row("Address", d.address)}
+        <div className="grid grid-cols-2 gap-2">
+          {row("Delivery area", d.delivery_area)}
+          {row("Email", d.email || d.owner_email)}
+          {row("Can price", d.can_price != null ? formatMoney(d.can_price) : null)}
+          {row("Bill short name", d.invoice_prefix)}
+        </div>
+      </div>
+      <div className="space-y-2 rounded-lg border p-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment & bank</p>
+        <div className="grid grid-cols-2 gap-2">
+          {row("UPI ID", b.upi_id && <span className="break-all">{b.upi_id}</span>)}
+          {row("GSTIN", b.gstin && <span className="font-mono">{b.gstin}</span>)}
+          {row("Bank", b.bank_name)}
+          {row("IFSC", b.ifsc && <span className="font-mono">{b.ifsc}</span>)}
+        </div>
+        {row("Account number", acc && (
+          <button type="button" className="font-mono" onClick={() => setShowAcc(!showAcc)} aria-label={showAcc ? "Hide account number" : "Show account number"}>
+            {showAcc ? acc : `•••• ${acc.slice(-4)}`} <span className="ml-1 font-sans text-xs text-primary">{showAcc ? "Hide" : "Show"}</span>
+          </button>
+        ))}
+        {b.payment_note && row("Payment note", b.payment_note)}
+      </div>
+    </div>
+  );
+}
+
 interface Plan { id: string; name: string; price_monthly: number; max_customers: number | null; features: string[]; is_active: boolean }
 
 interface Growth {
@@ -169,6 +219,7 @@ export function AdminSuppliers() {
                   <p><span className="block text-xs text-muted-foreground">Customers</span>{s.customers}</p>
                   <p><span className="block text-xs text-muted-foreground">Status</span><StatusBadge status={s.status} /></p>
                 </div>
+                <SupplierDetails supplierId={s.id} />
                 <Field label="Plan" htmlFor={`plan-${s.id}`}>
                   <Select id={`plan-${s.id}`} value={plans.data?.find((p) => p.name === s.plan_name)?.id ?? ""} onChange={(e) => setPlan.mutate({ id: s.id, plan: e.target.value })}>
                     <option value="">No plan</option>
